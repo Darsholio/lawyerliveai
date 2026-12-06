@@ -68,6 +68,20 @@ export default function RootLayout({
     setMounted(true);
   }, []);
 
+  // --- إضافة كلاس خاص بـ iOS فقط لتنسيق Safe Area دون المساس بالويب أو الأندرويد ---
+  useEffect(() => {
+    if (!mounted || typeof document === 'undefined') return;
+    const isIosNative = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
+    if (isIosNative) {
+      document.documentElement.classList.add('ios-native-ui');
+    } else {
+      document.documentElement.classList.remove('ios-native-ui');
+    }
+    return () => {
+      document.documentElement.classList.remove('ios-native-ui');
+    };
+  }, [mounted]);
+
   // --- 1. تفعيل وطلب صلاحيات الإشعارات وتخزين الـ FCM Token في Capacitor + Native Bridge ---
   useEffect(() => {
     if (!mounted) return;

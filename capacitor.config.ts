@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'LawyerliveAI',
   webDir: 'public',
   server: {
-    url: 'https://lawyerliveai.com', // أو رابط الاستضافة بتاعك هنا
+    url: 'https://lawyerliveai.com',
     cleartext: true
   }
 };
