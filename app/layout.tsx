@@ -71,8 +71,8 @@ export default function RootLayout({
   // --- إضافة كلاس خاص بـ iOS فقط لتنسيق Safe Area دون المساس بالويب أو الأندرويد ---
   useEffect(() => {
     if (!mounted || typeof document === 'undefined') return;
-    const isIosNative = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
-    if (isIosNative) {
+    const isIosPlatform = Capacitor.getPlatform() === 'ios' || (Capacitor.isNativePlatform() && /iPhone|iPad|iPod/i.test(navigator.userAgent));
+    if (isIosPlatform) {
       document.documentElement.classList.add('ios-native-ui');
     } else {
       document.documentElement.classList.remove('ios-native-ui');
@@ -113,7 +113,6 @@ export default function RootLayout({
 
     const setupPush = async () => {
       try {
-        // تركيب المستمعات أولاً قبل طلب التسجيل لمنع ضياع التوكن
         if (Capacitor.isNativePlatform()) {
           registrationListener = await PushNotifications.addListener('registration', async (token) => {
             if (token?.value) {
@@ -135,7 +134,6 @@ export default function RootLayout({
           }
         }
 
-        // سحب التوكن مباشرة من الجسر الأصلي في MainActivity كضمان إضافي
         const checkBridgeToken = async () => {
           try {
             const bridgeToken = (window as any).AndroidBridge?.getFcmToken?.();
@@ -172,7 +170,6 @@ export default function RootLayout({
     }
 
     const handleAppStateChange = async (_state: { isActive: boolean }) => {
-      // ترك الحالة الحالية كما هي عند الرجوع من الخلفية لتجنب إعادة التوجيه أو إعادة التهيئة المفاجئة
     };
 
     const appStateListenerPromise = App.addListener('appStateChange', handleAppStateChange);
@@ -273,7 +270,6 @@ export default function RootLayout({
             }
           }
 
-          // مراقبة حالة الحظر بأمان
           unsubscribeStatus = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
             if (docSnap.exists()) {
               const status = docSnap.data().accountStatus;
@@ -292,13 +288,11 @@ export default function RootLayout({
           const possibleTargets = [user.uid];
           if (userData?.userType === 'lawyer') possibleTargets.push('all_lawyers');
           if (user.email === 'mostafanagi1987@gmail.com') possibleTargets.push('mostafanagi1987@gmail.com');
-          // تأكد أن possibleTargets مصفوفة غير فارغة (بحد أقصى 30 عنصر)
           const safeTargets =
             Array.isArray(possibleTargets) && possibleTargets.length > 0
               ? possibleTargets.slice(0, 30)
               : ['__none__'];
           const fiveMinutesAgo = Timestamp.fromMillis(Date.now() - 5 * 60 * 1000);
-          // مستمع الإشعارات الفورية (يسحب البيانات الواقعية من جدول notifications مثل title و message)
           const q = query(
             collection(db, 'notifications'),
             where('targetUserId', 'in', safeTargets),
@@ -318,9 +312,8 @@ export default function RootLayout({
                 const notifData = change.doc.data();
                 if (notifData.type === 'message') return;
 
-                // 🛑 القاضية هنا: تجاهل تام لأي إشعار يخص عروض الزملاء (new_offer_from_colleague) من الـ Layout العام نهائياً
                 if (notifData.type === 'new_offer_from_colleague') {
-                  return; // خروج صامت فوري وعدم إظهار التوست ده هنا أبداً
+                  return;
                 }
 
                 const notifTitle = notifData.title || notifData.type || "تنبيه جديد";
@@ -343,7 +336,6 @@ export default function RootLayout({
             });
           });
 
-          // مستمع الشات والرسائل بدون أصوات مزعجة
           const msgQuery = query(
             collectionGroup(db, 'Talk'),
             where('isRead', '==', false),
@@ -390,7 +382,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl">
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
         <Script
           src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places&language=ar&region=EG&loading=async`}
           strategy="afterInteractive"

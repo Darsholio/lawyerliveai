@@ -17,6 +17,7 @@ import {
 import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogDescription } from '../ui/dialog';
 import ChatDialog from '../assistant/ChatDialog';
 import { useUser, useAuth, useFirestore } from '@/app/firebase/provider';
+import { Capacitor } from '@capacitor/core';
 
 interface NotificationItem {
     id: string;
@@ -325,7 +326,12 @@ export function Header() {
     const isInitialLoadRef = useRef(true);
 
     const { t, language, setLanguage } = useLanguage();
+    const [isIosApp, setIsIosApp] = useState(false);
 
+    useEffect(() => {
+        const iosCheck = Capacitor.getPlatform() === 'ios' || (Capacitor.isNativePlatform() && /iPhone|iPad|iPod/i.test(navigator.userAgent));
+        setIsIosApp(iosCheck);
+    }, []);
 
     useEffect(() => {
         if (user && firestore) {
@@ -738,7 +744,10 @@ export function Header() {
     if (pathname === '/' || isBlocked || userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return null; 
 
     return (
-        <header className="fixed top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur shadow-sm overflow-hidden box-border">
+        <header 
+            style={isIosApp ? { paddingTop: 'max(env(safe-area-inset-top), 44px)' } : undefined}
+            className="fixed top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur shadow-sm overflow-hidden box-border"
+        >
             <div className="container flex h-16 max-w-7xl items-center px-2 sm:px-4 justify-between gap-1 sm:gap-2 min-w-0">
                 {user && userData?.accountStatus !== 'blocked' && userData?.accountStatus !== 'suspended' ? (
                     <>
