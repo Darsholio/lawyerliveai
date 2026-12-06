@@ -20,11 +20,13 @@ workflows:
           npx cap sync ios
       - name: Build unsigned IPA
         script: |
+          set -e
           cd ios/App
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO archive -archivePath $CM_BUILD_DIR/App.xcarchive
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO archive -archivePath $CM_BUILD_DIR/App.xcarchive
           mkdir -p $CM_BUILD_DIR/Payload
           cp -r $CM_BUILD_DIR/App.xcarchive/Products/Applications/App.app $CM_BUILD_DIR/Payload/
           cd $CM_BUILD_DIR
           zip -r LawyerLiveAI-unsigned.ipa Payload
+          ls -lh $CM_BUILD_DIR/LawyerLiveAI-unsigned.ipa
     artifacts:
       - LawyerLiveAI-unsigned.ipa
