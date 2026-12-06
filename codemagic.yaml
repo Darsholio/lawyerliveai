@@ -14,7 +14,7 @@ workflows:
         script: npm run build
       - name: Add and sync iOS platform
         script: |
-          npm install @capacitor/ios
+          npm install @capacitor/ios@^8.0.0 --no-audit --no-fund
           npx cap add ios || true
           npx cap sync ios
       - name: Build unsigned IPA
