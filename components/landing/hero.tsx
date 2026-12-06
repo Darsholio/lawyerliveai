@@ -73,7 +73,7 @@ export function Hero() {
         <div className="mx-auto max-w-4xl space-y-2.5 sm:space-y-3.5">
           <div className="flex justify-center items-end gap-2 pt-4 sm:pt-6">
             <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-headline tracking-tighter text-primary leading-none">
-              {t('AI محامي لايڤ')}
+              {t('محامي لايڤ')}
             </h1>
             <Dialog>
               <div className="relative inline-flex flex-col items-center ml-1">
