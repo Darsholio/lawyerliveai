@@ -25,18 +25,22 @@ workflows:
             sips -s format png -z 120 120 "$ICON_DIR/AppIcon-1024.png" --out "$ICON_DIR/AppIcon-60x60@2x.png"
             sips -s format png -z 167 167 "$ICON_DIR/AppIcon-1024.png" --out "$ICON_DIR/AppIcon-83.5x83.5@2x.png"
             sips -s format png -z 152 152 "$ICON_DIR/AppIcon-1024.png" --out "$ICON_DIR/AppIcon-76x76@2x.png"
-            cat <<'EOF' > "$ICON_DIR/Contents.json"
-{
-  "images" : [
-    { "filename" : "AppIcon-60x60@2x.png", "idiom" : "iphone", "scale" : "2x", "size" : "60x60" },
-    { "filename" : "AppIcon-60x60@3x.png", "idiom" : "iphone", "scale" : "3x", "size" : "60x60" },
-    { "filename" : "AppIcon-76x76@2x.png", "idiom" : "ipad", "scale" : "2x", "size" : "76x76" },
-    { "filename" : "AppIcon-83.5x83.5@2x.png", "idiom" : "ipad", "scale" : "2x", "size" : "83.5x83.5" },
-    { "filename" : "AppIcon-1024.png", "idiom" : "ios-marketing", "scale" : "1x", "size" : "1024x1024" }
+            python3 -c '
+import json, os
+icon_dir = os.environ["ICON_DIR"]
+data = {
+  "images": [
+    {"filename": "AppIcon-60x60@2x.png", "idiom": "iphone", "scale": "2x", "size": "60x60"},
+    {"filename": "AppIcon-60x60@3x.png", "idiom": "iphone", "scale": "3x", "size": "60x60"},
+    {"filename": "AppIcon-76x76@2x.png", "idiom": "ipad", "scale": "2x", "size": "76x76"},
+    {"filename": "AppIcon-83.5x83.5@2x.png", "idiom": "ipad", "scale": "2x", "size": "83.5x83.5"},
+    {"filename": "AppIcon-1024.png", "idiom": "ios-marketing", "scale": "1x", "size": "1024x1024"}
   ],
-  "info" : { "author" : "xcode", "version" : 1 }
+  "info": {"author": "xcode", "version": 1}
 }
-EOF
+with open(os.path.join(icon_dir, "Contents.json"), "w", encoding="utf-8") as f:
+  json.dump(data, f, indent=2)
+'
           fi
           npx cap sync ios
       - name: Build unsigned IPA
