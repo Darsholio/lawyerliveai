@@ -6,7 +6,7 @@ workflows:
     environment:
       groups:
         - Puplic
-      node: latest
+      node: '20'
     scripts:
       - name: Install dependencies
         script: npm install
@@ -16,6 +16,7 @@ workflows:
         script: |
           npm install @capacitor/ios@^8.0.0 --no-audit --no-fund
           npx cap add ios || true
+          sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/g" ios/App/Podfile || sed -i "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/g" ios/App/Podfile
           npx cap sync ios
       - name: Build unsigned IPA
         script: |
