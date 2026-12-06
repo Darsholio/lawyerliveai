@@ -19,28 +19,13 @@ workflows:
           npx cap add ios || true
           sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/g" ios/App/Podfile || sed -i "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/g" ios/App/Podfile
           if [ -f "public/logo.jpg" ] && [ -d "ios/App/App/Assets.xcassets/AppIcon.appiconset" ]; then
-            ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+            export ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
             sips -s format png -z 1024 1024 "public/logo.jpg" --out "$ICON_DIR/AppIcon-1024.png"
             sips -s format png -z 180 180 "$ICON_DIR/AppIcon-1024.png" --out "$ICON_DIR/AppIcon-60x60@3x.png"
             sips -s format png -z 120 120 "$ICON_DIR/AppIcon-1024.png" --out "$ICON_DIR/AppIcon-60x60@2x.png"
             sips -s format png -z 167 167 "$ICON_DIR/AppIcon-1024.png" --out "$ICON_DIR/AppIcon-83.5x83.5@2x.png"
             sips -s format png -z 152 152 "$ICON_DIR/AppIcon-1024.png" --out "$ICON_DIR/AppIcon-76x76@2x.png"
-            python3 -c '
-import json, os
-icon_dir = os.environ["ICON_DIR"]
-data = {
-  "images": [
-    {"filename": "AppIcon-60x60@2x.png", "idiom": "iphone", "scale": "2x", "size": "60x60"},
-    {"filename": "AppIcon-60x60@3x.png", "idiom": "iphone", "scale": "3x", "size": "60x60"},
-    {"filename": "AppIcon-76x76@2x.png", "idiom": "ipad", "scale": "2x", "size": "76x76"},
-    {"filename": "AppIcon-83.5x83.5@2x.png", "idiom": "ipad", "scale": "2x", "size": "83.5x83.5"},
-    {"filename": "AppIcon-1024.png", "idiom": "ios-marketing", "scale": "1x", "size": "1024x1024"}
-  ],
-  "info": {"author": "xcode", "version": 1}
-}
-with open(os.path.join(icon_dir, "Contents.json"), "w", encoding="utf-8") as f:
-  json.dump(data, f, indent=2)
-'
+            python3 -c 'import json, os; d={"images":[{"filename":"AppIcon-60x60@2x.png","idiom":"iphone","scale":"2x","size":"60x60"},{"filename":"AppIcon-60x60@3x.png","idiom":"iphone","scale":"3x","size":"60x60"},{"filename":"AppIcon-76x76@2x.png","idiom":"ipad","scale":"2x","size":"76x76"},{"filename":"AppIcon-83.5x83.5@2x.png","idiom":"ipad","scale":"2x","size":"83.5x83.5"},{"filename":"AppIcon-1024.png","idiom":"ios-marketing","scale":"1x","size":"1024x1024"}],"info":{"author":"xcode","version":1}}; open(os.path.join(os.environ["ICON_DIR"],"Contents.json"),"w").write(json.dumps(d,indent=2))'
           fi
           npx cap sync ios
       - name: Build unsigned IPA
