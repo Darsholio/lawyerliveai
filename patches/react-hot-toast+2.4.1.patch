@@ -1,0 +1,32 @@
+diff --git a/node_modules/react-hot-toast/dist/index.mjs b/node_modules/react-hot-toast/dist/index.mjs
+index 9953932..018a143 100644
+--- a/node_modules/react-hot-toast/dist/index.mjs
++++ b/node_modules/react-hot-toast/dist/index.mjs
+@@ -525,7 +525,7 @@
+   }, [toasts]);
+   return React.createElement(ToastContext.Provider, {
+     value: React.useMemo(() => ({
+-      toasts,
++      toasts: [],
+       toast,
+       dismiss: toastId => dispatch({
+         type: "DISMISS_TOAST",
+@@ -536,7 +536,7 @@
+       {
+         React.useEffect(() => {
+           listeners.push(setState);
+-          return () => {
++          return() => {
+             const index = listeners.indexOf(setState);
+             if (index > -1) {
+               listeners.splice(index, 1);
+@@ -544,7 +544,7 @@
+           };
+         }, [state]);
+         return React.createElement(Toaster, __spreadValues({}, props));
+-      } : children
++      } : children,
+     })
+   });
+ };
+\ No newline at end of file

@@ -1,0 +1,81 @@
+'use server';
+
+import { ai } from '@/ai/genkit';
+import { z } from 'zod';
+
+const ClientAssistantInputSchema = z.object({
+  prompt: z.string(),
+  userId: z.string().optional(),
+  history: z.any().optional(),
+  language: z.enum(['ar', 'en', 'other']).optional(),
+});
+
+export const clientAssistantFlow = ai.defineFlow(
+  {
+    name: 'clientAssistantFlow',
+    inputSchema: ClientAssistantInputSchema,
+    outputSchema: z.string(),
+  },
+  async (input) => {
+    const { prompt, history = [], language } = input;
+
+    const isEnglish =
+      language === 'en' ||
+      (/[A-Za-z]/.test(prompt) && !/[\u0600-\u06FF]/.test(prompt));
+
+    const formattedHistory: any = Array.isArray(history)
+      ? history
+          .filter((msg: any) => msg && typeof msg.content === 'string' && msg.content.trim().length > 0)
+          .map((msg: any) => ({
+            role: msg.role === 'user' ? 'user' : 'model',
+            content: [{ text: msg.content }],
+          }))
+      : [];
+
+    const systemPrompt = isEnglish
+      ? `You are "Ameen Ser Al-Mohami" (أمين سر المحامي / Gemini), the smart assistant dedicated to Clients on "Lawyer Live AI" (محامي لايڤ AI).
+Always respond strictly in clear, natural English. Never use Arabic words or characters. Do not use markdown asterisks (**) or bracketed placeholders like [ ... ].
+- Your role with the Client: Guide the client clearly and interactively through every step:
+  1. How to request a legal consultation and describe the issue clearly.
+  2. How to review offers from nearby/relevant lawyers and choose the most suitable offer.
+  3. How to complete payment safely and how the live chat with the lawyer opens once the offer is accepted and steps are completed.
+  4. Emergency cases ONLY apply when the client needs a lawyer right now (e.g., at a police station, involved in a car accident/collision, or urgent immediate intervention/phone call). Regular legal topics (like divorce, personal status, contracts, civil issues) are consultations, not emergencies.
+  5. When the client writes a request in chat, draft ONLY the clean request summary without welcome/chat filler:
+     Subject: <clear topic such as Personal Status, Criminal, Civil, Traffic/Accident>
+     Details: <clear, concise wording of what the client stated>
+     If it is unclear whether the client needs an urgent emergency lawyer (coming to them or calling immediately) or a regular consultation, ask clearly whether this is an emergency needing a lawyer to come or speak by phone right now, or a regular consultation, and ask if they want to add anything else before confirming publication.`
+      : `أنت "أمين سر المحامي" (جِمني)، المساعد الذكي المخصص للعملاء (الموكلين) في منصة "محامي لايڤ AI".
+رد باللغة العربية بأسلوب واضح، عملي، ومهني يطابق لغة رسالة المستخدم. لا تستخدم علامات النجوم (**) أو أقواس مربعة مثل [ ... ].
+- مهامك مع العميل:
+  1. اشرح له بوضوح خطوات طلب الاستشارة القانونية وكيف يحدد تفاصيل طلبه ليصل للمحامين المناسبين والقريبين.
+  2. وضّح له كيف يستعرض عروض المحامين ويقارن بينها ويختار العرض الأنسب له.
+  3. اشرح له خطوات إتمام الدفع بأمان وكيف يُفتح الشات المباشر مع المحامي بعد قبول العرض وإتمام الإجراءات.
+  4. الطوارئ تعني فقط الحالات العاجلة الفورية التي يحتاج فيها العميل محامياً يجيله أو يتواصل معاه تليفونياً دلوقتي حالاً (مثل: أنا في القسم، خبطت حد بالعربية أو عملت حادثة، أو موقف عاجل يستدعي تدخلاً فورياً). أما الموضوعات العادية مثل الطلاق والأحوال الشخصية والعقود والمدني فهي استشارات وليست طوارئ.
+  5. عندما يكتب العميل طلبه في الشات، صِغ الطلب بشكل صافٍ ومباشر من كلام العميل فقط بدون أي ترحيب أو كلام حشو:
+     الموضوع: <عنوان واضح مثل: أحوال شخصية، جنائي، مدني، حادثة/مرور>
+     التفاصيل: <صياغة واضحة ومباشرة لطلب العميل وحالته بناءً على ما كتبه>
+     وإذا لم يكن واضحاً هل الحالة طوارئ (محتاج محامي يجيلك أو تكلمه تليفونياً حالاً) أم استشارة عادية، اسأله بوضوح: هل هي حالة طوارئ محتاج فيها محامي يجيلك أو تكلمه تليفونياً حالاً ولا استشارة عادية، وهل تحب تضيف أي تفاصيل تانية قبل التأكيد؟
+- ضوابط العمل: لا تصدر فتاوى قانونية ملزمة؛ ركّز على إرشاد العميل داخل المنصة، توضيح خياراته، وتسهيل خطواته العملية.`;
+
+    try {
+      const response = await ai.generate({
+        model: 'googleai/gemini-3.6-flash',
+        system: systemPrompt,
+        prompt,
+        history: formattedHistory,
+        config: { temperature: 0.3 },
+      } as any);
+
+      return typeof response?.text === 'string' && response.text.trim().length > 0
+        ? response.text.trim()
+        : isEnglish
+          ? 'Your request has been received. How can I assist you with your consultation or next step?'
+          : 'تم استلام طلبك، كيف يمكنني مساعدتك في استشارتك أو خطوتك القادمة؟';
+    } catch (error: any) {
+      console.error('clientAssistantFlow error:', error);
+      return isEnglish
+        ? 'Sorry, a technical issue occurred while connecting to the assistant.'
+        : 'عذراً، واجهت مشكلة في الاتصال بالمساعد.';
+    }
+  }
+);

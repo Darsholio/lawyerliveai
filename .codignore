@@ -1,0 +1,21 @@
+# حجب جميع ملفات الأسرار والمفاتيح في أي مكان
+.env
+.env.*
+**/.env*
+*.pem
+*.key
+*service-account*.json
+*firebase-adminsdk*.json
+
+# حجب مجلدات البيئة والأندرويد والباك إند غير المطلوبة لبناء iOS
+.idx/
+.firebase/
+.agents/
+.git/
+.next/
+out/
+node_modules/
+android/
+functions/
+Lawyer_live_ai_sync/
+docs/

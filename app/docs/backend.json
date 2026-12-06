@@ -1,0 +1,796 @@
+
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the application, either a lawyer, client, admin, or legal consultant.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "title": {
+            "type": "string",
+            "enum": ["Mr", "Mrs"],
+            "description": "The user's title (e.g., Mr., Mrs.)."
+        },
+        "nationalId": {
+          "type": "string",
+          "description": "User's 14-digit national identification number."
+        },
+        "userType": {
+          "type": "string",
+          "description": "Type of user (lawyer, client, admin, consultant).",
+          "format": "string"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "User's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "User's last name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "User's phone number."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL of the user's profile picture.",
+          "format": "uri"
+        },
+        "location": {
+          "type": "string",
+          "description": "User's current location (e.g., city, state)."
+        },
+        "tomorrowsLocation": {
+            "type": "object",
+            "description": "User's location for the next day.",
+            "properties": {
+                "lat": { "type": "number" },
+                "lng": { "type": "number" },
+                "address": { "type": "string" },
+                "timestamp": { "type": "string", "format": "date-time" }
+            }
+        },
+        "language": {
+          "type": "string",
+          "description": "User's preferred language (Arabic or English)."
+        },
+        "accountStatus": {
+          "type": "string",
+          "description": "Status of the user account (active, pending, banned)."
+        }
+      },
+      "required": [
+        "id",
+        "nationalId",
+        "userType",
+        "firstName",
+        "lastName",
+        "email",
+        "phoneNumber",
+        "location",
+        "language",
+        "accountStatus"
+      ]
+    },
+    "BlockedIdentifier": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "BlockedIdentifier",
+        "type": "object",
+        "description": "Represents a user identifier that has been blocked or suspended.",
+        "properties": {
+            "id": { "type": "string", "description": "The identifier value itself (e.g., email, phone number)." },
+            "type": { "type": "string", "enum": ["email", "phoneNumber", "nationalId", "licenseNumber"], "description": "The type of the identifier." },
+            "reason": { "type": "string", "enum": ["banned", "suspended"], "description": "The reason for blocking the identifier." },
+            "originalUserId": { "type": "string", "description": "The UID of the user originally associated with this identifier." },
+            "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the identifier was blocked." }
+        },
+        "required": ["id", "type", "reason", "originalUserId", "createdAt"]
+    },
+    "LawyerProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "LawyerProfile",
+      "type": "object",
+      "description": "Represents the profile information specific to a lawyer user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the LawyerProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 LawyerProfile)"
+        },
+        "specialization": {
+          "type": "string",
+          "description": "Lawyer's area of legal specialization."
+        },
+        "licenseNumber": {
+          "type": "string",
+          "description": "Lawyer's professional license number."
+        },
+        "licenseImageURL": {
+          "type": "string",
+          "description": "URL of the user's professional license image.",
+          "format": "uri"
+        },
+        "yearsOfExperience": {
+          "type": "number",
+          "description": "Number of years of experience as a lawyer."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Lawyer's professional biography."
+        },
+        "hourlyRate": {
+          "type": "number",
+          "description": "Lawyer's hourly rate for services."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "specialization",
+        "licenseNumber",
+        "yearsOfExperience",
+        "bio",
+        "hourlyRate"
+      ]
+    },
+    "ClientProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ClientProfile",
+      "type": "object",
+      "description": "Represents the profile information specific to a client user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ClientProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 ClientProfile)"
+        },
+        "caseHistory": {
+          "type": "string",
+          "description": "Brief history of the client's previous cases."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "caseHistory"
+      ]
+    },
+    "AdminProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AdminProfile",
+      "type": "object",
+      "description": "Represents the profile information specific to an admin user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AdminProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 AdminProfile)"
+        },
+        "permissions": {
+          "type": "array",
+          "description": "List of permissions assigned to the admin.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "permissions"
+      ]
+    },
+    "ConsultantProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ConsultantProfile",
+      "type": "object",
+      "description": "Represents the profile information specific to a legal consultant user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ConsultantProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 ConsultantProfile)"
+        },
+        "permissions": {
+          "type": "array",
+          "description": "List of permissions assigned to the legal consultant.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "permissions"
+      ]
+    },
+    "Task": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Task",
+      "type": "object",
+      "description": "Represents a task requested by a lawyer from another lawyer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the task."
+        },
+        "requestingLawyerId": {
+          "type": "string",
+          "description": "Reference to User (lawyer) who requested the task. (Relationship: User 1:N Task)"
+        },
+        "assignedLawyerId": {
+          "type": "string",
+          "description": "Reference to User (lawyer) assigned to the task. (Relationship: User 1:N Task)"
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the task."
+        },
+        "location": {
+          "type": "string",
+          "description": "Location where the task needs to be performed."
+        },
+        "time": {
+          "type": "string",
+          "description": "Time when the task needs to be performed.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the task (pending, accepted, completed, cancelled)."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price lawyer asking for task is charging"
+        },
+        "courtDecision": {
+          "type": "string",
+          "description": "Court decsion made after session attendance."
+        }
+      },
+      "required": [
+        "id",
+        "requestingLawyerId",
+        "assignedLawyerId",
+        "description",
+        "location",
+        "time",
+        "status",
+        "price",
+        "courtDecision"
+      ]
+    },
+    "PersonalTask": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PersonalTask",
+      "type": "object",
+      "description": "Represents a personal task or reminder for a lawyer in their agenda.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the personal task."
+        },
+        "lawyerId": {
+          "type": "string",
+          "description": "Reference to the User (lawyer) who owns this task."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title or main objective of the task."
+        },
+        "nextSteps": {
+          "type": "string",
+          "description": "Detailed description or next steps for the task."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The date and time the task is due.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the task (e.g., pending, completed)."
+        }
+      },
+      "required": ["id", "lawyerId", "title", "dueDate", "status"]
+    },
+    "CourtSession": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "CourtSession",
+        "type": "object",
+        "description": "Represents a court session in a lawyer's agenda.",
+        "properties": {
+            "id": { "type": "string" },
+            "lawyerId": { "type": "string" },
+            "courtName": { "type": "string" },
+            "governorate": { "type": "string" },
+            "dateTime": { "type": "string", "format": "date-time" },
+            "details": { "type": "string" }
+        },
+        "required": ["id", "lawyerId", "courtName", "governorate", "dateTime"]
+    },
+    "CaseRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CaseRequest",
+      "type": "object",
+      "description": "Represents a case request from a client to a lawyer.",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "lawyerId": { "type": "string" },
+        "governorate": { "type": "string" },
+        "caseSubject": { "type": "string" },
+        "opponentName": { "type": "string" },
+        "opponentLocation": { "type": "string" },
+        "caseDescription": { "type": "string" },
+        "numberOfCases": { "type": "number" },
+        "status": { "type": "string", "enum": ["new", "pending", "accepted", "rejected", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "governorate",
+        "caseSubject",
+        "caseDescription",
+        "numberOfCases",
+        "status",
+        "createdAt"
+      ]
+    },
+    "ConsultationRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ConsultationRequest",
+      "type": "object",
+      "description": "Represents a consultation request from a client to a lawyer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the consultation request."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Reference to User (client) who made the request."
+        },
+        "lawyerId": {
+          "type": "string",
+          "description": "Reference to User (lawyer) who accepted the request."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject or title of the consultation."
+        },
+        "summary": {
+          "type": "string",
+          "description": "A detailed summary of the consultation request."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the consultation request (new, pending, accepted, completed, cancelled)."
+        },
+        "fee": {
+          "type": "number",
+          "description": "Fee for the consultation."
+        },
+        "duration": {
+          "type": "number",
+          "description": "Duration of the consultation in minutes."
+        },
+        "isEmergency": {
+          "type": "boolean",
+          "description": "Flag to indicate if this is an emergency request."
+        },
+        "offers": {
+            "type": "array",
+            "description": "A list of offers made by lawyers for this request.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "lawyerId": { "type": "string" },
+                    "fee": { "type": "number" },
+                    "offerTimestamp": { "type": "string", "format": "date-time" }
+                },
+                "required": ["lawyerId", "fee", "offerTimestamp"]
+            }
+        },
+        "acceptedOffer": {
+            "type": "object",
+            "description": "The offer that was accepted by the client.",
+            "properties": {
+                "lawyerId": { "type": "string" },
+                "fee": { "type": "number" },
+                "acceptanceTimestamp": { "type": "string", "format": "date-time" }
+            }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "subject",
+        "summary",
+        "status",
+        "createdAt"
+      ]
+    },
+    "Payment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payment",
+      "type": "object",
+      "description": "Represents a payment made within the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the payment."
+        },
+        "payerId": {
+          "type": "string",
+          "description": "Reference to User who made the payment. (Relationship: User 1:N Payment)"
+        },
+        "payeeId": {
+          "type": "string",
+          "description": "Reference to User who received the payment. (Relationship: User 1:N Payment)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of the payment."
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "Date and time of the payment.",
+          "format": "date-time"
+        },
+        "paymentType": {
+          "type": "string",
+          "description": "Type of payment (task, case, consultation)."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "description": "Status of the payment (pending, completed, refunded)."
+        }
+      },
+      "required": [
+        "id",
+        "payerId",
+        "payeeId",
+        "amount",
+        "paymentDate",
+        "paymentType",
+        "paymentStatus"
+      ]
+    },
+    "Rating": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Rating",
+      "type": "object",
+      "description": "Represents a rating given by one user to another (e.g., client to lawyer, or lawyer to lawyer).",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the rating." },
+        "ratedUserId": { "type": "string", "description": "The ID of the user being rated." },
+        "raterUserId": { "type": "string", "description": "The ID of the user giving the rating." },
+        "raterUserType": { "type": "string", "enum": ["lawyer", "client"], "description": "The type of the user giving the rating." },
+        "rating": { "type": "number", "description": "The rating value, e.g., from 1 to 5." },
+        "comment": { "type": "string", "description": "An optional comment with the rating." },
+        "relatedTo": { "type": "string", "description": "The type of interaction this rating is for (e.g., 'task', 'case', 'consultation')." },
+        "relatedId": { "type": "string", "description": "The ID of the task, case, or consultation request this rating is related to." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the rating was created." }
+      },
+      "required": ["id", "ratedUserId", "raterUserId", "raterUserType", "rating", "relatedTo", "relatedId", "createdAt"]
+    },
+    "JobApplication": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "JobApplication",
+        "type": "object",
+        "description": "Represents a job application submitted through the website.",
+        "properties": {
+            "id": { "type": "string", "description": "Unique identifier for the job application." },
+            "name": { "type": "string", "description": "Applicant's full name." },
+            "phone": { "type": "string", "description": "Applicant's phone number." },
+            "email": { "type": "string", "format": "email", "description": "Applicant's email address." },
+            "experienceSummary": { "type": "string", "description": "A brief summary of the applicant's experience." },
+            "status": { "type": "string", "enum": ["new", "reviewed", "contacted"], "description": "The current status of the application." },
+            "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the application was submitted." }
+        },
+        "required": ["id", "name", "phone", "email", "experienceSummary", "status", "createdAt"]
+    },
+    "Report": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Report",
+        "type": "object",
+        "description": "Represents a problem report submitted by a user.",
+        "properties": {
+            "id": { "type": "string" },
+            "reportingUserId": { "type": "string", "description": "The UID of the user who submitted the report." },
+            "assignedAdminId": { "type": "string", "description": "The UID of the admin who is handling the report." },
+            "subject": { "type": "string", "description": "The subject or title of the problem." },
+            "details": { "type": "string", "description": "A detailed description of the problem." },
+            "status": { "type": "string", "enum": ["new", "in_progress", "resolved"], "description": "The current status of the report." },
+            "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the report was submitted." }
+        },
+        "required": ["id", "reportingUserId", "subject", "details", "status", "createdAt"]
+    },
+    "Message": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Message",
+      "type": "object",
+      "description": "Represents a message in a conversation between two users.",
+      "properties": {
+        "id": { "type": "string" },
+        "conversationId": { "type": "string", "description": "ID of the conversation thread." },
+        "senderId": { "type": "string", "description": "The UID of the user who sent the message." },
+        "receiverId": { "type": "string", "description": "The UID of the user who received the message." },
+        "content": { "type": "string", "description": "The text content of the message." },
+        "isRead": { "type": "boolean", "description": "Whether the receiver has read the message." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["sent", "delivered", "read"], "description": "The status of the message."}
+      },
+      "required": ["id", "conversationId", "senderId", "receiverId", "content", "isRead", "createdAt"]
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents a notification for a user.",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string", "description": "The title of the notification." },
+        "description": { "type": "string", "description": "A short description of the notification content." },
+        "link": { "type": "string", "description": "The in-app link the notification should lead to." },
+        "type": { "type": "string", "enum": ["task", "case", "consultation", "message", "general"], "description": "The type of the notification." },
+        "isRead": { "type": "boolean", "description": "Whether the user has read the notification." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "description", "link", "type", "isRead", "createdAt"]
+    },
+    "ActivationRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ActivationRequest",
+      "type": "object",
+      "description": "Represents a user's request for account activation.",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userType": { "type": "string", "enum": ["client", "lawyer", "admin", "consultant"] },
+        "userPhone": { "type": "string" },
+        "userEmail": { "type": "string", "format": "email" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "userName", "userType", "userPhone", "userEmail", "status", "createdAt"]
+    },
+     "PlatformSettings": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PlatformSettings",
+      "type": "object",
+      "description": "Holds global settings for the platform, like payment configurations.",
+      "properties": {
+        "id": { "type": "string", "description": "The ID of the settings document (e.g., 'payments')." },
+        "egpAccount": {
+          "type": "object",
+          "description": "Bank account details for receiving EGP payments.",
+          "properties": {
+            "bankName": { "type": "string" },
+            "accountNumber": { "type": "string" },
+            "swiftCode": { "type": "string" }
+          },
+          "required": ["bankName", "accountNumber"]
+        },
+        "usdAccount": {
+          "type": "object",
+          "description": "Bank account details for receiving USD payments.",
+           "properties": {
+            "bankName": { "type": "string" },
+            "accountNumber": { "type": "string" },
+            "swiftCode": { "type": "string" }
+          },
+          "required": ["bankName", "accountNumber"]
+        }
+      },
+      "required": ["id", "egpAccount", "usdAccount"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/User"
+          },
+          "description": "Stores user profiles. Accessible only to the user themselves and admins."
+        }
+      },
+      {
+        "path": "/users/{userId}/messages/{messageId}",
+        "definition": {
+          "schema": { "$ref": "#/entities/Message" },
+          "description": "Stores messages for a specific user. Accessible only by that user."
+        }
+      },
+       {
+        "path": "/users/{userId}/notifications/{notificationId}",
+        "definition": {
+          "schema": { "$ref": "#/entities/Notification" },
+          "description": "Stores notifications for a specific user. Accessible only by that user."
+        }
+      },
+      {
+        "path": "/users/{userId}/ratings/{ratingId}",
+        "definition": {
+          "schema": { "$ref": "#/entities/Rating" },
+          "description": "Stores ratings given to a specific user. The rated user and admins can read these."
+        }
+      },
+      {
+        "path": "/lawyer_profiles/{lawyerProfileId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/LawyerProfile"
+          },
+          "description": "Stores lawyer-specific profile information. Accessible to the lawyer and admins."
+        }
+      },
+      {
+        "path": "/client_profiles/{clientProfileId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/ClientProfile"
+          },
+          "description": "Stores client-specific profile information. Accessible to the client and admins."
+        }
+      },
+      {
+        "path": "/admin_profiles/{adminProfileId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/AdminProfile"
+          },
+          "description": "Stores admin-specific profile information. Accessible only to admins."
+        }
+      },
+      {
+        "path": "/consultant_profiles/{consultantProfileId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/ConsultantProfile"
+          },
+          "description": "Stores legal consultant-specific profile information. Accessible only to legal consultants and admins."
+        }
+      },
+      {
+        "path": "/tasks/{taskId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/Task"
+          },
+          "description": "Stores tasks requested by lawyers from other lawyers. Includes denormalized 'requestingLawyerId' and 'assignedLawyerId' for authorization independence."
+        }
+      },
+      {
+        "path": "/users/{userId}/personal_tasks/{personalTaskId}",
+        "definition": {
+          "schema": { "$ref": "#/entities/PersonalTask" },
+          "description": "Stores personal tasks for a specific lawyer, accessible only by that lawyer."
+        }
+      },
+      {
+        "path": "/users/{userId}/court_sessions/{courtSessionId}",
+        "definition": {
+            "schema": { "$ref": "#/entities/CourtSession" },
+            "description": "Stores court sessions for a specific lawyer, accessible only by that lawyer."
+        }
+      },
+      {
+        "path": "/case_requests/{caseRequestId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/CaseRequest"
+          },
+          "description": "Stores case requests from clients to lawyers. Includes denormalized 'clientId' and 'lawyerId' for authorization independence."
+        }
+      },
+      {
+        "path": "/consultation_requests/{consultationRequestId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/ConsultationRequest"
+          },
+          "description": "Stores consultation requests from clients to lawyers. Includes denormalized 'clientId' and 'lawyerId' for authorization independence."
+        }
+      },
+      {
+        "path": "/payments/{paymentId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/Payment"
+          },
+          "description": "Stores payment information. Includes denormalized 'payerId' and 'payeeId' for authorization independence."
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/entities/User"
+          },
+          "description": "Documents in this collection indicate admin status. Authorization rules check for the existence of a document with the user's UID as the document ID."
+        }
+      },
+      {
+        "path": "/job_applications/{applicationId}",
+        "definition": {
+          "schema": { "$ref": "#/entities/JobApplication" },
+          "description": "Stores job applications submitted via the website. Should only be readable by admins."
+        }
+      },
+      {
+        "path": "/reports/{reportId}",
+        "definition": {
+          "schema": { "$ref": "#/entities/Report" },
+          "description": "Stores problem reports submitted by users. Readable by admins."
+        }
+      },
+      {
+        "path": "/notifications",
+        "definition": {
+            "schema": { "$ref": "#/entities/Notification" },
+            "description": "A page that displays all of a user's notifications"
+        }
+      },
+      {
+        "path": "/activation_requests/{requestId}",
+        "definition": {
+          "schema": { "$ref": "#/entities/ActivationRequest" },
+          "description": "Stores user account activation requests. Should be readable by admins and the legal consultant."
+        }
+      },
+      {
+        "path": "/blocked_identifiers/{identifier}",
+        "definition": {
+          "schema": { "$ref": "#/entities/BlockedIdentifier" },
+          "description": "Stores identifiers (email, phone, nationalId, licenseNumber) of banned or suspended users to prevent re-registration."
+        }
+      },
+      {
+        "path": "/platform_settings/{settingId}",
+        "definition": {
+          "schema": { "$ref": "#/entities/PlatformSettings" },
+          "description": "Stores global platform settings. Only accessible by admins/consultant."
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to support the 'Live Lawyer' application, connecting lawyers with other lawyers for task assistance and clients with lawyers for cases, consultations, and other legal services. It incorporates key principles like Authorization Independence, Structural Segregation, Access Modeling, and Data Clarity to ensure security, scalability, and ease of debugging.\n\n**Authorization Independence:** To avoid hierarchical authorization dependencies, key authorization data is denormalized. For instance, in the `/tasks` collection, the `requestingLawyerId` and `assignedLawyerId` are explicitly stored, enabling direct authorization rules without needing to fetch user details from a parent document. Similarly, case and consultation requests store both `clientId` and `lawyerId`.\n\n**Structural Segregation:** Data is segregated based on access patterns and user roles. User profiles (`/users/{userId}`) are separated from task requests, case requests, and consultation requests, each having its own collection with distinct security rules. Admin-related roles are managed via the `/roles_admin/{uid}` collection, and this collection serves as an existence check for administrator privileges, simplifying security rules. Ratings and notifications are stored in a subcollection under the user being rated/notified to facilitate easy retrieval and ownership-based security. Job applications and activation requests are stored in their own top-level collections, intended to be accessible only by administrators and/or legal consultants.\n\n**Access Modeling:** The structure uses consistent access modeling patterns. Private user data resides under `/users/{userId}`, following path-based ownership. Collaborative data is primarily managed through explicit fields like `requestingLawyerId` and `assignedLawyerId` in the tasks collection. Global roles are managed via the presence of a document in the `/roles_admin/{uid}` collection. Agenda items like personal tasks and court sessions are stored in subcollections under the user's document to enforce ownership-based security.\n\n**QAPs (Rules Are Not Filters):** The data structure facilitates secure `list` operations by ensuring that each collection has a homogeneous security posture. For example, listing tasks is secured by checking the `requestingLawyerId` or `assignedLawyerId` against the authenticated user's ID, preventing unauthorized access. Similarly, listing case or consultation requests is secured by checking the `clientId` or `lawyerId`.\n\nThe structure explicitly models the state of tasks, cases, consultations, and payments using `status` fields (e.g., 'pending', 'accepted', 'completed'), avoiding state inference from multiple fields. This approach enhances data clarity and makes security rules more straightforward."
+  }
+}

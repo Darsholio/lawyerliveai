@@ -1,0 +1,23 @@
+build:
+  build_command: npm run build
+secrets:
+  - variable: PAYMENT_ENCRYPTION_KEY
+    secret: PAYMENT_ENCRYPTION_KEY
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+  - variable: NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+    secret: NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+  - variable: FIREBASE_PRIVATE_KEY
+    secret: FIREBASE_PRIVATE_KEY
+  - variable: FIREBASE_CLIENT_EMAIL
+    secret: FIREBASE_CLIENT_EMAIL
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    secret: NEXT_PUBLIC_FIREBASE_API_KEY
+  - variable: KASHIER_API_KEY
+    secret: KASHIER_API_KEY
+  - variable: KASHIER_MERCHANT_ID
+    secret: KASHIER_MERCHANT_ID
+  - variable: KASHIER_SECRET_KEY
+    secret: KASHIER_SECRET_KEY
+  - variable: KASHIER_TRANSFER_API_KEY
+    secret: KASHIER_TRANSFER_API_KEY

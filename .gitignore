@@ -1,0 +1,13 @@
+.firebase/
+hosting/
+*.cache
+.next/
+node_modules/
+.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+*firebase-adminsdk*.json
+.venv/

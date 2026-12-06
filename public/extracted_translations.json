@@ -1,0 +1,5192 @@
+[
+  {
+    "id": "txt_1",
+    "ar": "toast( title: جلسة العمل غير موجودة, variant: destructive );",
+    "en": ""
+  },
+  {
+    "id": "txt_2",
+    "ar": "toast( title: تم تنزيل هذه المدة مسبقاً, variant: destructive );",
+    "en": ""
+  },
+  {
+    "id": "txt_3",
+    "ar": "toast( title: لا توجد مدة عمل كافية للتنزيل بعد, variant: destructive );",
+    "en": ""
+  },
+  {
+    "id": "txt_4",
+    "ar": "toast( title: تم تنزيل مدة العمل بنجاح وإضافة $earnedAmount.toFixed(2) جنيه لمحفظتك! );",
+    "en": ""
+  },
+  {
+    "id": "txt_5",
+    "ar": "toast( title: حدث خطأ أثناء تنزيل مدة العمل, variant: destructive );",
+    "en": ""
+  },
+  {
+    "id": "txt_6",
+    "ar": "let finalName = currentAdminData?.firstName || currentAdminData?.lastName || currentAdminData?.name || أدمن النظام;",
+    "en": ""
+  },
+  {
+    "id": "txt_7",
+    "ar": "finalName = $userData.firstName ||  $userData.lastName || .trim() || userData.name || أدمن النظام;",
+    "en": ""
+  },
+  {
+    "id": "txt_8",
+    "ar": "toast( title: t(تم إرسال البلاغ للآدمنز بنجاح) );",
+    "en": ""
+  },
+  {
+    "id": "txt_9",
+    "ar": "console.error(خطأ في إرسال البلاغ:, error);",
+    "en": ""
+  },
+  {
+    "id": "txt_10",
+    "ar": "toast( title: t(حدث خطأ أثناء إرسال البلاغ), variant: destructive );",
+    "en": ""
+  },
+  {
+    "id": "txt_11",
+    "ar": "let finalName = currentAdminData?.firstName || currentAdminData?.lastName || t(أدمن النظام);",
+    "en": ""
+  },
+  {
+    "id": "txt_12",
+    "ar": "toast( title: t(تم إرسال البلاغ للمستشار القانوني بنجاح) );",
+    "en": ""
+  },
+  {
+    "id": "txt_13",
+    "ar": "console.error(خطأ في إرسال بلاغ المستشار:, error);",
+    "en": ""
+  },
+  {
+    "id": "txt_14",
+    "ar": "toast( title: t(حدث خطأ أثناء الإرسال للمستشار), variant: destructive );",
+    "en": ""
+  },
+  {
+    "id": "txt_15",
+    "ar": "name || t(مستخدم)",
+    "en": ""
+  },
+  {
+    "id": "txt_16",
+    "ar": "const firstPartyName = item.requesterName || item.clientName || t(غير معروف);",
+    "en": ""
+  },
+  {
+    "id": "txt_17",
+    "ar": "const assignedLawyerName = item.acceptedOffer?.bidderName || item.assignedLawyerName || item.lawyerName || t(محامي);",
+    "en": ""
+  },
+  {
+    "id": "txt_18",
+    "ar": "const finalPrice = item.acceptedOffer?.price || item.assignedLawyerFee || item.price || item.amount || t(غير محدد);",
+    "en": ""
+  },
+  {
+    "id": "txt_19",
+    "ar": "const rawAddress = item.location?.address || item.clientLocation || (item.location?.lat ? $t(خط عرض): $item.location.lat.toFixed(4), $t(خط طول): $item.location.lng.toFixed(4) : null);",
+    "en": ""
+  },
+  {
+    "id": "txt_20",
+    "ar": ": t(تاريخ غير متوفر);",
+    "en": ""
+  },
+  {
+    "id": "txt_21",
+    "ar": "let serviceTypeLabel = t(طلب استشارة قانونية);",
+    "en": ""
+  },
+  {
+    "id": "txt_22",
+    "ar": "if (isColleague) serviceTypeLabel = $t(خدمة من زميل) $item.courtName ? $t(في) $item.courtName : item.location?.address ? $t(في) $item.location.address : ;",
+    "en": ""
+  },
+  {
+    "id": "txt_23",
+    "ar": "if (isEmergency) serviceTypeLabel = t(طلب محامي طوارئ);",
+    "en": ""
+  },
+  {
+    "id": "txt_24",
+    "ar": "isColleague ? 🤝 $t(خدمة من زميل) : isEmergency ? 🚨 $t(محامي طوارئ) : ⚖️ $t(استشارة قانونية)",
+    "en": ""
+  },
+  {
+    "id": "txt_25",
+    "ar": "item.status === completed ? t(مكتمل) : isAssigned ? t(مُسند ) : t(قيد الانتظار)",
+    "en": ""
+  },
+  {
+    "id": "txt_26",
+    "ar": "t(المستخدم)",
+    "en": ""
+  },
+  {
+    "id": "txt_27",
+    "ar": "t(طلب) serviceTypeLabel",
+    "en": ""
+  },
+  {
+    "id": "txt_28",
+    "ar": "t(العنوان/المكان): rawAddress",
+    "en": ""
+  },
+  {
+    "id": "txt_29",
+    "ar": "t(وقبل بالعرض المقدم من المحامي)",
+    "en": ""
+  },
+  {
+    "id": "txt_30",
+    "ar": "t(بمبلغ) finalPrice$",
+    "en": ""
+  },
+  {
+    "id": "txt_31",
+    "ar": "⏳ الطلب قيد انتظار قبول العروض من المحامين حالياً.",
+    "en": ""
+  },
+  {
+    "id": "txt_32",
+    "ar": "✓ t(والدردشة بينهما مفتوحة الآن للتواصل (اضغط لعرض الشات):)",
+    "en": ""
+  },
+  {
+    "id": "txt_33",
+    "ar": "t(عداد مرتب الأدمن)",
+    "en": ""
+  },
+  {
+    "id": "txt_34",
+    "ar": "t(تنزيل مدة العمل) hasReachedTwoHours ?  : ($t(يلزم ساعتين))",
+    "en": ""
+  },
+  {
+    "id": "txt_35",
+    "ar": "t(إدارة حسابات المستخدمين)",
+    "en": ""
+  },
+  {
+    "id": "txt_36",
+    "ar": "t(طلبات المستخدمين)",
+    "en": ""
+  },
+  {
+    "id": "txt_37",
+    "ar": "t(إبلاغ عن مشكلة)",
+    "en": ""
+  },
+  {
+    "id": "txt_38",
+    "ar": "t(بلاغ للمستشار القانوني)",
+    "en": ""
+  },
+  {
+    "id": "txt_39",
+    "ar": "t(رصد طلبات المستخدمين) (Live Monitoring)",
+    "en": ""
+  },
+  {
+    "id": "txt_40",
+    "ar": "t(متابعة الاستشارات، خدمات الزملاء، ومحامي الطوارئ لحظياً)",
+    "en": ""
+  },
+  {
+    "id": "txt_41",
+    "ar": "placeholder=t(ابحث باسم المستخدم، المحامي، أو تفاصيل الطلب...)",
+    "en": ""
+  },
+  {
+    "id": "txt_42",
+    "ar": "t(جاري جلب الطلبات لحظياً أو لا توجد نتائج مطابقة...)",
+    "en": ""
+  },
+  {
+    "id": "txt_43",
+    "ar": "t(بيانات المستخدم/المحامي)",
+    "en": ""
+  },
+  {
+    "id": "txt_44",
+    "ar": "t(معلومات الملف الشخصي المسجلة بالنظام)",
+    "en": ""
+  },
+  {
+    "id": "txt_45",
+    "ar": "t(الاسم):",
+    "en": ""
+  },
+  {
+    "id": "txt_46",
+    "ar": "userDetailsData ? $userDetailsData.firstName ||  $userDetailsData.lastName || .trim() || userDetailsData.name || selectedUser?.name : selectedUser?.name || t(غير متوفر)",
+    "en": ""
+  },
+  {
+    "id": "txt_47",
+    "ar": "selectedUser?.id ||t(غير متوفر)",
+    "en": ""
+  },
+  {
+    "id": "txt_48",
+    "ar": "t(الرقم القومي)",
+    "en": ""
+  },
+  {
+    "id": "txt_49",
+    "ar": "userDetailsData?.nationalId || userDetailsData?.NationalId || t(غير مسجل)",
+    "en": ""
+  },
+  {
+    "id": "txt_50",
+    "ar": "t(رقم التليفون):",
+    "en": ""
+  },
+  {
+    "id": "txt_51",
+    "ar": "userDetailsData?.phoneNumber || userDetailsData?.phone ||t(غير مسجل)",
+    "en": ""
+  },
+  {
+    "id": "txt_52",
+    "ar": "t(إغلاق)",
+    "en": ""
+  },
+  {
+    "id": "txt_53",
+    "ar": "t(سجل مراسلات الدردشة) (Monitoring)                  رصد كامل لحوار الطرفين للفصل في النزاعات",
+    "en": ""
+  },
+  {
+    "id": "txt_54",
+    "ar": "t(لا توجد رسائل مسجلة في شات هذا الطلب حتى الآن.)",
+    "en": ""
+  },
+  {
+    "id": "txt_55",
+    "ar": "msg.message || msg.text || t(محتوى رسالة)",
+    "en": ""
+  },
+  {
+    "id": "txt_56",
+    "ar": "t(اشرح تفاصيل المشكلة)",
+    "en": ""
+  },
+  {
+    "id": "txt_57",
+    "ar": "placeholder=t(اكتب تفاصيل المشكلة هنا ...)",
+    "en": ""
+  },
+  {
+    "id": "txt_58",
+    "ar": "setIsReportModalOpen(false) variant=outline className=flex-1 rounded-2xl h-12 font-black border-slate-200>إلغاء",
+    "en": ""
+  },
+  {
+    "id": "txt_59",
+    "ar": "isSubmittingReport ?  : t(إرسال البلاغ)",
+    "en": ""
+  },
+  {
+    "id": "txt_60",
+    "ar": "t(بلاغ للمستشار القانوني) (Mostafa Nagi)",
+    "en": ""
+  },
+  {
+    "id": "txt_61",
+    "ar": "t(هذا البلاغ سيصل مباشرة للمستشار القانوني للمنصة)",
+    "en": ""
+  },
+  {
+    "id": "txt_62",
+    "ar": "placeholder=t(اكتب البلاغ الموجه للمستشار هنا ...)",
+    "en": ""
+  },
+  {
+    "id": "txt_63",
+    "ar": "setIsOwnerModalOpen(false) variant=outline className=flex-1 rounded-2xl h-12 font-black border-slate-200>إلغاء",
+    "en": ""
+  },
+  {
+    "id": "txt_64",
+    "ar": "isSubmittingOwner ?  : t(إرسال للمستشار)",
+    "en": ""
+  },
+  {
+    "id": "txt_65",
+    "ar": "if (seconds > 60)  // تسجيل فقط لو أكتر من دقيقة",
+    "en": ""
+  },
+  {
+    "id": "txt_66",
+    "ar": "adminId: marwa_id, // يتم جلبه من Auth",
+    "en": ""
+  },
+  {
+    "id": "txt_67",
+    "ar": "alert(تم تسجيل $formatTime(seconds) عمل بنجاح);",
+    "en": ""
+  },
+  {
+    "id": "txt_68",
+    "ar": "/* هيدر العودة */",
+    "en": ""
+  },
+  {
+    "id": "txt_69",
+    "ar": "العودة للوحة التحكم",
+    "en": ""
+  },
+  {
+    "id": "txt_70",
+    "ar": "مستحقات الإدارة والأجر",
+    "en": ""
+  },
+  {
+    "id": "txt_71",
+    "ar": "/* كارت عداد وقت العمل (التايمر) */",
+    "en": ""
+  },
+  {
+    "id": "txt_72",
+    "ar": "ساعة العمل الحالية",
+    "en": ""
+  },
+  {
+    "id": "txt_73",
+    "ar": "ابدأ العمل",
+    "en": ""
+  },
+  {
+    "id": "txt_74",
+    "ar": "إنهاء وتسجيل",
+    "en": ""
+  },
+  {
+    "id": "txt_75",
+    "ar": "/* ربط وسيلة الدفع */",
+    "en": ""
+  },
+  {
+    "id": "txt_76",
+    "ar": "وسيلة استلام الأجر",
+    "en": ""
+  },
+  {
+    "id": "txt_77",
+    "ar": "فودافون كاش",
+    "en": ""
+  },
+  {
+    "id": "txt_78",
+    "ar": "بطاقة بنكية (فيزا/ماستر)",
+    "en": ""
+  },
+  {
+    "id": "txt_79",
+    "ar": "غير مربوطة",
+    "en": ""
+  },
+  {
+    "id": "txt_80",
+    "ar": "ربط الآن",
+    "en": ""
+  },
+  {
+    "id": "txt_81",
+    "ar": "/* إجمالي المستحقات */",
+    "en": ""
+  },
+  {
+    "id": "txt_82",
+    "ar": "رصيد الأجر المستحق",
+    "en": ""
+  },
+  {
+    "id": "txt_83",
+    "ar": "يتم احتساب الأجر بناءً على عدد ساعات العمل المسجلة",
+    "en": ""
+  },
+  {
+    "id": "txt_84",
+    "ar": "450.00 ج.م",
+    "en": ""
+  },
+  {
+    "id": "txt_85",
+    "ar": "طلب سحب الرصيد",
+    "en": ""
+  },
+  {
+    "id": "txt_86",
+    "ar": "/* سجل النشاط الأخير */",
+    "en": ""
+  },
+  {
+    "id": "txt_87",
+    "ar": "سجل العمل الأخير",
+    "en": ""
+  },
+  {
+    "id": "txt_88",
+    "ar": "التاريخ",
+    "en": ""
+  },
+  {
+    "id": "txt_89",
+    "ar": "المدة",
+    "en": ""
+  },
+  {
+    "id": "txt_90",
+    "ar": "الحالة",
+    "en": ""
+  },
+  {
+    "id": "txt_91",
+    "ar": "اليوم، 12:30 م",
+    "en": ""
+  },
+  {
+    "id": "txt_92",
+    "ar": "قيد المراجعة",
+    "en": ""
+  },
+  {
+    "id": "txt_93",
+    "ar": "let notifTitle = تنبيه بخصوص حالة الحساب;",
+    "en": ""
+  },
+  {
+    "id": "txt_94",
+    "ar": "let notifMessage = تم تحديث حالة حسابك;",
+    "en": ""
+  },
+  {
+    "id": "txt_95",
+    "ar": "notifTitle = تفعيل الحساب;",
+    "en": ""
+  },
+  {
+    "id": "txt_96",
+    "ar": "notifMessage = مبروك! تم تفعيل حسابك بنجاح، يمكنك استخدام المنصة الآن.;",
+    "en": ""
+  },
+  {
+    "id": "txt_97",
+    "ar": "notifTitle = إيقاف الحساب;",
+    "en": ""
+  },
+  {
+    "id": "txt_98",
+    "ar": "notifMessage = تم إيقاف حسابك، برجاء التواصل مع الإدارة.;",
+    "en": ""
+  },
+  {
+    "id": "txt_99",
+    "ar": "alert(حدث خطأ أثناء التحديث);",
+    "en": ""
+  },
+  {
+    "id": "txt_100",
+    "ar": "alert(حدث خطأ أثناء إرسال الرسالة.);",
+    "en": ""
+  },
+  {
+    "id": "txt_101",
+    "ar": "licenseNumber: lawyerProfiles.get(doc.id) || data.licenseNumber || غير متوفر",
+    "en": ""
+  },
+  {
+    "id": "txt_102",
+    "ar": "return  label: المستشار (المالك), color: text-rose-700, bg: bg-rose-100, icon:  ;",
+    "en": ""
+  },
+  {
+    "id": "txt_103",
+    "ar": "if (type === admin) return  label: مدير إداري, color: text-indigo-600, bg: bg-indigo-50, icon:  ;",
+    "en": ""
+  },
+  {
+    "id": "txt_104",
+    "ar": "if (type === lawyer) return  label: محامي, color: text-blue-600, bg: bg-blue-50, icon:  ;",
+    "en": ""
+  },
+  {
+    "id": "txt_105",
+    "ar": "return  label: عميل, color: text-emerald-600, bg: bg-emerald-50, icon:  ;",
+    "en": ""
+  },
+  {
+    "id": "txt_106",
+    "ar": "جاري استدعاء سجلات السيادة...",
+    "en": ""
+  },
+  {
+    "id": "txt_107",
+    "ar": "إدارة حسابات المستخدمين",
+    "en": ""
+  },
+  {
+    "id": "txt_108",
+    "ar": "إجمالي الحسابات المسجلة: users.length",
+    "en": ""
+  },
+  {
+    "id": "txt_109",
+    "ar": "placeholder=ابحث بالاسم، رقم القيد، أو الهاتف...",
+    "en": ""
+  },
+  {
+    "id": "txt_110",
+    "ar": "user.accountStatus === blocked ? محظور : user.accountStatus === suspended ? معطل : نشط",
+    "en": ""
+  },
+  {
+    "id": "txt_111",
+    "ar": "رسالة مباشرة",
+    "en": ""
+  },
+  {
+    "id": "txt_112",
+    "ar": "updateUserStatus(user.id, active) className=rounded-xl text-green-600 cursor-pointer>تفعيل",
+    "en": ""
+  },
+  {
+    "id": "txt_113",
+    "ar": "updateUserStatus(user.id, suspended) className=rounded-xl text-orange-600 cursor-pointer>تعطيل مؤقت",
+    "en": ""
+  },
+  {
+    "id": "txt_114",
+    "ar": "updateUserStatus(user.id, blocked) className=rounded-xl text-red-600 cursor-pointer>حظر نهائي",
+    "en": ""
+  },
+  {
+    "id": "txt_115",
+    "ar": "/* مودال إرسال الرسالة المباشرة */",
+    "en": ""
+  },
+  {
+    "id": "txt_116",
+    "ar": "إرسال رسالة مباشرة",
+    "en": ""
+  },
+  {
+    "id": "txt_117",
+    "ar": "إلى المستخدم: selectedUserForMessage?.fullName || $selectedUserForMessage?.firstName ||  $selectedUserForMessage?.lastName ||",
+    "en": ""
+  },
+  {
+    "id": "txt_118",
+    "ar": "placeholder=اكتب نص الرسالة هنا...",
+    "en": ""
+  },
+  {
+    "id": "txt_119",
+    "ar": "إلغاء",
+    "en": ""
+  },
+  {
+    "id": "txt_120",
+    "ar": "جاري الإرسال...",
+    "en": ""
+  },
+  {
+    "id": "txt_121",
+    "ar": "تم الإرسال بنجاح",
+    "en": ""
+  },
+  {
+    "id": "txt_122",
+    "ar": "إرسال الرسالة",
+    "en": ""
+  },
+  {
+    "id": "txt_123",
+    "ar": "const remaining = 900 - elapsed; // 15 دقيقة = 900 ثانية",
+    "en": ""
+  },
+  {
+    "id": "txt_124",
+    "ar": "const clientNameVal = taskData?.clientName || currentUser?.displayName || t(عميل);",
+    "en": ""
+  },
+  {
+    "id": "txt_125",
+    "ar": "const lawyerNameVal = taskData?.assignedToName || t(محامي);",
+    "en": ""
+  },
+  {
+    "id": "txt_126",
+    "ar": "alert(t(حدث خطأ أثناء حفظ التقييم.));",
+    "en": ""
+  },
+  {
+    "id": "txt_127",
+    "ar": "setText(); // تفريغ الحقل فوراً",
+    "en": ""
+  },
+  {
+    "id": "txt_128",
+    "ar": "const senderName = currentUser.displayName || data.assignedToName || data.clientName || مستخدم;",
+    "en": ""
+  },
+  {
+    "id": "txt_129",
+    "ar": "title: t(💬 رسالة جديدة في دردشة الاستشارة),",
+    "en": ""
+  },
+  {
+    "id": "txt_130",
+    "ar": "message: $t(لديك رسالة من) $senderName,",
+    "en": ""
+  },
+  {
+    "id": "txt_131",
+    "ar": "sendMessage(messageText,  id: currentUser.uid, name: currentUser.displayName || عميل أو محامي );",
+    "en": ""
+  },
+  {
+    "id": "txt_132",
+    "ar": "/* 1. رأس الصفحة والعداد */",
+    "en": ""
+  },
+  {
+    "id": "txt_133",
+    "ar": "t(الدردشة)",
+    "en": ""
+  },
+  {
+    "id": "txt_134",
+    "ar": "t(يبدأ العداد عند تفاعل المحامي)",
+    "en": ""
+  },
+  {
+    "id": "txt_135",
+    "ar": "/* 2. حاوية الرسائل */",
+    "en": ""
+  },
+  {
+    "id": "txt_136",
+    "ar": "/* 3. صندوق الإرسال أو التقييم */",
+    "en": ""
+  },
+  {
+    "id": "txt_137",
+    "ar": "t(تم التقييم بنجاح)",
+    "en": ""
+  },
+  {
+    "id": "txt_138",
+    "ar": "t(انتهي الوقت وتم إغلاق المحادثة.)",
+    "en": ""
+  },
+  {
+    "id": "txt_139",
+    "ar": "t(انتهت المحادثة نرجو تقييم الخدمة:)",
+    "en": ""
+  },
+  {
+    "id": "txt_140",
+    "ar": "isSubmitting ?  : t(إرسال التقييم)",
+    "en": ""
+  },
+  {
+    "id": "txt_141",
+    "ar": "placeholder=t(اكتب هنا)",
+    "en": ""
+  },
+  {
+    "id": "txt_142",
+    "ar": "/* التاريخ والوقت والنقطة (في الجهة المقابلة باستخدام absolute end-5) */",
+    "en": ""
+  },
+  {
+    "id": "txt_143",
+    "ar": "/* جانب معلومات المستخدم/المحامي وحالة الطلب (يدعم الاتجاهين) */",
+    "en": ""
+  },
+  {
+    "id": "txt_144",
+    "ar": "isCompleted ? t(مكتملة) : t(نشطة)",
+    "en": ""
+  },
+  {
+    "id": "txt_145",
+    "ar": "/* موضوع الاستشارة */",
+    "en": ""
+  },
+  {
+    "id": "txt_146",
+    "ar": "chat.subject || t(استشارة قانونية)",
+    "en": ""
+  },
+  {
+    "id": "txt_147",
+    "ar": "/* آخر رسالة حقيقية يتم تحديثها لحظياً */",
+    "en": ""
+  },
+  {
+    "id": "txt_148",
+    "ar": "/* الطرف الآخر: زر السهم (يتم تعطيله لو مكتملة) ويعكس اتجاهه تلقائياً حسب اللغة */",
+    "en": ""
+  },
+  {
+    "id": "txt_149",
+    "ar": "let lawyerName = data.assignedToName || t(محامي);",
+    "en": ""
+  },
+  {
+    "id": "txt_150",
+    "ar": "lastMessage: data.lastMessage || t(تم فتح الدردشة يمكنك البدء الآن)",
+    "en": ""
+  },
+  {
+    "id": "txt_151",
+    "ar": "/* رأس الصفحة */",
+    "en": ""
+  },
+  {
+    "id": "txt_152",
+    "ar": "t(دردشات واستشارات)",
+    "en": ""
+  },
+  {
+    "id": "txt_153",
+    "ar": "t(تواصل مباشرة مع المحامي)",
+    "en": ""
+  },
+  {
+    "id": "txt_154",
+    "ar": "/* خانة البحث الحية */",
+    "en": ""
+  },
+  {
+    "id": "txt_155",
+    "ar": "placeholder=t(بحث)",
+    "en": ""
+  },
+  {
+    "id": "txt_156",
+    "ar": "/* عرض المحتوى */",
+    "en": ""
+  },
+  {
+    "id": "txt_157",
+    "ar": "t(لا توجد دردشات حالياً)",
+    "en": ""
+  },
+  {
+    "id": "txt_158",
+    "ar": "t(ستظهر الدردشات هنا فور قبول عرض المحامي و بدء الاستشارة)",
+    "en": ""
+  },
+  {
+    "id": "txt_159",
+    "ar": "t(لا توجد نتائج لبحثك)",
+    "en": ""
+  },
+  {
+    "id": "txt_160",
+    "ar": "t(تأكد من كتابة اسم المحامي أو موضوع الاستشارة بشكل صحيح)",
+    "en": ""
+  },
+  {
+    "id": "txt_161",
+    "ar": "let finalName = currentUserData?.firstName || currentUserData?.lastName || t(مستخدم);",
+    "en": ""
+  },
+  {
+    "id": "txt_162",
+    "ar": "finalName = (fName || lName) ? $fName $lName.trim() : (userData.name || userData.fullName || t(مستخدم));",
+    "en": ""
+  },
+  {
+    "id": "txt_163",
+    "ar": "toast( title: t(تم إرسال البلاغ بنجاح للإدارة) );",
+    "en": ""
+  },
+  {
+    "id": "txt_164",
+    "ar": "t(سجل المهمات)",
+    "en": ""
+  },
+  {
+    "id": "txt_165",
+    "ar": "t(لا توجد مهمات أو استشارات مسجلة حتى الآن.)              ) : (",
+    "en": ""
+  },
+  {
+    "id": "txt_166",
+    "ar": "item.type === consultation ? t(استشارة قانونية) : t(محامي طوارئ)",
+    "en": ""
+  },
+  {
+    "id": "txt_167",
+    "ar": "item.summary || item.subject || item.situationDescription || t(طلب استشارة قانونية)",
+    "en": ""
+  },
+  {
+    "id": "txt_168",
+    "ar": "item.status === quoted ? t(يوجد عروض) : (item.status || t(قيد المعالجة))",
+    "en": ""
+  },
+  {
+    "id": "txt_169",
+    "ar": "/* 1. طلب استشارة */",
+    "en": ""
+  },
+  {
+    "id": "txt_170",
+    "ar": "t(طلب استشارة)",
+    "en": ""
+  },
+  {
+    "id": "txt_171",
+    "ar": "/* 2. سجل المهمات */",
+    "en": ""
+  },
+  {
+    "id": "txt_172",
+    "ar": "/* 3. الدردشات */",
+    "en": ""
+  },
+  {
+    "id": "txt_173",
+    "ar": "t(الدردشات)",
+    "en": ""
+  },
+  {
+    "id": "txt_174",
+    "ar": "/* 4. محامي طوارئ */",
+    "en": ""
+  },
+  {
+    "id": "txt_175",
+    "ar": "t(محامي طوارئ)",
+    "en": ""
+  },
+  {
+    "id": "txt_176",
+    "ar": "/* 5. إبلاغ عن مشكلة */",
+    "en": ""
+  },
+  {
+    "id": "txt_177",
+    "ar": "t(اشرح لنا المشكلة)",
+    "en": ""
+  },
+  {
+    "id": "txt_178",
+    "ar": "placeholder=t(اشرح لنا التفاصيل)",
+    "en": ""
+  },
+  {
+    "id": "txt_179",
+    "ar": "t(الحد الأدنى 10 أحرف)",
+    "en": ""
+  },
+  {
+    "id": "txt_180",
+    "ar": "t(رجوع)",
+    "en": ""
+  },
+  {
+    "id": "txt_181",
+    "ar": "isSubmitting ? t(جاري الإرسال...) : t(إرسال البلاغ الآن)",
+    "en": ""
+  },
+  {
+    "id": "txt_182",
+    "ar": "situationDescription: z.string().min(10,  message: برجاء كتابة تفاصيل مختصرة للموقف (10 أحرف على الأقل). ),",
+    "en": ""
+  },
+  {
+    "id": "txt_183",
+    "ar": "const clientData, setClientData = useState( name: عميل, phone:  );",
+    "en": ""
+  },
+  {
+    "id": "txt_184",
+    "ar": "name: data.fullName || data.name || currentUser.displayName || عميل,",
+    "en": ""
+  },
+  {
+    "id": "txt_185",
+    "ar": "toast( variant: destructive, title: عذراً, description: حسابك معلق. );",
+    "en": ""
+  },
+  {
+    "id": "txt_186",
+    "ar": "title: 🚨 نداء استغاثة عاجل!,",
+    "en": ""
+  },
+  {
+    "id": "txt_187",
+    "ar": "message: استغاثة من $clientData.name: $data.situationDescription.substring(0, 50)...,",
+    "en": ""
+  },
+  {
+    "id": "txt_188",
+    "ar": "toast( title: تم بث استغاثتك بنجاح 🚨, description: تم إرسال الندب للمحامين القريبين. );",
+    "en": ""
+  },
+  {
+    "id": "txt_189",
+    "ar": "toast( variant: destructive, title: خطأ في الإرسال, description: حاول مجدداً. );",
+    "en": ""
+  },
+  {
+    "id": "txt_190",
+    "ar": "const lName = offer.bidderName || offer.lawyerName || محامي ;",
+    "en": ""
+  },
+  {
+    "id": "txt_191",
+    "ar": "const lawyerPhone = lData.phoneNumber || lData.phone || غير متوفر;",
+    "en": ""
+  },
+  {
+    "id": "txt_192",
+    "ar": "title: 🎉 تم قبول عرضك على الاستغاثة!,",
+    "en": ""
+  },
+  {
+    "id": "txt_193",
+    "ar": "message: تم قبول عرضك. تواصل مع العميل $clientData.name الهاتف $clientData.phone,",
+    "en": ""
+  },
+  {
+    "id": "txt_194",
+    "ar": "toast( title: تم قبول العرض بنجاح! 🤝, description: تم تعيين المحامي وتوفير رقم التواصل المباشر. );",
+    "en": ""
+  },
+  {
+    "id": "txt_195",
+    "ar": "toast( variant: destructive, title: خطأ, description: تعذر قبول العرض. );",
+    "en": ""
+  },
+  {
+    "id": "txt_196",
+    "ar": "toast( title: تم إلغاء وحذف الطلب بنجاح );",
+    "en": ""
+  },
+  {
+    "id": "txt_197",
+    "ar": "toast( variant: destructive, title: خطأ, description: تعذر حذف الطلب. );",
+    "en": ""
+  },
+  {
+    "id": "txt_198",
+    "ar": "/* هيدر الصفحة المتجاوب */",
+    "en": ""
+  },
+  {
+    "id": "txt_199",
+    "ar": "سجل طلبات الطوارئ",
+    "en": ""
+  },
+  {
+    "id": "txt_200",
+    "ar": "التواصل المباشر مع المحامين",
+    "en": ""
+  },
+  {
+    "id": "txt_201",
+    "ar": "طلب طوارئ جديد",
+    "en": ""
+  },
+  {
+    "id": "txt_202",
+    "ar": "/* خانة البحث */",
+    "en": ""
+  },
+  {
+    "id": "txt_203",
+    "ar": "placeholder=ابحث في تفاصيل طلبات الطوارئ أو الحالة...",
+    "en": ""
+  },
+  {
+    "id": "txt_204",
+    "ar": "/* قائمة الطلبات */",
+    "en": ""
+  },
+  {
+    "id": "txt_205",
+    "ar": "emergencyTasks.length === 0 ? لا توجد طلبات طوارئ مسجلة حالياً. : لا توجد نتائج مطابقة لبحثك.",
+    "en": ""
+  },
+  {
+    "id": "txt_206",
+    "ar": "emergencyTasks.length === 0 ? اضغط على زر (طلب طوارئ جديد) لإرسال استغاثة فورية. : جرب البحث بكلمات أخرى.",
+    "en": ""
+  },
+  {
+    "id": "txt_207",
+    "ar": "/* نافذة طلب الطوارئ الجديد */",
+    "en": ""
+  },
+  {
+    "id": "txt_208",
+    "ar": "نجدة قانونية فورية",
+    "en": ""
+  },
+  {
+    "id": "txt_209",
+    "ar": "تنبيه حرج",
+    "en": ""
+  },
+  {
+    "id": "txt_210",
+    "ar": "حسابك معلق حالياً.",
+    "en": ""
+  },
+  {
+    "id": "txt_211",
+    "ar": "وصف الموقف الحالي",
+    "en": ""
+  },
+  {
+    "id": "txt_212",
+    "ar": "placeholder=مثال: أنا في قسم شرطة قصر النيل، محتاج محامي حالاً...",
+    "en": ""
+  },
+  {
+    "id": "txt_213",
+    "ar": "إرسال نداء استغاثة عاجل",
+    "en": ""
+  },
+  {
+    "id": "txt_214",
+    "ar": "/* نافذة تفاصيل العروض والمحامين */",
+    "en": ""
+  },
+  {
+    "id": "txt_215",
+    "ar": "عروض المحامين",
+    "en": ""
+  },
+  {
+    "id": "txt_216",
+    "ar": "تم تعيين المحامي بنجاح",
+    "en": ""
+  },
+  {
+    "id": "txt_217",
+    "ar": "الأتعاب المتفق عليها : selectedTask.assignedLawyerFee$",
+    "en": ""
+  },
+  {
+    "id": "txt_218",
+    "ar": "رقم الهاتف للتواصل المباشر:",
+    "en": ""
+  },
+  {
+    "id": "txt_219",
+    "ar": "selectedTask.assignedLawyerPhone || غير متوفر",
+    "en": ""
+  },
+  {
+    "id": "txt_220",
+    "ar": "تقييم المحامي:",
+    "en": ""
+  },
+  {
+    "id": "txt_221",
+    "ar": "✓ تم إرسال تقييمك بنجاح",
+    "en": ""
+  },
+  {
+    "id": "txt_222",
+    "ar": "toast( title: تم تسجيل تقييم المحامي بنجاح );",
+    "en": ""
+  },
+  {
+    "id": "txt_223",
+    "ar": "toast( title: حدث خطأ أثناء حفظ التقييم, variant: destructive );",
+    "en": ""
+  },
+  {
+    "id": "txt_224",
+    "ar": "جاري انتظار عروض المحامين القريبين...",
+    "en": ""
+  },
+  {
+    "id": "txt_225",
+    "ar": "/* دايالوج تأكيد حذف/إلغاء الطلب */",
+    "en": ""
+  },
+  {
+    "id": "txt_226",
+    "ar": "تأكيد إلغاء الطلب",
+    "en": ""
+  },
+  {
+    "id": "txt_227",
+    "ar": "هل أنت متأكد من رغبتك في إلغاء وحذف هذا الطلب نهائياً من السجل؟ لا يمكن التراجع عن هذا الإجراء.",
+    "en": ""
+  },
+  {
+    "id": "txt_228",
+    "ar": "isDeleting ?  : نعم، إلغاء الطلب",
+    "en": ""
+  },
+  {
+    "id": "txt_229",
+    "ar": "تراجع",
+    "en": ""
+  },
+  {
+    "id": "txt_230",
+    "ar": "طوارئ",
+    "en": ""
+  },
+  {
+    "id": "txt_231",
+    "ar": "? تم تعيين محامي",
+    "en": ""
+  },
+  {
+    "id": "txt_232",
+    "ar": ": (task.offers && task.offers.length > 0 ? تم استلام ($task.offers.length) عرض : جاري استقبال العروض)",
+    "en": ""
+  },
+  {
+    "id": "txt_233",
+    "ar": "✓ مكتملة",
+    "en": ""
+  },
+  {
+    "id": "txt_234",
+    "ar": "عرض التفاصيل والعروض",
+    "en": ""
+  },
+  {
+    "id": "txt_235",
+    "ar": "عرض جديد",
+    "en": ""
+  },
+  {
+    "id": "txt_236",
+    "ar": "/* زر إلغاء الطلب في الناحية اليسار، ويظهر فقط إذا كان status هو pending */",
+    "en": ""
+  },
+  {
+    "id": "txt_237",
+    "ar": "إلغاء الطلب",
+    "en": ""
+  },
+  {
+    "id": "txt_238",
+    "ar": "isExpanded ? إخفاء : قراءة المزيد",
+    "en": ""
+  },
+  {
+    "id": "txt_239",
+    "ar": "const lName = offer.lawyerName || offer.bidderName || محامي;",
+    "en": ""
+  },
+  {
+    "id": "txt_240",
+    "ar": "lawyerRatingInfo.avg > 0 ? lawyerRatingInfo.avg : جديد",
+    "en": ""
+  },
+  {
+    "id": "txt_241",
+    "ar": "(lawyerRatingInfo.count تقييم)",
+    "en": ""
+  },
+  {
+    "id": "txt_242",
+    "ar": "السعر: Number(offer.price || offer.offer || 0).toLocaleString() $",
+    "en": ""
+  },
+  {
+    "id": "txt_243",
+    "ar": "isAccepting ?  : قبول العرض",
+    "en": ""
+  },
+  {
+    "id": "txt_244",
+    "ar": "subject: z.string().min(2,  message: برجاء كتابة التخصص (مثلاً: جنائي، أسرة). ),",
+    "en": ""
+  },
+  {
+    "id": "txt_245",
+    "ar": "summary: z.string().min(10,  message: يرجى توضيح تفاصيل كافية (10 أحرف على الأقل). ),",
+    "en": ""
+  },
+  {
+    "id": "txt_246",
+    "ar": "console.error(خطأ في جلب الموقع الجغرافي للعميل:, error);",
+    "en": ""
+  },
+  {
+    "id": "txt_247",
+    "ar": "toast( variant: destructive, title: عذراً, description: حسابك لا يزال تحت المراجعة. );",
+    "en": ""
+  },
+  {
+    "id": "txt_248",
+    "ar": "title: مطلوب تفعيل الموقع الجغرافي 📍,",
+    "en": ""
+  },
+  {
+    "id": "txt_249",
+    "ar": "description: يرجى السماح للمتصفح بالوصول لموقعك لنتمكن من توجيه طلبك للمحامين الأقرب إليك.",
+    "en": ""
+  },
+  {
+    "id": "txt_250",
+    "ar": "clientName: userData?.firstName || user.displayName || عميل,",
+    "en": ""
+  },
+  {
+    "id": "txt_251",
+    "ar": "clientLocation: userData?.location || القاهرة,",
+    "en": ""
+  },
+  {
+    "id": "txt_252",
+    "ar": "location:  // 👈 لازم يكون اسمه location عشان الفانكشن تلقطه وتعمل حساب المسافة",
+    "en": ""
+  },
+  {
+    "id": "txt_253",
+    "ar": "senderId: user.uid, // 👈 مهم جداً عشان الفانكشن تستبعد صاحب الطلب نفسه",
+    "en": ""
+  },
+  {
+    "id": "txt_254",
+    "ar": "title: ⚖️ طلب استشارة جديد,",
+    "en": ""
+  },
+  {
+    "id": "txt_255",
+    "ar": "message: طلب جديد في $data.subject من $userData?.location || منطقتك,",
+    "en": ""
+  },
+  {
+    "id": "txt_256",
+    "ar": "read: false, // 👈 تصحيح طفيف: يفضل تكون read وليست isRead عشان تتوافق مع باقي بقية النظام",
+    "en": ""
+  },
+  {
+    "id": "txt_257",
+    "ar": "title: تم نشر طلبك بنجاح ✅,",
+    "en": ""
+  },
+  {
+    "id": "txt_258",
+    "ar": "description: سيظهر الآن للمحامين الأقرب إليك لتقديم عروضهم.,",
+    "en": ""
+  },
+  {
+    "id": "txt_259",
+    "ar": "toast( variant: destructive, title: خطأ في الإرسال, description: حاول مرة أخرى. );",
+    "en": ""
+  },
+  {
+    "id": "txt_260",
+    "ar": "طلب استشارة قانونية",
+    "en": ""
+  },
+  {
+    "id": "txt_261",
+    "ar": "سيتم توجيه قضيتك لنخبة المحامين في userData?.location || منطقتك.",
+    "en": ""
+  },
+  {
+    "id": "txt_262",
+    "ar": "الحساب قيد المراجعة",
+    "en": ""
+  },
+  {
+    "id": "txt_263",
+    "ar": "يرجى الانتظار حتى تفعيل حسابك لتتمكن من إرسال الطلبات.",
+    "en": ""
+  },
+  {
+    "id": "txt_264",
+    "ar": "موضوع الاستشارة",
+    "en": ""
+  },
+  {
+    "id": "txt_265",
+    "ar": "تفاصيل المشكلة",
+    "en": ""
+  },
+  {
+    "id": "txt_266",
+    "ar": "placeholder=اشرح الموقف القانوني بوضوح...",
+    "en": ""
+  },
+  {
+    "id": "txt_267",
+    "ar": "إرسال الطلب للمحامين",
+    "en": ""
+  },
+  {
+    "id": "txt_268",
+    "ar": "إلغاء والعودة للرئيسية",
+    "en": ""
+  },
+  {
+    "id": "txt_269",
+    "ar": "isPrimary && أساسية",
+    "en": ""
+  },
+  {
+    "id": "txt_270",
+    "ar": "actionText === حذف ?  : null",
+    "en": ""
+  },
+  {
+    "id": "txt_271",
+    "ar": "const showAddCard, setShowAddCard = useState(false); // للتحكم في ظهور نموذج الإضافة",
+    "en": ""
+  },
+  {
+    "id": "txt_272",
+    "ar": "title: تم حفظ الكارت بنجاح,",
+    "en": ""
+  },
+  {
+    "id": "txt_273",
+    "ar": "description: تم تشفير بياناتك وربطها بحسابك بأمان.,",
+    "en": ""
+  },
+  {
+    "id": "txt_274",
+    "ar": "نؤمن اتصالك المالي...",
+    "en": ""
+  },
+  {
+    "id": "txt_275",
+    "ar": "إعدادات المحفظة والدفع",
+    "en": ""
+  },
+  {
+    "id": "txt_276",
+    "ar": "إدارة بطاقاتك ومحافظك الإلكترونية لضمان سرعة إنجاز المهام.",
+    "en": ""
+  },
+  {
+    "id": "txt_277",
+    "ar": "/* نموذج إضافة كارت جديد - يظهر عند الضغط على الزر */",
+    "en": ""
+  },
+  {
+    "id": "txt_278",
+    "ar": "إضافة بطاقة بنكية جديدة",
+    "en": ""
+  },
+  {
+    "id": "txt_279",
+    "ar": "رقم البطاقة",
+    "en": ""
+  },
+  {
+    "id": "txt_280",
+    "ar": "تاريخ الانتهاء",
+    "en": ""
+  },
+  {
+    "id": "txt_281",
+    "ar": "رمز الأمان (CVV)",
+    "en": ""
+  },
+  {
+    "id": "txt_282",
+    "ar": "حفظ البطاقة",
+    "en": ""
+  },
+  {
+    "id": "txt_283",
+    "ar": "setShowAddCard(false) className=flex-1 h-12>إلغاء",
+    "en": ""
+  },
+  {
+    "id": "txt_284",
+    "ar": "إضافة وسيلة دفع جديدة (Visa / Mastercard / Meeza)",
+    "en": ""
+  },
+  {
+    "id": "txt_285",
+    "ar": "طرق الدفع المفعلة حالياً",
+    "en": ""
+  },
+  {
+    "id": "txt_286",
+    "ar": "title=بطاقة فيزا البنكية",
+    "en": ""
+  },
+  {
+    "id": "txt_287",
+    "ar": "actionText=حذف",
+    "en": ""
+  },
+  {
+    "id": "txt_288",
+    "ar": "title=فودافون كاش",
+    "en": ""
+  },
+  {
+    "id": "txt_289",
+    "ar": "actionText=تعديل",
+    "en": ""
+  },
+  {
+    "id": "txt_290",
+    "ar": "جميع المعاملات المالية محمية بنظام تشفير 256-bit. نحن لا نقوم بتخزين رموز الأمان السرية الخاصة بك.",
+    "en": ""
+  },
+  {
+    "id": "txt_291",
+    "ar": "subject: z.string().min(5,  message: برجاء كتابة عنوان واضح (5 أحرف على الأقل). ),",
+    "en": ""
+  },
+  {
+    "id": "txt_292",
+    "ar": "details: z.string().min(20,  message: برجاء شرح المشكلة بالتفصيل (20 حرفًا على الأقل). ),",
+    "en": ""
+  },
+  {
+    "id": "txt_293",
+    "ar": "toast( variant: destructive, title: عذراً, description: يجب تسجيل الدخول أولاً. );",
+    "en": ""
+  },
+  {
+    "id": "txt_294",
+    "ar": "userName: user.displayName || مستخدم غير معروف,",
+    "en": ""
+  },
+  {
+    "id": "txt_295",
+    "ar": "title: تم استلام بلاغك,",
+    "en": ""
+  },
+  {
+    "id": "txt_296",
+    "ar": "description: سنقوم بمراجعة طلبك والرد عليك في أقرب وقت ممكن.,",
+    "en": ""
+  },
+  {
+    "id": "txt_297",
+    "ar": "title: فشل الإرسال,",
+    "en": ""
+  },
+  {
+    "id": "txt_298",
+    "ar": "description: حدث خطأ تقني، برجاء المحاولة مرة أخرى.,",
+    "en": ""
+  },
+  {
+    "id": "txt_299",
+    "ar": "الإبلاغ عن مشكلة",
+    "en": ""
+  },
+  {
+    "id": "txt_300",
+    "ar": "فريق الدعم الفني جاهز لمساعدتك. يرجى وصف ما واجهته بدقة.",
+    "en": ""
+  },
+  {
+    "id": "txt_301",
+    "ar": "سيتم إرسال هذا البلاغ مباشرة إلى الإدارة الفنية للمراجعة. تأكد من إرفاق أي تفاصيل تساعدنا في حل المشكلة.",
+    "en": ""
+  },
+  {
+    "id": "txt_302",
+    "ar": "عنوان المشكلة",
+    "en": ""
+  },
+  {
+    "id": "txt_303",
+    "ar": "placeholder=اشرح لنا ما حدث بالضبط وما هي الخطوات التي قمت بها...",
+    "en": ""
+  },
+  {
+    "id": "txt_304",
+    "ar": "جارٍ الإرسال...",
+    "en": ""
+  },
+  {
+    "id": "txt_305",
+    "ar": "إرسال البلاغ الآن",
+    "en": ""
+  },
+  {
+    "id": "txt_306",
+    "ar": "const lName = offer.bidderName || offer.lawyerName || محامي;",
+    "en": ""
+  },
+  {
+    "id": "txt_307",
+    "ar": "toast( variant: destructive, title: خطأ, description: لم يتم التعرف على نوع الطلب أو المحامي. );",
+    "en": ""
+  },
+  {
+    "id": "txt_308",
+    "ar": "lastMessage: تم قبول العرض، تم فتح المحادثة.",
+    "en": ""
+  },
+  {
+    "id": "txt_309",
+    "ar": "text: تم فتح المحادثة، يمكنك البدء الآن.,",
+    "en": ""
+  },
+  {
+    "id": "txt_310",
+    "ar": "const clientNameVal = task?.clientName || task?.clientNameVal || الموكل;",
+    "en": ""
+  },
+  {
+    "id": "txt_311",
+    "ar": "const taskSubject = task?.subject || task?.situationDescription || الاستشارة القانونية;",
+    "en": ""
+  },
+  {
+    "id": "txt_312",
+    "ar": "title: 🤝 تم قبول عرضك من $clientNameVal,",
+    "en": ""
+  },
+  {
+    "id": "txt_313",
+    "ar": "message: على موضوع: ($taskSubject) - تم فتح المحادثة للبدء فوراً.,",
+    "en": ""
+  },
+  {
+    "id": "txt_314",
+    "ar": "toast( title: تم قبول العرض, description: تم تعيين المحامي وبدء المحادثة. );",
+    "en": ""
+  },
+  {
+    "id": "txt_315",
+    "ar": "console.error(خطأ أثناء قبول العرض:, error);",
+    "en": ""
+  },
+  {
+    "id": "txt_316",
+    "ar": "toast( variant: destructive, title: خطأ, description: حدث خطأ أثناء قبول العرض. );",
+    "en": ""
+  },
+  {
+    "id": "txt_317",
+    "ar": "if (!task) return عذراً، لم يتم العثور على هذا الطلب.;",
+    "en": ""
+  },
+  {
+    "id": "txt_318",
+    "ar": "return task.summary || تفاصيل الطلب والعروض المقدمة;",
+    "en": ""
+  },
+  {
+    "id": "txt_319",
+    "ar": "/* عنوان الطلب الرئيسي */",
+    "en": ""
+  },
+  {
+    "id": "txt_320",
+    "ar": "const lawyerName = offer.lawyerName || offer.bidderName || محامي;",
+    "en": ""
+  },
+  {
+    "id": "txt_321",
+    "ar": "/* معلومات المحامي والصورة */",
+    "en": ""
+  },
+  {
+    "id": "txt_322",
+    "ar": "lawyerRatingInfo.count > 0 ? $lawyerRatingInfo.avg ($lawyerRatingInfo.count تقييم) : جديد / لا توجد تقييمات",
+    "en": ""
+  },
+  {
+    "id": "txt_323",
+    "ar": "السعر : Number(offer.price || offer.fee || 0).toLocaleString() $",
+    "en": ""
+  },
+  {
+    "id": "txt_324",
+    "ar": "/* أزرار القبول والتوسيع */",
+    "en": ""
+  },
+  {
+    "id": "txt_325",
+    "ar": "isThisAccepting ? جاري القبول... : قبول العرض",
+    "en": ""
+  },
+  {
+    "id": "txt_326",
+    "ar": "title=تفاصيل العرض",
+    "en": ""
+  },
+  {
+    "id": "txt_327",
+    "ar": "/* تفاصيل أو ملاحظات العرض الموسعة (عند الضغط على سهم الاكستند) */",
+    "en": ""
+  },
+  {
+    "id": "txt_328",
+    "ar": "تفاصيل وملاحظات العرض:",
+    "en": ""
+  },
+  {
+    "id": "txt_329",
+    "ar": "لا توجد عروض مقدمة حتى الآن لهذا الطلب..",
+    "en": ""
+  },
+  {
+    "id": "txt_330",
+    "ar": "status === quoted ? يوجد عروض : (status || قيد المعالجة)",
+    "en": ""
+  },
+  {
+    "id": "txt_331",
+    "ar": "type === consultation ? استشارة : طوارئ",
+    "en": ""
+  },
+  {
+    "id": "txt_332",
+    "ar": "/* زر العروض مع النقطة الحمراء التنبيهية لو عدد العروض أكبر من صفر */",
+    "en": ""
+  },
+  {
+    "id": "txt_333",
+    "ar": "العروض (offersCount || 0)",
+    "en": ""
+  },
+  {
+    "id": "txt_334",
+    "ar": "isExpanded ? إخفاء : المزيد",
+    "en": ""
+  },
+  {
+    "id": "txt_335",
+    "ar": "/* هيدر الصفحة في المنتصف بدون أسهم */",
+    "en": ""
+  },
+  {
+    "id": "txt_336",
+    "ar": "سجل المهمات والاستشارات",
+    "en": ""
+  },
+  {
+    "id": "txt_337",
+    "ar": "تابع طلباتك واستشاراتك القانونية بكل سلاسة.",
+    "en": ""
+  },
+  {
+    "id": "txt_338",
+    "ar": "title=item.subject || item.situationDescription || طلب استشارة",
+    "en": ""
+  },
+  {
+    "id": "txt_339",
+    "ar": "description=item.summary || item.situationDescription || لا توجد تفاصيل إضافية مسجلة.",
+    "en": ""
+  },
+  {
+    "id": "txt_340",
+    "ar": "لا توجد مهمات أو استشارات مسجلة حالياً.",
+    "en": ""
+  },
+  {
+    "id": "txt_341",
+    "ar": "* دالة مساعدة لتعريف الخطأ محلياً لتجنب استيراد ملفات مفقودة",
+    "en": ""
+  },
+  {
+    "id": "txt_342",
+    "ar": "* دالة مساعدة لإنشاء كائن الخطأ محلياً لتجنب استيراد ملفات مفقودة",
+    "en": ""
+  },
+  {
+    "id": "txt_343",
+    "ar": "* Hook لمراقبة وثيقة واحدة (عشان الـ UserStatusListener يشتغل)",
+    "en": ""
+  },
+  {
+    "id": "txt_344",
+    "ar": ", docRef?.path); // الاعتماد على مسار الوثيقة لضمان دقة التحديث",
+    "en": ""
+  },
+  {
+    "id": "txt_345",
+    "ar": "* Hook لمراقبة مجموعة أو استعلام (عشان الإشعارات في الـ Header تشتغل)",
+    "en": ""
+  },
+  {
+    "id": "txt_346",
+    "ar": ", queryRef ? JSON.stringify(queryRef) : null); // مراقبة الاستعلام بعناية",
+    "en": ""
+  },
+  {
+    "id": "txt_347",
+    "ar": "setError(عذراً، هذا البريد غير مسجل لدينا. تأكد من كتابته بشكل صحيح.);",
+    "en": ""
+  },
+  {
+    "id": "txt_348",
+    "ar": "setError(محاولات كثيرة جداً. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.);",
+    "en": ""
+  },
+  {
+    "id": "txt_349",
+    "ar": "setError(تعذر إرسال الرابط. تأكد من اتصالك بالإنترنت وحاول مجدداً.);",
+    "en": ""
+  },
+  {
+    "id": "txt_350",
+    "ar": "نسيت كلمة السر؟",
+    "en": ""
+  },
+  {
+    "id": "txt_351",
+    "ar": "أدخل بريدك الإلكتروني وسنرسل لك رابطاً لاستعادة حسابك فوراً.",
+    "en": ""
+  },
+  {
+    "id": "txt_352",
+    "ar": "placeholder=ادخل البريد الالكتروني",
+    "en": ""
+  },
+  {
+    "id": "txt_353",
+    "ar": "isLoading ?  : إرسال الرابط",
+    "en": ""
+  },
+  {
+    "id": "txt_354",
+    "ar": "العودة لتسجيل الدخول",
+    "en": ""
+  },
+  {
+    "id": "txt_355",
+    "ar": "افحص بريدك!",
+    "en": ""
+  },
+  {
+    "id": "txt_356",
+    "ar": "لقد أرسلنا رابط إعادة تعيين كلمة المرور إلى:",
+    "en": ""
+  },
+  {
+    "id": "txt_357",
+    "ar": "العودة لصفحة الدخول",
+    "en": ""
+  },
+  {
+    "id": "txt_358",
+    "ar": "toast( title: تم التقييم بنجاح, description: شكراً لتقييمك! );",
+    "en": ""
+  },
+  {
+    "id": "txt_359",
+    "ar": "console.error(خطأ في تحديث حالة المحادثة:, error);",
+    "en": ""
+  },
+  {
+    "id": "txt_360",
+    "ar": "if (lastMessage && lastMessage.text && lastMessage.text.includes(تم فتح المحادثة))",
+    "en": ""
+  },
+  {
+    "id": "txt_361",
+    "ar": "title: تم فتح المحادثة,",
+    "en": ""
+  },
+  {
+    "id": "txt_362",
+    "ar": "description: مع الأستاذ/ ة $otherName ,",
+    "en": ""
+  },
+  {
+    "id": "txt_363",
+    "ar": "senderName: sender?.name || مستخدم,",
+    "en": ""
+  },
+  {
+    "id": "txt_364",
+    "ar": "const relativeMinutesMatch = text.match(/بعد\\s*(\\d+)\\s*(دقيقة|دقائق|دقايق)/) || lowerText.match(/(?:in|after)\\s*(\\d+)\\s*(min|mins|minute|minutes)/);",
+    "en": ""
+  },
+  {
+    "id": "txt_365",
+    "ar": "const relativeHoursMatch = text.match(/بعد\\s*(\\d+)\\s*(ساعة|ساعات)/) || lowerText.match(/(?:in|after)\\s*(\\d+)\\s*(hour|hours|hr|hrs)/);",
+    "en": ""
+  },
+  {
+    "id": "txt_366",
+    "ar": "const relativeDaysMatch = text.match(/بعد\\s*(\\d+)\\s*(يوم|أيام)/) || lowerText.match(/(?:in|after)\\s*(\\d+)\\s*(day|days)/);",
+    "en": ""
+  },
+  {
+    "id": "txt_367",
+    "ar": "if (lowerText.includes(next week) || text.includes(السبوع الجاي) || text.includes(الأسبوع القادم))",
+    "en": ""
+  },
+  {
+    "id": "txt_368",
+    "ar": "if (text.includes(بكرة) || text.includes(غداً) || lowerText.includes(tomorrow))",
+    "en": ""
+  },
+  {
+    "id": "txt_369",
+    "ar": "else if (text.includes(بعد بكرة) || text.includes(بعد بكره))",
+    "en": ""
+  },
+  {
+    "id": "txt_370",
+    "ar": "else if (text.includes(السبت) || lowerText.includes(saturday))",
+    "en": ""
+  },
+  {
+    "id": "txt_371",
+    "ar": "else if (text.includes(الأحد) || text.includes(حد) || lowerText.includes(sunday))",
+    "en": ""
+  },
+  {
+    "id": "txt_372",
+    "ar": "else if (text.includes(الإثنين) || text.includes(اتنين) || text.includes(الاثنين) || lowerText.includes(monday))",
+    "en": ""
+  },
+  {
+    "id": "txt_373",
+    "ar": "else if (text.includes(الثلاثاء) || text.includes(تلاثاء) || text.includes(تلات) || lowerText.includes(tuesday))",
+    "en": ""
+  },
+  {
+    "id": "txt_374",
+    "ar": "else if (text.includes(الأربعاء) || text.includes(اربعاء) || lowerText.includes(wednesday))",
+    "en": ""
+  },
+  {
+    "id": "txt_375",
+    "ar": "else if (text.includes(الخميس) || lowerText.includes(thursday))",
+    "en": ""
+  },
+  {
+    "id": "txt_376",
+    "ar": "else if (text.includes(الجمعة) || text.includes(جمعة) || lowerText.includes(friday))",
+    "en": ""
+  },
+  {
+    "id": "txt_377",
+    "ar": "const timeMatch = text.match(/(?:الساعة|at)\\s*(\\d1,2)(?::(\\d2))?/i) || lowerText.match(/(\\d1,2)(?::(\\d2))?\\s*(am|pm)/i);",
+    "en": ""
+  },
+  {
+    "id": "txt_378",
+    "ar": "const isPM = text.includes(الظهر) || text.includes(العصر) || text.includes(المغرب) ||",
+    "en": ""
+  },
+  {
+    "id": "txt_379",
+    "ar": "text.includes(بالليل) || text.includes(مساءً) || text.includes(مساء) || lowerText.includes(pm);",
+    "en": ""
+  },
+  {
+    "id": "txt_380",
+    "ar": "const isAM = text.includes(صباحاً) || text.includes(الصبح) || text.includes(صباح) || lowerText.includes(am);",
+    "en": ""
+  },
+  {
+    "id": "txt_381",
+    "ar": "note: تم إنشاء المفكرة والجدولة: $rawInputText,",
+    "en": ""
+  },
+  {
+    "id": "txt_382",
+    "ar": "title: 📌 موعد جديد في الأجندة,",
+    "en": ""
+  },
+  {
+    "id": "txt_383",
+    "ar": "title: 📌 الأجندة الذكية,",
+    "en": ""
+  },
+  {
+    "id": "txt_384",
+    "ar": "title: 📌 تم إضافة الموعد بنجاح,",
+    "en": ""
+  },
+  {
+    "id": "txt_385",
+    "ar": "const isScheduleUpdate = noteText.includes(يوم) || noteText.includes(الساعة) || noteText.includes(ميعاد);",
+    "en": ""
+  },
+  {
+    "id": "txt_386",
+    "ar": "/* تشغيل إشعارات فايربيس فقط في حال لم نكن على تطبيق أندرويد الأصلي لمنع تعطل الشاشة */",
+    "en": ""
+  },
+  {
+    "id": "txt_387",
+    "ar": "الأجندة الذكية والمفكرة",
+    "en": ""
+  },
+  {
+    "id": "txt_388",
+    "ar": "إدارة جلساتك، مهامك، ومواعيدك بذكاء اصطناعي سلس",
+    "en": ""
+  },
+  {
+    "id": "txt_389",
+    "ar": "لا توجد مهام أو مواعيد جلسات مسجلة",
+    "en": ""
+  },
+  {
+    "id": "txt_390",
+    "ar": "اضغط على زر الإضافة (+) أدناه واكتب ميعادك وسيتم جدولته بدقة.",
+    "en": ""
+  },
+  {
+    "id": "txt_391",
+    "ar": "title=إضافة ملاحظة / تاريخ",
+    "en": ""
+  },
+  {
+    "id": "txt_392",
+    "ar": "title=حذف الوثيقة",
+    "en": ""
+  },
+  {
+    "id": "txt_393",
+    "ar": "سجل المفكرة:",
+    "en": ""
+  },
+  {
+    "id": "txt_394",
+    "ar": "هل أنت متأكد من حذف هذه المفكرة (الوثيقة) بشكل نهائي؟",
+    "en": ""
+  },
+  {
+    "id": "txt_395",
+    "ar": "تأكيد الحذف",
+    "en": ""
+  },
+  {
+    "id": "txt_396",
+    "ar": "title=إضافة مفكرة جديدة",
+    "en": ""
+  },
+  {
+    "id": "txt_397",
+    "ar": "إضافة مفكرة ذكية مستقلة",
+    "en": ""
+  },
+  {
+    "id": "txt_398",
+    "ar": "اكتب الحدث بحرية (مثال: فكرني بعد 5 دقايق - أو - هعمل ريل بكرة الساعة 5):",
+    "en": ""
+  },
+  {
+    "id": "txt_399",
+    "ar": "placeholder=اكتب الموعد هنا وسيقوم النظام بجدولته في وثيقة مستقلة...",
+    "en": ""
+  },
+  {
+    "id": "txt_400",
+    "ar": "جارٍ الحفظ...",
+    "en": ""
+  },
+  {
+    "id": "txt_401",
+    "ar": "حفظ كمفكرة مستقلة",
+    "en": ""
+  },
+  {
+    "id": "txt_402",
+    "ar": "إضافة تعليق لسجل هذه المفكرة",
+    "en": ""
+  },
+  {
+    "id": "txt_403",
+    "ar": "placeholder=اكتب تفاصيل التحديث أو الملاحظة هنا...",
+    "en": ""
+  },
+  {
+    "id": "txt_404",
+    "ar": "إضافة للسجل",
+    "en": ""
+  },
+  {
+    "id": "txt_405",
+    "ar": "/* رأس الشات */",
+    "en": ""
+  },
+  {
+    "id": "txt_406",
+    "ar": "امين سر",
+    "en": ""
+  },
+  {
+    "id": "txt_407",
+    "ar": "متصل الآن",
+    "en": ""
+  },
+  {
+    "id": "txt_408",
+    "ar": "/* منطقة الرسائل */",
+    "en": ""
+  },
+  {
+    "id": "txt_409",
+    "ar": "أهلاً بك يا سيادة المستشار. أنا مساعدك الذكي، يمكنني صياغة العقود، تلخيص محاضر الجلسات، أو حتى البحث في الثغرات القانونية. كيف يمكنني مساعدتك اليوم؟",
+    "en": ""
+  },
+  {
+    "id": "txt_410",
+    "ar": "/* منطقة الكتابة */",
+    "en": ""
+  },
+  {
+    "id": "txt_411",
+    "ar": "placeholder=اكتب استفسارك القانوني هنا...",
+    "en": ""
+  },
+  {
+    "id": "txt_412",
+    "ar": "/* التاريخ والوقت والنقطة الحمراء على الشمال */",
+    "en": ""
+  },
+  {
+    "id": "txt_413",
+    "ar": "/* الطرف اليمين: صورة المستخدم + الاسم والموضوع وشارة الحالة */",
+    "en": ""
+  },
+  {
+    "id": "txt_414",
+    "ar": "chat.clientName || chat.requestorName || مستخدم",
+    "en": ""
+  },
+  {
+    "id": "txt_415",
+    "ar": "مكتملة",
+    "en": ""
+  },
+  {
+    "id": "txt_416",
+    "ar": "نشطة",
+    "en": ""
+  },
+  {
+    "id": "txt_417",
+    "ar": "chat.subject || chat.taskSubject || بدون موضوع",
+    "en": ""
+  },
+  {
+    "id": "txt_418",
+    "ar": "/* الطرف الشمال: زر السهم (يتم تعطيله إذا كانت مكتملة) */",
+    "en": ""
+  },
+  {
+    "id": "txt_419",
+    "ar": "محادثات الموكلين",
+    "en": ""
+  },
+  {
+    "id": "txt_420",
+    "ar": "الاستشارات والخدمات الجارية",
+    "en": ""
+  },
+  {
+    "id": "txt_421",
+    "ar": "placeholder=ابحث باسم الموكل أو موضوع الاستشارة...",
+    "en": ""
+  },
+  {
+    "id": "txt_422",
+    "ar": "/* قائمة المحادثات */",
+    "en": ""
+  },
+  {
+    "id": "txt_423",
+    "ar": "لا توجد غرف دردشة مطابقة للبحث.",
+    "en": ""
+  },
+  {
+    "id": "txt_424",
+    "ar": "const hasOpenedFromParamRef = useRef(false); // FIX: لمنع تكرار فتح الـ Dialog وإغلاقه مع كل تحديث للـ snapshot",
+    "en": ""
+  },
+  {
+    "id": "txt_425",
+    "ar": "title: تم الاعتذار عن الطلب بنجاح,",
+    "en": ""
+  },
+  {
+    "id": "txt_426",
+    "ar": "description: تم تسجيل ردك بنجاح.,",
+    "en": ""
+  },
+  {
+    "id": "txt_427",
+    "ar": "title: خطأ,",
+    "en": ""
+  },
+  {
+    "id": "txt_428",
+    "ar": "description: حدث خطأ أثناء تسجيل الاعتذار، حاول مرة أخرى.,",
+    "en": ""
+  },
+  {
+    "id": "txt_429",
+    "ar": "console.error(🚨 تفاصيل إيرور الصلاحيات:, error.message);",
+    "en": ""
+  },
+  {
+    "id": "txt_430",
+    "ar": "title: 🎉 مبروك يا استاذ! تم اختيارك للمهمة,",
+    "en": ""
+  },
+  {
+    "id": "txt_431",
+    "ar": "description: تم إسناد الطلب الخاص بـ ($req.clientName || العميل) إليك بنجاح.,",
+    "en": ""
+  },
+  {
+    "id": "txt_432",
+    "ar": "title: 📄 تعليق جديد,",
+    "en": ""
+  },
+  {
+    "id": "txt_433",
+    "ar": "description: قام المحامي $req.assignedLawyerName بإرسال تقرير جديد بخصوص طلبك $req.clientName.,          );",
+    "en": ""
+  },
+  {
+    "id": "txt_434",
+    "ar": "const lawyerName = latestBid?.lawyerName || محامي زميل;",
+    "en": ""
+  },
+  {
+    "id": "txt_435",
+    "ar": "const clientName = req.clientName || العميل;",
+    "en": ""
+  },
+  {
+    "id": "txt_436",
+    "ar": "const bidOffer = latestBid?.offer || latestBid?.price || غير محدد;",
+    "en": ""
+  },
+  {
+    "id": "txt_437",
+    "ar": "title: عرض جديد على مهمتك! 💼,",
+    "en": ""
+  },
+  {
+    "id": "txt_438",
+    "ar": "message: قام الزميل $lawyerName بتقديم عرض بقيمة $bidOffer على مهمة الموكل $clientName.,",
+    "en": ""
+  },
+  {
+    "id": "txt_439",
+    "ar": "title: 💼 عرض جديد على مهمتك!,",
+    "en": ""
+  },
+  {
+    "id": "txt_440",
+    "ar": "description: قام الزميل $lawyerName بتقديم عرض بقيمة $bidOffer على مهمة الموكل $clientName.,",
+    "en": ""
+  },
+  {
+    "id": "txt_441",
+    "ar": "hasOpenedFromParamRef.current = true; // منع إعادة التفعيل مع كل snapshot جديد",
+    "en": ""
+  },
+  {
+    "id": "txt_442",
+    "ar": "message: قام المحامي $req.assignedLawyerName بإرسال تقرير جديد بخصوص طلبك $req.clientName.,",
+    "en": ""
+  },
+  {
+    "id": "txt_443",
+    "ar": "title: تم إتمام المهمة,",
+    "en": ""
+  },
+  {
+    "id": "txt_444",
+    "ar": "description: يمكنك الآن تقييم الزميل.",
+    "en": ""
+  },
+  {
+    "id": "txt_445",
+    "ar": "title: تم إرسال التقييم,",
+    "en": ""
+  },
+  {
+    "id": "txt_446",
+    "ar": "description: شكراً لك، تم حفظ التقييم بنجاح.,",
+    "en": ""
+  },
+  {
+    "id": "txt_447",
+    "ar": "description: حدث خطأ أثناء حفظ التقييم.,",
+    "en": ""
+  },
+  {
+    "id": "txt_448",
+    "ar": "throw new Error(بيانات المحامي غير موجودة في قاعدة البيانات!);",
+    "en": ""
+  },
+  {
+    "id": "txt_449",
+    "ar": "const lawyerPhone = lawyerData.phoneNumber || لا يوجد رقم مسجل;",
+    "en": ""
+  },
+  {
+    "id": "txt_450",
+    "ar": "title: 🎉 تم قبول عرضك وإسناد المهمه إليك,",
+    "en": ""
+  },
+  {
+    "id": "txt_451",
+    "ar": "message: قام الزميل $req.userName || req.requesterName || الزميل بقبول عرضك بمبلغ $req.assignedLawyerFee || (Array.isArray(req.bidders) ? req.bidders0?.offer : 0) || 0 $ على مهمة: $req.court || req.location?.address || req.description || المهمة,      );",
+    "en": ""
+  },
+  {
+    "id": "txt_452",
+    "ar": "setError(برجاء ملء جميع البيانات المطلوبة);",
+    "en": ""
+  },
+  {
+    "id": "txt_453",
+    "ar": "const nameToSave = auth.currentUser?.displayName || userData?.fullName || محامي;",
+    "en": ""
+  },
+  {
+    "id": "txt_454",
+    "ar": "const typeLabel = serviceType === session ? جلسة : خدمة آخري;",
+    "en": ""
+  },
+  {
+    "id": "txt_455",
+    "ar": "const addressLabel = formData.court || formData.location?.address || مقر المهمة;",
+    "en": ""
+  },
+  {
+    "id": "txt_456",
+    "ar": "const shortAddress = formData.location?.address ? formData.location.address.split(،)0 : addressLabel;",
+    "en": ""
+  },
+  {
+    "id": "txt_457",
+    "ar": "title: طلب خدمة من زميل,",
+    "en": ""
+  },
+  {
+    "id": "txt_458",
+    "ar": "message: طلب خدمة من زميل $nameToSave لـ $typeLabel في $shortAddress - $formData.description,",
+    "en": ""
+  },
+  {
+    "id": "txt_459",
+    "ar": "setError(حدث خطأ أثناء النشر);",
+    "en": ""
+  },
+  {
+    "id": "txt_460",
+    "ar": "const nameToSave = auth.currentUser?.displayName || userData.fullName || محامي زميل;",
+    "en": ""
+  },
+  {
+    "id": "txt_461",
+    "ar": "const clientName = reqData?.clientName || العميل;",
+    "en": ""
+  },
+  {
+    "id": "txt_462",
+    "ar": "title:  عرض جديد على مهمتك!,",
+    "en": ""
+  },
+  {
+    "id": "txt_463",
+    "ar": "description: قام الزميل ($nameToSave) بتقديم عرض سعر على مهمتك.,",
+    "en": ""
+  },
+  {
+    "id": "txt_464",
+    "ar": "message: قام الزميل $lawyerName بتقديم عرض بقيمة $bidOffer $ على مهمة الموكل $clientName.,",
+    "en": ""
+  },
+  {
+    "id": "txt_465",
+    "ar": "toast( title: تم تقديم عرضك, description: في انتظار قبول الزميل. );",
+    "en": ""
+  },
+  {
+    "id": "txt_466",
+    "ar": "/* الهيدر المتجاوب */",
+    "en": ""
+  },
+  {
+    "id": "txt_467",
+    "ar": "خدمة من زميل",
+    "en": ""
+  },
+  {
+    "id": "txt_468",
+    "ar": "placeholder=بحث...",
+    "en": ""
+  },
+  {
+    "id": "txt_469",
+    "ar": "title=طلب خدمة جديدة",
+    "en": ""
+  },
+  {
+    "id": "txt_470",
+    "ar": "/* الـ Grid المتجاوب للطلبات */",
+    "en": ""
+  },
+  {
+    "id": "txt_471",
+    "ar": "req.type === session ? جلسة : خدمة",
+    "en": ""
+  },
+  {
+    "id": "txt_472",
+    "ar": "req.type === session ? req.clientName : خدمة عامة",
+    "en": ""
+  },
+  {
+    "id": "txt_473",
+    "ar": "? (req.assignedLawyerName || محامي زميل)",
+    "en": ""
+  },
+  {
+    "id": "txt_474",
+    "ar": ": (req.requesterName || الزميل الراسل)",
+    "en": ""
+  },
+  {
+    "id": "txt_475",
+    "ar": "? (req.assignedLawyerPhone || غير متوفر)",
+    "en": ""
+  },
+  {
+    "id": "txt_476",
+    "ar": ": (req.requesterPhone || غير متوفر)",
+    "en": ""
+  },
+  {
+    "id": "txt_477",
+    "ar": "تفاصيل المهمة",
+    "en": ""
+  },
+  {
+    "id": "txt_478",
+    "ar": "المكان: req.court || req.location?.address",
+    "en": ""
+  },
+  {
+    "id": "txt_479",
+    "ar": "تاريخ الجلسة: req.date",
+    "en": ""
+  },
+  {
+    "id": "txt_480",
+    "ar": "الدائرة: req.circuit",
+    "en": ""
+  },
+  {
+    "id": "txt_481",
+    "ar": "الموكل: req.clientName",
+    "en": ""
+  },
+  {
+    "id": "txt_482",
+    "ar": "الخصم: req.opponentName",
+    "en": ""
+  },
+  {
+    "id": "txt_483",
+    "ar": "المطلوب: req.description",
+    "en": ""
+  },
+  {
+    "id": "txt_484",
+    "ar": "/* كارت التقييم المنظم للمسند إليه مع بيانات الراسل والعرض */",
+    "en": ""
+  },
+  {
+    "id": "txt_485",
+    "ar": "✅ انتهت المهمة وتم تقييم الزميل بنجاح",
+    "en": ""
+  },
+  {
+    "id": "txt_486",
+    "ar": "/* بيانات الزميل الراسل والعرض المقدم */",
+    "en": ""
+  },
+  {
+    "id": "txt_487",
+    "ar": "العرض المقدم: req.assignedLawyerFee || --- $",
+    "en": ""
+  },
+  {
+    "id": "txt_488",
+    "ar": "اسم الزميل (الراسل): req.requesterName",
+    "en": ""
+  },
+  {
+    "id": "txt_489",
+    "ar": "الهاتف: req.requesterPhone || غير متوفر",
+    "en": ""
+  },
+  {
+    "id": "txt_490",
+    "ar": "تعليقك: req.lawyerComment",
+    "en": ""
+  },
+  {
+    "id": "txt_491",
+    "ar": "انتهت المهمة، نرجو تقييم الزميل:",
+    "en": ""
+  },
+  {
+    "id": "txt_492",
+    "ar": "إرسال التقييم",
+    "en": ""
+  },
+  {
+    "id": "txt_493",
+    "ar": "✅ تم إسناد المهمة لهذا الزميل:",
+    "en": ""
+  },
+  {
+    "id": "txt_494",
+    "ar": "اسم المحامي: req.assignedLawyerName",
+    "en": ""
+  },
+  {
+    "id": "txt_495",
+    "ar": "رقم الهاتف: req.assignedLawyerPhone",
+    "en": ""
+  },
+  {
+    "id": "txt_496",
+    "ar": "تقرير المحامي المنفذ:",
+    "en": ""
+  },
+  {
+    "id": "txt_497",
+    "ar": "/* هنا بقى الشرط الداخلي اللي هيقلب لنجوم التقييم فوراً من غير ما يطير البلوك */",
+    "en": ""
+  },
+  {
+    "id": "txt_498",
+    "ar": "إتمام المهمة وتحويل اتعاب الزميل ✅",
+    "en": ""
+  },
+  {
+    "id": "txt_499",
+    "ar": "❗ تم إسناد هذه المهمة إليك:",
+    "en": ""
+  },
+  {
+    "id": "txt_500",
+    "ar": "العرض المقدم: req.assignedLawyerFee $",
+    "en": ""
+  },
+  {
+    "id": "txt_501",
+    "ar": "الهاتف: req.requesterPhone ? req.requesterPhone : غير متوافر",
+    "en": ""
+  },
+  {
+    "id": "txt_502",
+    "ar": "placeholder=اكتب تقريرك عن المهمة...",
+    "en": ""
+  },
+  {
+    "id": "txt_503",
+    "ar": "title: تم إرسال التعليق,",
+    "en": ""
+  },
+  {
+    "id": "txt_504",
+    "ar": "description: تم تحديث التقرير وإشعار صاحب الطلب بنجاح.,",
+    "en": ""
+  },
+  {
+    "id": "txt_505",
+    "ar": "إرسال التعليق لصاحب الطلب",
+    "en": ""
+  },
+  {
+    "id": "txt_506",
+    "ar": "عروض الزملاء (req.bidders?.length || 0)",
+    "en": ""
+  },
+  {
+    "id": "txt_507",
+    "ar": "تأكيد اختيار عرض b.lawyerName بمبلغ b.offer جنيه؟",
+    "en": ""
+  },
+  {
+    "id": "txt_508",
+    "ar": "نعم",
+    "en": ""
+  },
+  {
+    "id": "txt_509",
+    "ar": "لا",
+    "en": ""
+  },
+  {
+    "id": "txt_510",
+    "ar": "b.offer جنيه",
+    "en": ""
+  },
+  {
+    "id": "txt_511",
+    "ar": "قبول العرض",
+    "en": ""
+  },
+  {
+    "id": "txt_512",
+    "ar": "لا توجد عروض حتى الآن",
+    "en": ""
+  },
+  {
+    "id": "txt_513",
+    "ar": "تم تقديم عرضك بنجاح!",
+    "en": ""
+  },
+  {
+    "id": "txt_514",
+    "ar": "تم الاعتدال عن هذا الطلب",
+    "en": ""
+  },
+  {
+    "id": "txt_515",
+    "ar": "تقديم عرض",
+    "en": ""
+  },
+  {
+    "id": "txt_516",
+    "ar": "placeholder=أدخل مبلغ العرض...",
+    "en": ""
+  },
+  {
+    "id": "txt_517",
+    "ar": "إرسال العرض",
+    "en": ""
+  },
+  {
+    "id": "txt_518",
+    "ar": "آسف لا أستطيع",
+    "en": ""
+  },
+  {
+    "id": "txt_519",
+    "ar": "/* حوار إنشاء الطلب */",
+    "en": ""
+  },
+  {
+    "id": "txt_520",
+    "ar": "serviceType ? بيانات المهمة : حدد نوع الخدمة",
+    "en": ""
+  },
+  {
+    "id": "txt_521",
+    "ar": "setServiceType(session)>حضور جلسة",
+    "en": ""
+  },
+  {
+    "id": "txt_522",
+    "ar": "setServiceType(other)>خدمة أخرى",
+    "en": ""
+  },
+  {
+    "id": "txt_523",
+    "ar": "handleLocationChange(val, court)  />",
+    "en": ""
+  },
+  {
+    "id": "txt_524",
+    "ar": "setFormData(...formData, clientName: e.target.value) />",
+    "en": ""
+  },
+  {
+    "id": "txt_525",
+    "ar": "setFormData(...formData, opponentName: e.target.value) />",
+    "en": ""
+  },
+  {
+    "id": "txt_526",
+    "ar": "setFormData(...formData, circuit: e.target.value) />",
+    "en": ""
+  },
+  {
+    "id": "txt_527",
+    "ar": "setFormData(...formData, description: e.target.value) />",
+    "en": ""
+  },
+  {
+    "id": "txt_528",
+    "ar": "handleLocationChange(val, location)  />",
+    "en": ""
+  },
+  {
+    "id": "txt_529",
+    "ar": "isSuccess ? تم النشر بنجاح! 🎉 : نشر الطلب للزملاء",
+    "en": ""
+  },
+  {
+    "id": "txt_530",
+    "ar": "title: t(تنبيه),",
+    "en": ""
+  },
+  {
+    "id": "txt_531",
+    "ar": "description: t(عذراً، يجب ألا تقل المشكلة المشروحة عن 10 أحرف.),",
+    "en": ""
+  },
+  {
+    "id": "txt_532",
+    "ar": "description: t(عذراً، النص طويل جداً. الحد الأقصى هو 1000 حرف.),",
+    "en": ""
+  },
+  {
+    "id": "txt_533",
+    "ar": "let finalName = currentUser?.firstName || currentUser?.lastName || currentUser?.name || currentUser?.fullName || محامي;",
+    "en": ""
+  },
+  {
+    "id": "txt_534",
+    "ar": "finalName = (fName || lName) ? $fName $lName.trim() : (userData.name || userData.fullName || محامي);",
+    "en": ""
+  },
+  {
+    "id": "txt_535",
+    "ar": "console.error(t(خطأ في إرسال البلاغ:), error);",
+    "en": ""
+  },
+  {
+    "id": "txt_536",
+    "ar": "label: t(خدمة من زميل), icon: Users, path: /lawyer/colleagues, count: colleaguesCount, color: bg-slate-900 text-white, badgeBg: bg-black ,",
+    "en": ""
+  },
+  {
+    "id": "txt_537",
+    "ar": "label: t(أين تتواجد غداً؟), icon: MapPin, path: /lawyer/set-location, count: 0, color: bg-emerald-50 text-emerald-500, badgeBg: bg-emerald-500 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_538",
+    "ar": "label: t(الأجندة الذكية), icon: Calendar, path: /lawyer/agenda, count: agendaCount, color: bg-blue-50 text-blue-500, badgeBg: bg-blue-500 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_539",
+    "ar": "label: t(الدردشة), icon: MessageCircle, path: /lawyer/chats, count: chatsCount, color: bg-indigo-50 text-indigo-500, badgeBg: bg-indigo-600 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_540",
+    "ar": "label: t(طلبات الطوارئ), icon: Zap, path: /lawyer/emergency, count: emergencyCount, color: bg-rose-50 text-rose-500, badgeBg: bg-rose-500 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_541",
+    "ar": "label: t(سجل المهمات), icon: ClipboardList, path: /lawyer/tasks, count: myActiveNotificationsCount, color: bg-amber-50 text-amber-500, badgeBg: bg-amber-500",
+    "en": ""
+  },
+  {
+    "id": "txt_542",
+    "ar": "const parts = rawAddress.split(/,،/);",
+    "en": ""
+  },
+  {
+    "id": "txt_543",
+    "ar": "placeholder=t(اشرح لنا المشكلة)",
+    "en": ""
+  },
+  {
+    "id": "txt_544",
+    "ar": "t(إرسال البلاغ الآن)",
+    "en": ""
+  },
+  {
+    "id": "txt_545",
+    "ar": "const timeAgo = request.createdAt ? formatDistanceToNow(request.createdAt.toDate(),  addSuffix: true, locale: ar ) : منذ وقت قليل;",
+    "en": ""
+  },
+  {
+    "id": "txt_546",
+    "ar": "request.title isAssignedToMe && (مسند إليك 🔒)",
+    "en": ""
+  },
+  {
+    "id": "txt_547",
+    "ar": "request.sourceCollection === emergency_lawyer ? استغاثة فورية : استغاثة عاجلة",
+    "en": ""
+  },
+  {
+    "id": "txt_548",
+    "ar": "isExpanded ? إخفاء التفاصيل : عرض التفاصيل",
+    "en": ""
+  },
+  {
+    "id": "txt_549",
+    "ar": "✨ هذا الطلب مسند إليك رسمياً، يمكنك التواصل مع العميل مباشرة.",
+    "en": ""
+  },
+  {
+    "id": "txt_550",
+    "ar": "عرض بيانات التواصل",
+    "en": ""
+  },
+  {
+    "id": "txt_551",
+    "ar": "الأتعاب المقترحة",
+    "en": ""
+  },
+  {
+    "id": "txt_552",
+    "ar": "placeholder=حدد أتعابك (500 - 10000)",
+    "en": ""
+  },
+  {
+    "id": "txt_553",
+    "ar": "/* زرار آسف لا أستطيع الآن يظهر فقط عندما تكون حالة الطلب pending */",
+    "en": ""
+  },
+  {
+    "id": "txt_554",
+    "ar": "آسف لا أستطيع الآن",
+    "en": ""
+  },
+  {
+    "id": "txt_555",
+    "ar": "بيانات تواصل العميل",
+    "en": ""
+  },
+  {
+    "id": "txt_556",
+    "ar": "اسم العميل",
+    "en": ""
+  },
+  {
+    "id": "txt_557",
+    "ar": "(request as any).clientName || غير متوفر",
+    "en": ""
+  },
+  {
+    "id": "txt_558",
+    "ar": "رقم الهاتف",
+    "en": ""
+  },
+  {
+    "id": "txt_559",
+    "ar": "غير متوفر",
+    "en": ""
+  },
+  {
+    "id": "txt_560",
+    "ar": "تقييمك لهذا العميل:",
+    "en": ""
+  },
+  {
+    "id": "txt_561",
+    "ar": "✓ تم إرسال تقييمك للعميل بنجاح",
+    "en": ""
+  },
+  {
+    "id": "txt_562",
+    "ar": "let fetchedLawyerName = محامي;",
+    "en": ""
+  },
+  {
+    "id": "txt_563",
+    "ar": "fetchedLawyerName = userData.fullName || userData.name || userData.firstName || محامي;",
+    "en": ""
+  },
+  {
+    "id": "txt_564",
+    "ar": "toast( title: تم التقييم بنجاح ⭐, variant: default );",
+    "en": ""
+  },
+  {
+    "id": "txt_565",
+    "ar": "إغلاق",
+    "en": ""
+  },
+  {
+    "id": "txt_566",
+    "ar": "title: doc.data().clientName || نجدة قانونية عاجلة,",
+    "en": ""
+  },
+  {
+    "id": "txt_567",
+    "ar": "title: doc.data().subject || استشارة عاجلة خطرة,",
+    "en": ""
+  },
+  {
+    "id": "txt_568",
+    "ar": "if (!user)  toast( variant: destructive, title: يجب تسجيل الدخول أولاً ); return;",
+    "en": ""
+  },
+  {
+    "id": "txt_569",
+    "ar": "toast( variant: destructive, title: خطأ في الأتعاب, description: يجب أن تكون الأتعاب بين 500 و 10,000 );",
+    "en": ""
+  },
+  {
+    "id": "txt_570",
+    "ar": "const userData = userSnap.exists() ? userSnap.data() :  fullName: محامي ;",
+    "en": ""
+  },
+  {
+    "id": "txt_571",
+    "ar": "const lawyerName = userData.fullName || userData.firstName || محامي;",
+    "en": ""
+  },
+  {
+    "id": "txt_572",
+    "ar": "toast( variant: destructive, title: الطلب غير موجود, description: ربما تم إلغاء هذا الطلب. );",
+    "en": ""
+  },
+  {
+    "id": "txt_573",
+    "ar": "title: 🚨 عرض جديد على استغاثتك,",
+    "en": ""
+  },
+  {
+    "id": "txt_574",
+    "ar": "message: قام $lawyerName بتقديم عرض بقيمة $fee ج.م على استغاثتك,",
+    "en": ""
+  },
+  {
+    "id": "txt_575",
+    "ar": "toast( title: تم إرسال عرضك بنجاح! ⚡, description: جاري إشعار ومراجعة طلبك من قبل العميل الآن. );",
+    "en": ""
+  },
+  {
+    "id": "txt_576",
+    "ar": "toast( variant: destructive, title: فشل إرسال العرض, description: حدث خطأ، حاول مرة أخرى. );",
+    "en": ""
+  },
+  {
+    "id": "txt_577",
+    "ar": "toast( variant: destructive, title: الطلب غير موجود );",
+    "en": ""
+  },
+  {
+    "id": "txt_578",
+    "ar": "toast( title: تم إخفاء الطلب بنجاح, description: لن يظهر لك هذا الطلب مرة أخرى. );",
+    "en": ""
+  },
+  {
+    "id": "txt_579",
+    "ar": "toast( variant: destructive, title: حدث خطأ، حاول مرة أخرى );",
+    "en": ""
+  },
+  {
+    "id": "txt_580",
+    "ar": "طلبات الطوارئ",
+    "en": ""
+  },
+  {
+    "id": "txt_581",
+    "ar": "placeholder=ابحث...",
+    "en": ""
+  },
+  {
+    "id": "txt_582",
+    "ar": "لا توجد نتائج للبحث",
+    "en": ""
+  },
+  {
+    "id": "txt_583",
+    "ar": "const address, setAddress = useState(جاري تحديد الموقع...);",
+    "en": ""
+  },
+  {
+    "id": "txt_584",
+    "ar": "setAddress(place.formatted_address || موقع محدد);",
+    "en": ""
+  },
+  {
+    "id": "txt_585",
+    "ar": "address: address || موقع محدد,",
+    "en": ""
+  },
+  {
+    "id": "txt_586",
+    "ar": "toast( title: تم تحديث موقعك للغد ✅ );",
+    "en": ""
+  },
+  {
+    "id": "txt_587",
+    "ar": "toast( variant: destructive, title: فشل الحفظ في قاعدة البيانات );",
+    "en": ""
+  },
+  {
+    "id": "txt_588",
+    "ar": "/* مربع البحث فوق الخريطة */",
+    "en": ""
+  },
+  {
+    "id": "txt_589",
+    "ar": "placeholder=ابحث عن المحكمة أو العنوان...",
+    "en": ""
+  },
+  {
+    "id": "txt_590",
+    "ar": "الموقع الذي سيتم حفظه:",
+    "en": ""
+  },
+  {
+    "id": "txt_591",
+    "ar": "isSaving ?  : حفظ الموقع",
+    "en": ""
+  },
+  {
+    "id": "txt_592",
+    "ar": "displayDescription: data.summary || data.description || لا يوجد تفاصيل إضافية متوفرة",
+    "en": ""
+  },
+  {
+    "id": "txt_593",
+    "ar": "title: تنبيه,",
+    "en": ""
+  },
+  {
+    "id": "txt_594",
+    "ar": "description: هذا الطلب لم يعد متاحاً أو تم حذفه من قاعدة البيانات,",
+    "en": ""
+  },
+  {
+    "id": "txt_595",
+    "ar": "title: خطأ في الجلب,",
+    "en": ""
+  },
+  {
+    "id": "txt_596",
+    "ar": "description: تأكد من اتصالك بالإنترنت وصلاحيات الوصول,",
+    "en": ""
+  },
+  {
+    "id": "txt_597",
+    "ar": "جاري التحميل...",
+    "en": ""
+  },
+  {
+    "id": "txt_598",
+    "ar": "تفاصيل الملف",
+    "en": ""
+  },
+  {
+    "id": "txt_599",
+    "ar": "/* معلومات سريعة */",
+    "en": ""
+  },
+  {
+    "id": "txt_600",
+    "ar": "الموكل",
+    "en": ""
+  },
+  {
+    "id": "txt_601",
+    "ar": "task?.clientName || عميل مجهول",
+    "en": ""
+  },
+  {
+    "id": "txt_602",
+    "ar": "الموقع",
+    "en": ""
+  },
+  {
+    "id": "txt_603",
+    "ar": "task?.city || القاهرة",
+    "en": ""
+  },
+  {
+    "id": "txt_604",
+    "ar": "/* تفاصيل الموضوع */",
+    "en": ""
+  },
+  {
+    "id": "txt_605",
+    "ar": "title: 🔔 تنبيه جديد!,",
+    "en": ""
+  },
+  {
+    "id": "txt_606",
+    "ar": "description: latest?.title || لديك عروض جديدة بانتظارك,",
+    "en": ""
+  },
+  {
+    "id": "txt_607",
+    "ar": "تنبيهات العروض",
+    "en": ""
+  },
+  {
+    "id": "txt_608",
+    "ar": "unreadCount غير مقروء",
+    "en": ""
+  },
+  {
+    "id": "txt_609",
+    "ar": "لا توجد إشعارات جديدة حالياً",
+    "en": ""
+  },
+  {
+    "id": "txt_610",
+    "ar": "منذ لحظات",
+    "en": ""
+  },
+  {
+    "id": "txt_611",
+    "ar": "toast( title: تم تجاهل الطلب بنجاح );",
+    "en": ""
+  },
+  {
+    "id": "txt_612",
+    "ar": "toast( variant: destructive, title: قيمة العرض غير مطابقة للشروط, description: يجب أن تكون الأتعاب بين 200 و 10,000 ج.م );",
+    "en": ""
+  },
+  {
+    "id": "txt_613",
+    "ar": "bidderName: currentUser.displayName || زميل محام,",
+    "en": ""
+  },
+  {
+    "id": "txt_614",
+    "ar": "title: عرض سعر من $currentUser.displayName ||  محام بقيمة $numericPrice ج.م على : $selectedTask.subject || selectedTask.taskDescription || عام,",
+    "en": ""
+  },
+  {
+    "id": "txt_615",
+    "ar": "toast( title: تم إرسال عرضك بنجاح ✅ );",
+    "en": ""
+  },
+  {
+    "id": "txt_616",
+    "ar": "toast( variant: destructive, title: حدث خطأ في الإرسال );",
+    "en": ""
+  },
+  {
+    "id": "txt_617",
+    "ar": "سجل مهمات المحامي",
+    "en": ""
+  },
+  {
+    "id": "txt_618",
+    "ar": "المحيط الجغرافي الحالي (10 كم)",
+    "en": ""
+  },
+  {
+    "id": "txt_619",
+    "ar": "/* قائمة المهام (رادار) */",
+    "en": ""
+  },
+  {
+    "id": "txt_620",
+    "ar": "الطلبات والمهمات المتاحة",
+    "en": ""
+  },
+  {
+    "id": "txt_621",
+    "ar": "لا يوجد مهمات حالياً",
+    "en": ""
+  },
+  {
+    "id": "txt_622",
+    "ar": "سيتم تحديث الصفحة فور نزول أي طلب في نطاق الـ 10 كم خلال 15 دقيقة من نشره",
+    "en": ""
+  },
+  {
+    "id": "txt_623",
+    "ar": "task.source === live_client ? طلب فوري عاجل : task.source === consultation ? استشارة قانونية من عميل : (task.courtName || مهمة من زميل)",
+    "en": ""
+  },
+  {
+    "id": "txt_624",
+    "ar": "task.source === colleague ? $task.circle || عام | $task.shift || صباحي : العميل: $task.clientName || task.requesterName || مستخدم",
+    "en": ""
+  },
+  {
+    "id": "txt_625",
+    "ar": "task.source === live_client ? Lawyer Live : task.source === consultation ? استشارة : مهمة زميل",
+    "en": ""
+  },
+  {
+    "id": "txt_626",
+    "ar": "الموضوع / التفاصيل:",
+    "en": ""
+  },
+  {
+    "id": "txt_627",
+    "ar": "task.taskDescription || task.description || task.subject || لا يوجد تفاصيل إضافية",
+    "en": ""
+  },
+  {
+    "id": "txt_628",
+    "ar": "/* قسم عرض السامري والتفاصيل الإضافية عند التوسيع */",
+    "en": ""
+  },
+  {
+    "id": "txt_629",
+    "ar": "isExpanded ? إخفاء التفاصيل الإضافية (Summary) : عرض التفاصيل الإضافية (Summary)",
+    "en": ""
+  },
+  {
+    "id": "txt_630",
+    "ar": "الخلاصة:",
+    "en": ""
+  },
+  {
+    "id": "txt_631",
+    "ar": "task.sessionDate || الآن",
+    "en": ""
+  },
+  {
+    "id": "txt_632",
+    "ar": "isRejectingId === task.id ?  : آسف لا أستطيع الآن",
+    "en": ""
+  },
+  {
+    "id": "txt_633",
+    "ar": "أرسل أتعابك المقترحة",
+    "en": ""
+  },
+  {
+    "id": "txt_634",
+    "ar": "قيمة العرض المقترح (من 200 إلى 10000 )",
+    "en": ""
+  },
+  {
+    "id": "txt_635",
+    "ar": "placeholder=مثال: 1000",
+    "en": ""
+  },
+  {
+    "id": "txt_636",
+    "ar": "const confirmLogout = window.confirm(تحذير: هل أنت متأكد من رغبتك في تسجيل الخروج؟);",
+    "en": ""
+  },
+  {
+    "id": "txt_637",
+    "ar": "const notifTitle = notifData.title || 🔔 تنبيه جديد;",
+    "en": ""
+  },
+  {
+    "id": "txt_638",
+    "ar": "const notifBody = notifData.body || لديك إشعار جديد في المنصة;",
+    "en": ""
+  },
+  {
+    "id": "txt_639",
+    "ar": "title: 🚨 استغاثة طوارئ,",
+    "en": ""
+  },
+  {
+    "id": "txt_640",
+    "ar": "description: طلب استغاثة قريب منك!,",
+    "en": ""
+  },
+  {
+    "id": "txt_641",
+    "ar": "action:  router.push(/emergency-requests)>عرض,",
+    "en": ""
+  },
+  {
+    "id": "txt_642",
+    "ar": "title: رسالة جديدة من $msg.senderName || موكل,",
+    "en": ""
+  },
+  {
+    "id": "txt_643",
+    "ar": "firstName: adminData.firstName || adminData.name || مدير,",
+    "en": ""
+  },
+  {
+    "id": "txt_644",
+    "ar": "phoneNumber: adminData.phoneNumber || غير متوفر,",
+    "en": ""
+  },
+  {
+    "id": "txt_645",
+    "ar": "nationalId: adminData.nationalId || غير متوفر,",
+    "en": ""
+  },
+  {
+    "id": "txt_646",
+    "ar": "toast( title: فشل حفظ سعر الساعة في قاعدة البيانات, variant: destructive );",
+    "en": ""
+  },
+  {
+    "id": "txt_647",
+    "ar": "toast( title: تم تحديث سعر الساعة بنجاح لـ $selectedAdminIds.length من المديرين );",
+    "en": ""
+  },
+  {
+    "id": "txt_648",
+    "ar": "toast( title: حدث خطأ أثناء التحديث الجماعي, variant: destructive );",
+    "en": ""
+  },
+  {
+    "id": "txt_649",
+    "ar": "غير مصرح بالدخول",
+    "en": ""
+  },
+  {
+    "id": "txt_650",
+    "ar": "ليس لديك الصلاحية للوصول إلى هذه الصفحة.",
+    "en": ""
+  },
+  {
+    "id": "txt_651",
+    "ar": "إدارة أجور المديرين",
+    "en": ""
+  },
+  {
+    "id": "txt_652",
+    "ar": "تحكم في مستحقات فريق الإدارة بناءً على ساعات العمل المسجلة وتحديث الأجور.",
+    "en": ""
+  },
+  {
+    "id": "txt_653",
+    "ar": "/* شريط بحث بسيط */",
+    "en": ""
+  },
+  {
+    "id": "txt_654",
+    "ar": "placeholder=ابحث باسم المدير أو رقم الهاتف...",
+    "en": ""
+  },
+  {
+    "id": "txt_655",
+    "ar": "/* صندوق أدوات التحديد الجماعي وتوحيد التسعير */",
+    "en": ""
+  },
+  {
+    "id": "txt_656",
+    "ar": "تم تحديد (selectedAdminIds.length) مدير",
+    "en": ""
+  },
+  {
+    "id": "txt_657",
+    "ar": "placeholder=سعر موحد...",
+    "en": ""
+  },
+  {
+    "id": "txt_658",
+    "ar": "isUpdatingBulk ?  : تطبيق على المحددين",
+    "en": ""
+  },
+  {
+    "id": "txt_659",
+    "ar": "المدير",
+    "en": ""
+  },
+  {
+    "id": "txt_660",
+    "ar": "مدة الجلسة المسجلة",
+    "en": ""
+  },
+  {
+    "id": "txt_661",
+    "ar": "سعر الساعة",
+    "en": ""
+  },
+  {
+    "id": "txt_662",
+    "ar": "إجمالي المستحق",
+    "en": ""
+  },
+  {
+    "id": "txt_663",
+    "ar": "جنيه",
+    "en": ""
+  },
+  {
+    "id": "txt_664",
+    "ar": "totalDue جنيه",
+    "en": ""
+  },
+  {
+    "id": "txt_665",
+    "ar": "لا يوجد مديرون لعرضهم تطابق بحثك.",
+    "en": ""
+  },
+  {
+    "id": "txt_666",
+    "ar": "/* دايلوج تفاصيل المدير */",
+    "en": ""
+  },
+  {
+    "id": "txt_667",
+    "ar": "بيانات المدير",
+    "en": ""
+  },
+  {
+    "id": "txt_668",
+    "ar": "معلومات الحساب والبيانات الشخصية للمدير المحدد.",
+    "en": ""
+  },
+  {
+    "id": "txt_669",
+    "ar": "الاسم:",
+    "en": ""
+  },
+  {
+    "id": "txt_670",
+    "ar": "رقم التليفون:",
+    "en": ""
+  },
+  {
+    "id": "txt_671",
+    "ar": "الرقم القومي (National ID):",
+    "en": ""
+  },
+  {
+    "id": "txt_672",
+    "ar": "* حل مشكلة عدم التفرقة بين الأدوار:",
+    "en": ""
+  },
+  {
+    "id": "txt_673",
+    "ar": "* نقوم بإضافة وسم ADMIN_CONTEXT بشكل مخفي داخل الطلب ليعرف المساعد",
+    "en": ""
+  },
+  {
+    "id": "txt_674",
+    "ar": "* أن هذه الرسالة قادمة من لوحة تحكم المستشار وليست من حساب محامي عادي.",
+    "en": ""
+  },
+  {
+    "id": "txt_675",
+    "ar": "prompt: نظام الإدارة العليا - هويتي: مستشار قانوني: $currentInput,",
+    "en": ""
+  },
+  {
+    "id": "txt_676",
+    "ar": "content: عذراً يا سيادة المستشار، حدث خطأ فني أثناء استدعاء الصلاحيات الإدارية. يرجى مراجعة سجلات النظام.",
+    "en": ""
+  },
+  {
+    "id": "txt_677",
+    "ar": "title: خطأ في المصادقة,",
+    "en": ""
+  },
+  {
+    "id": "txt_678",
+    "ar": "description: لم يتمكن المساعد من التعرف على صلاحياتك الإدارية.,",
+    "en": ""
+  },
+  {
+    "id": "txt_679",
+    "ar": "/* هيدر الإدارة العليا - يعالج تحذيرات الكونسول */",
+    "en": ""
+  },
+  {
+    "id": "txt_680",
+    "ar": "مساعد Gemini 2 (وضع الإدارة)",
+    "en": ""
+  },
+  {
+    "id": "txt_681",
+    "ar": "مرحباً سيادة المستشار. الصلاحيات الإدارية مفعلة الآن.",
+    "en": ""
+  },
+  {
+    "id": "txt_682",
+    "ar": "/* حل مشكلة الـ Accessibility في الكونسول */",
+    "en": ""
+  },
+  {
+    "id": "txt_683",
+    "ar": "لوحة تحكم المستشار القانوني المعتمدة",
+    "en": ""
+  },
+  {
+    "id": "txt_684",
+    "ar": "/* منطقة الدردشة */",
+    "en": ""
+  },
+  {
+    "id": "txt_685",
+    "ar": "بانتظار أوامرك يا مستشار...",
+    "en": ""
+  },
+  {
+    "id": "txt_686",
+    "ar": "يمكنك طلب إحصائيات المنصة، البحث عن ملفات المحامين، أو حظر الحسابات المخالفة فوراً.",
+    "en": ""
+  },
+  {
+    "id": "txt_687",
+    "ar": "/* منطقة الإدخال */",
+    "en": ""
+  },
+  {
+    "id": "txt_688",
+    "ar": "placeholder=مثال: كم عدد المحامين المسجلين الآن؟",
+    "en": ""
+  },
+  {
+    "id": "txt_689",
+    "ar": "إرسال",
+    "en": ""
+  },
+  {
+    "id": "txt_690",
+    "ar": "Secure Admin Tunnel • محامي لايف AI 2026",
+    "en": ""
+  },
+  {
+    "id": "txt_691",
+    "ar": "غرفة الحماية والمراقبة (سجلات منظمة)",
+    "en": ""
+  },
+  {
+    "id": "txt_692",
+    "ar": "/* الجزء العلوي: التاريخ والرقم القومي */",
+    "en": ""
+  },
+  {
+    "id": "txt_693",
+    "ar": "الرقم القومي: N/A",
+    "en": ""
+  },
+  {
+    "id": "txt_694",
+    "ar": "/* الجزء السفلي: الرواية والتعديل (النمط اللي طلبته) */",
+    "en": ""
+  },
+  {
+    "id": "txt_695",
+    "ar": "بتاريخ log.timestamp?.toDate().toLocaleString(ar-EG)،",
+    "en": ""
+  },
+  {
+    "id": "txt_696",
+    "ar": "دخل المستخدم N/A",
+    "en": ""
+  },
+  {
+    "id": "txt_697",
+    "ar": "(رقم قومي: N/A)",
+    "en": ""
+  },
+  {
+    "id": "txt_698",
+    "ar": "في جدول log.collection",
+    "en": ""
+  },
+  {
+    "id": "txt_699",
+    "ar": "وقام بتعديل الحالة.",
+    "en": ""
+  },
+  {
+    "id": "txt_700",
+    "ar": "الحالة: →",
+    "en": ""
+  },
+  {
+    "id": "txt_701",
+    "ar": "الموقع: لم يتغير",
+    "en": ""
+  },
+  {
+    "id": "txt_702",
+    "ar": "title: إدارة الحسابات, icon: Users, path: /legal-consultant/users, color: text-blue-600, bgColor: bg-blue-50 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_703",
+    "ar": "title: مرتبات الإدارة, icon: Wallet, path: /legal-consultant/admin-salaries, color: text-emerald-600, bgColor: bg-emerald-50 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_704",
+    "ar": "title: المساعدين, icon: UserCircle, path: /legal-consultant/assistant, color: text-purple-600, bgColor: bg-purple-50 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_705",
+    "ar": "title: سجل المدفوعات, icon: CreditCard, path: /legal-consultant/payments, color: text-amber-600, bgColor: bg-amber-50 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_706",
+    "ar": "title: إعدادات الدفع, icon: Settings, path: /legal-consultant/payment-settings, color: text-slate-600, bgColor: bg-slate-50 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_707",
+    "ar": "title: الحماية والمراقبة, icon: Eye, path: /legal-consultant/audit-Logs/protection-monitoring, color: text-red-600, bgColor: bg-red-50 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_708",
+    "ar": "title: إدارة الترجمة, icon: Languages, path: /legal-consultant/manage-translation, color: text-indigo-600, bgColor: bg-indigo-50 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_709",
+    "ar": "title: تم تبديل النظام,",
+    "en": ""
+  },
+  {
+    "id": "txt_710",
+    "ar": "description: أنت الآن تعمل بصلاحيات المحامي.,",
+    "en": ""
+  },
+  {
+    "id": "txt_711",
+    "ar": "toast( variant: destructive, title: خطأ في التبديل );",
+    "en": ""
+  },
+  {
+    "id": "txt_712",
+    "ar": "أهلاً بك يا مستشار.. اختر القسم الذي تود إدارته الآن",
+    "en": ""
+  },
+  {
+    "id": "txt_713",
+    "ar": "/* علامة الحصرية تظهر لك فقط تأكيداً على التعرف عليك */",
+    "en": ""
+  },
+  {
+    "id": "txt_714",
+    "ar": "وضع المالك",
+    "en": ""
+  },
+  {
+    "id": "txt_715",
+    "ar": "التبديل لنظام المحامي",
+    "en": ""
+  },
+  {
+    "id": "txt_716",
+    "ar": "toast( variant: destructive, title: خطأ في جلب الترجمات );",
+    "en": ""
+  },
+  {
+    "id": "txt_717",
+    "ar": "throw new Error(لم يتم العثور على ملف النصوص المستخرجة. شغّل السكريبت أولاً!);",
+    "en": ""
+  },
+  {
+    "id": "txt_718",
+    "ar": "toast( title: تم تحميل ودمج النصوص المستخرجة بنجاح! );",
+    "en": ""
+  },
+  {
+    "id": "txt_719",
+    "ar": "toast( variant: destructive, title: error.message || فشل استيراد النصوص المستخرجة );",
+    "en": ""
+  },
+  {
+    "id": "txt_720",
+    "ar": "toast( title: تم حفظ وتخزين القاموس بالكامل في قاعدة البيانات بنجاح! );",
+    "en": ""
+  },
+  {
+    "id": "txt_721",
+    "ar": "toast( variant: destructive, title: خطأ أثناء حفظ القاموس );",
+    "en": ""
+  },
+  {
+    "id": "txt_722",
+    "ar": "toast( title: تم حفظ المصطلح بنجاح );",
+    "en": ""
+  },
+  {
+    "id": "txt_723",
+    "ar": "toast( variant: destructive, title: خطأ في الحفظ );",
+    "en": ""
+  },
+  {
+    "id": "txt_724",
+    "ar": "toast( variant: destructive, title: يجب إدخال النص العربي على الأقل );",
+    "en": ""
+  },
+  {
+    "id": "txt_725",
+    "ar": "toast( variant: destructive, title: المصطلح موجود بالفعل في القاموس! );",
+    "en": ""
+  },
+  {
+    "id": "txt_726",
+    "ar": "toast( title: تم إضافة المصطلح الجديد بنجاح );",
+    "en": ""
+  },
+  {
+    "id": "txt_727",
+    "ar": "toast( variant: destructive, title: خطأ في الإضافة );",
+    "en": ""
+  },
+  {
+    "id": "txt_728",
+    "ar": "if (!db || !confirm(هل أنت متأكد من حذف هذا المصطلح؟)) return;",
+    "en": ""
+  },
+  {
+    "id": "txt_729",
+    "ar": "toast( title: تم الحذف بنجاح );",
+    "en": ""
+  },
+  {
+    "id": "txt_730",
+    "ar": "toast( variant: destructive, title: خطأ في الحذف );",
+    "en": ""
+  },
+  {
+    "id": "txt_731",
+    "ar": "إدارة ترجمات المنصة الذكية",
+    "en": ""
+  },
+  {
+    "id": "txt_732",
+    "ar": "استخرج النصوص، راجعها، أضف الترجمة الإنجليزية، واحفظها بضغطة زر.",
+    "en": ""
+  },
+  {
+    "id": "txt_733",
+    "ar": "تحميل النصوص المستخرجة",
+    "en": ""
+  },
+  {
+    "id": "txt_734",
+    "ar": "حفظ الكل في قاعدة البيانات",
+    "en": ""
+  },
+  {
+    "id": "txt_735",
+    "ar": "العودة",
+    "en": ""
+  },
+  {
+    "id": "txt_736",
+    "ar": "/* خانة البحث الفوري والتصفية بالحروف */",
+    "en": ""
+  },
+  {
+    "id": "txt_737",
+    "ar": "placeholder=ابحث بالحروف المتسلسلة (ستظهر نتائج البحث مستقلة فوراً هنا)...",
+    "en": ""
+  },
+  {
+    "id": "txt_738",
+    "ar": "/* إضافة مصطلح جديد */",
+    "en": ""
+  },
+  {
+    "id": "txt_739",
+    "ar": "placeholder=النص بالعربية",
+    "en": ""
+  },
+  {
+    "id": "txt_740",
+    "ar": "placeholder=النص بالإنجليزية",
+    "en": ""
+  },
+  {
+    "id": "txt_741",
+    "ar": "إضافة وحفظ",
+    "en": ""
+  },
+  {
+    "id": "txt_742",
+    "ar": "/* منطقة عرض البيانات: إذا كان هناك بحث نشط، تُخفى القائمة الكاملة وتظهر ماب مستقلة لنتائج البحث فقط */",
+    "en": ""
+  },
+  {
+    "id": "txt_743",
+    "ar": "نتائج البحث الحالية (filteredTranslations.length)",
+    "en": ""
+  },
+  {
+    "id": "txt_744",
+    "ar": "إلغاء البحث والعودة للقائمة",
+    "en": ""
+  },
+  {
+    "id": "txt_745",
+    "ar": "لا توجد أي مصطلحات مطابقة للحروف المدخلة.",
+    "en": ""
+  },
+  {
+    "id": "txt_746",
+    "ar": "placeholder=اكتب الترجمة الإنجليزية...",
+    "en": ""
+  },
+  {
+    "id": "txt_747",
+    "ar": "حفظ",
+    "en": ""
+  },
+  {
+    "id": "txt_748",
+    "ar": "القاموس فارغ حالياً، قم بتحميل النصوص المستخرجة أو أضف مصطلحات جديدة.",
+    "en": ""
+  },
+  {
+    "id": "txt_749",
+    "ar": "النص بالعربية (Arabic)",
+    "en": ""
+  },
+  {
+    "id": "txt_750",
+    "ar": "النص بالإنجليزية (English)",
+    "en": ""
+  },
+  {
+    "id": "txt_751",
+    "ar": "إجراءات",
+    "en": ""
+  },
+  {
+    "id": "txt_752",
+    "ar": "placeholder=اكتب الترجمة الإنجليزية هنا...",
+    "en": ""
+  },
+  {
+    "id": "txt_753",
+    "ar": "bankName: z.string().min(3, اسم البنك مطلوب.),",
+    "en": ""
+  },
+  {
+    "id": "txt_754",
+    "ar": "accountNumber: z.string().min(10, رقم الحساب مطلوب.),",
+    "en": ""
+  },
+  {
+    "id": "txt_755",
+    "ar": "title: تم حفظ الإعدادات بنجاح,",
+    "en": ""
+  },
+  {
+    "id": "txt_756",
+    "ar": "description: تم تحديث معلومات الحسابات البنكية وربط الدفع للمنصة.,",
+    "en": ""
+  },
+  {
+    "id": "txt_757",
+    "ar": "title: خطأ في الحفظ,",
+    "en": ""
+  },
+  {
+    "id": "txt_758",
+    "ar": "description: لم نتمكن من حفظ الإعدادات. الرجاء المحاولة مرة أخرى.,",
+    "en": ""
+  },
+  {
+    "id": "txt_759",
+    "ar": "إعدادات الدفع والتحصيل",
+    "en": ""
+  },
+  {
+    "id": "txt_760",
+    "ar": "إدارة الحسابات البنكية ومفاتيح الربط ببوابات الدفع.",
+    "en": ""
+  },
+  {
+    "id": "txt_761",
+    "ar": "التحصيل بالجنيه المصري (EGP)",
+    "en": ""
+  },
+  {
+    "id": "txt_762",
+    "ar": "يستخدم للمستخدمين المصريين (أرقام تبدأ بـ 010, 011, 012, 015).",
+    "en": ""
+  },
+  {
+    "id": "txt_763",
+    "ar": "اسم البنك",
+    "en": ""
+  },
+  {
+    "id": "txt_764",
+    "ar": "رقم الحساب",
+    "en": ""
+  },
+  {
+    "id": "txt_765",
+    "ar": "SWIFT Code (اختياري)",
+    "en": ""
+  },
+  {
+    "id": "txt_766",
+    "ar": "ربط بوابة الدفع (EGP)",
+    "en": ""
+  },
+  {
+    "id": "txt_767",
+    "ar": "التحصيل بالدولار الأمريكي (USD)",
+    "en": ""
+  },
+  {
+    "id": "txt_768",
+    "ar": "يستخدم للمستخدمين الدوليين (أي أرقام هواتف أخرى).",
+    "en": ""
+  },
+  {
+    "id": "txt_769",
+    "ar": "رقم الحساب / IBAN",
+    "en": ""
+  },
+  {
+    "id": "txt_770",
+    "ar": "ربط بوابة الدفع (USD)",
+    "en": ""
+  },
+  {
+    "id": "txt_771",
+    "ar": "حفظ الإعدادات",
+    "en": ""
+  },
+  {
+    "id": "txt_772",
+    "ar": "/* قسم الجنيه المصري */",
+    "en": ""
+  },
+  {
+    "id": "txt_773",
+    "ar": "يستخدم للمستخدمين المصريين.",
+    "en": ""
+  },
+  {
+    "id": "txt_774",
+    "ar": "/* قسم الدولار الأمريكي */",
+    "en": ""
+  },
+  {
+    "id": "txt_775",
+    "ar": "يستخدم للمستخدمين الدوليين.",
+    "en": ""
+  },
+  {
+    "id": "txt_776",
+    "ar": "router.push(/); // لو مش مستشار يرجعه للرئيسية",
+    "en": ""
+  },
+  {
+    "id": "txt_777",
+    "ar": "router.push(/lawyer/dashboard); // مسار المحامي العادي",
+    "en": ""
+  },
+  {
+    "id": "txt_778",
+    "ar": "router.push(/legal-consultant/dashboard); // مسار الإدارة والمستشار",
+    "en": ""
+  },
+  {
+    "id": "txt_779",
+    "ar": "اختر وضع العمل",
+    "en": ""
+  },
+  {
+    "id": "txt_780",
+    "ar": "أهلاً بك يا user?.displayName?.split( )0 || سيادة المستشار! اختر الواجهة التي تود إدارتها الآن.",
+    "en": ""
+  },
+  {
+    "id": "txt_781",
+    "ar": "/* خيار المحامي */",
+    "en": ""
+  },
+  {
+    "id": "txt_782",
+    "ar": "المحامي",
+    "en": ""
+  },
+  {
+    "id": "txt_783",
+    "ar": "لوحة تحكم العمليات اليومية.",
+    "en": ""
+  },
+  {
+    "id": "txt_784",
+    "ar": "/* خيار المستشار القانوني */",
+    "en": ""
+  },
+  {
+    "id": "txt_785",
+    "ar": "المستشار",
+    "en": ""
+  },
+  {
+    "id": "txt_786",
+    "ar": "صلاحيات الإدارة والرقابة الكاملة.",
+    "en": ""
+  },
+  {
+    "id": "txt_787",
+    "ar": "منصة الرقابة والسيادة القانونية",
+    "en": ""
+  },
+  {
+    "id": "txt_788",
+    "ar": "email = window.prompt(t(يرجى تأكيد بريدك الإلكتروني لإتمام نقل الجلسة:));",
+    "en": ""
+  },
+  {
+    "id": "txt_789",
+    "ar": "setError(t(فشل إتمام تسجيل الدخول عبر الرابط، قد يكون منتهي الصلاحية أو مستخدماً مسبقاً.));",
+    "en": ""
+  },
+  {
+    "id": "txt_790",
+    "ar": "setError(عفواً، لم يتم العثور على بيانات الصلاحيات الخاصة بك);",
+    "en": ""
+  },
+  {
+    "id": "txt_791",
+    "ar": "setError(t(عذراً، حسابك موقوف أو محظور.));",
+    "en": ""
+  },
+  {
+    "id": "txt_792",
+    "ar": "setError(t(عذراً، الحساب مفتوح حالياً على جهاز آخر. اضغط هنا لإرسال رابط التحقق ونقل الجلسة.));",
+    "en": ""
+  },
+  {
+    "id": "txt_793",
+    "ar": "setError(t(عفواً، رقم الهاتف هذا غير مرتبط بأي حساب));",
+    "en": ""
+  },
+  {
+    "id": "txt_794",
+    "ar": "setError(t(خطأ في البيانات.. تأكد من الإيميل/الهاتف وكلمة المرور));",
+    "en": ""
+  },
+  {
+    "id": "txt_795",
+    "ar": "setError(t(فشل الدخول.. تأكد من اتصالك بالإنترنت));",
+    "en": ""
+  },
+  {
+    "id": "txt_796",
+    "ar": "setError(t(البريد الإلكتروني غير متاح، يرجى إعادة محاولة تسجيل الدخول.));",
+    "en": ""
+  },
+  {
+    "id": "txt_797",
+    "ar": "setError(t(فشل إرسال رابط التحقق عبر البريد الإلكتروني، تأكد من تفعيل خدمة Email Link في لوحة تحكم Firebase.));",
+    "en": ""
+  },
+  {
+    "id": "txt_798",
+    "ar": "t(محامي لايڤ AI)",
+    "en": ""
+  },
+  {
+    "id": "txt_799",
+    "ar": "step === login && t(تسجيل الدخول)",
+    "en": ""
+  },
+  {
+    "id": "txt_800",
+    "ar": "step === verify_method && t(تأكيد نقل الجلسة للأمان)",
+    "en": ""
+  },
+  {
+    "id": "txt_801",
+    "ar": "step === email_sent && t(تم إرسال رابط التحقق)",
+    "en": ""
+  },
+  {
+    "id": "txt_802",
+    "ar": "t(اضغط هنا لبدء عملية نقل الجلسة لجهازك الحالي ⬅)",
+    "en": ""
+  },
+  {
+    "id": "txt_803",
+    "ar": "placeholder=t(البريد الإلكتروني أو رقم الهاتف)",
+    "en": ""
+  },
+  {
+    "id": "txt_804",
+    "ar": "placeholder=t(كلمة المرور)",
+    "en": ""
+  },
+  {
+    "id": "txt_805",
+    "ar": "t(تذكرني)",
+    "en": ""
+  },
+  {
+    "id": "txt_806",
+    "ar": "t(نسيت كلمة السر؟)",
+    "en": ""
+  },
+  {
+    "id": "txt_807",
+    "ar": "isLoading ?  : t(دخول)",
+    "en": ""
+  },
+  {
+    "id": "txt_808",
+    "ar": "t(حسابك مفتوح على جهاز آخر. لأمانك، سنقوم بإرسال) رابط تحقق سحري مجاني t(إلى بريدك الإلكتروني المسجل:)",
+    "en": ""
+  },
+  {
+    "id": "txt_809",
+    "ar": "isLoading ?  : t(إرسال رابط التحقق للإيميل)",
+    "en": ""
+  },
+  {
+    "id": "txt_810",
+    "ar": "t(العودة لتسجيل الدخول)",
+    "en": ""
+  },
+  {
+    "id": "txt_811",
+    "ar": "t(تم إرسال رابط التحقق بنجاح إلى بريدك الإلكتروني!)",
+    "en": ""
+  },
+  {
+    "id": "txt_812",
+    "ar": "t(افتح بريدك، واضغط على الرابط، وسيتم تفعيل جهازك الحالي)",
+    "en": ""
+  },
+  {
+    "id": "txt_813",
+    "ar": "t(العودة لصفحة تسجيل الدخول)",
+    "en": ""
+  },
+  {
+    "id": "txt_814",
+    "ar": "t(ليس لديك حساب؟) t(سجل الآن)",
+    "en": ""
+  },
+  {
+    "id": "txt_815",
+    "ar": "const currentUserName, setCurrentUserName = useState(مستخدم);",
+    "en": ""
+  },
+  {
+    "id": "txt_816",
+    "ar": "let userName = user.displayName || مستخدم;",
+    "en": ""
+  },
+  {
+    "id": "txt_817",
+    "ar": "userName = userData.name || userData.fullName || user.displayName || مستخدم;",
+    "en": ""
+  },
+  {
+    "id": "txt_818",
+    "ar": "subject: data.subject || (data.type === direct_admin_message ? رسالة مباشرة من الإدارة : رسالة جديدة),",
+    "en": ""
+  },
+  {
+    "id": "txt_819",
+    "ar": "subject: data.subject || 🚨 بلاغ مشكلة فنية,",
+    "en": ""
+  },
+  {
+    "id": "txt_820",
+    "ar": "subject: data.subject || 🚨 بلاغ للمستشار القانوني (Owner),",
+    "en": ""
+  },
+  {
+    "id": "txt_821",
+    "ar": "setToastMessage(📩 وصلت رسالة جديدة أو تنبيه مباشر!);",
+    "en": ""
+  },
+  {
+    "id": "txt_822",
+    "ar": "isAdmin ? بريد المستشار والإدارة : الرسائل",
+    "en": ""
+  },
+  {
+    "id": "txt_823",
+    "ar": "متابعة دقيقة لكل رسائل وبلاغاتك",
+    "en": ""
+  },
+  {
+    "id": "txt_824",
+    "ar": "placeholder=بحث في الرسائل...",
+    "en": ""
+  },
+  {
+    "id": "txt_825",
+    "ar": "لا توجد رسائل أو بلاغات جديدة",
+    "en": ""
+  },
+  {
+    "id": "txt_826",
+    "ar": "isIssue ? بلاغ من: $msg.senderName || مستخدم : (msg.senderName || إدارة المنصة)",
+    "en": ""
+  },
+  {
+    "id": "txt_827",
+    "ar": "isIssue && msg.status || متابع",
+    "en": ""
+  },
+  {
+    "id": "txt_828",
+    "ar": "shouldHighlight && جديدة",
+    "en": ""
+  },
+  {
+    "id": "txt_829",
+    "ar": "msg.createdAt?.toDate ? msg.createdAt.toDate().toLocaleDateString(ar-EG) : (typeof msg.createdAt === string ? new Date(msg.createdAt).toLocaleDateString(ar-EG) : الآن)",
+    "en": ""
+  },
+  {
+    "id": "txt_830",
+    "ar": "العودة للبريد",
+    "en": ""
+  },
+  {
+    "id": "txt_831",
+    "ar": "المرسل: selectedMsg.senderName || الإدارة",
+    "en": ""
+  },
+  {
+    "id": "txt_832",
+    "ar": "الرقم القومي: selectedMsg.NationalId || selectedMsg.nationalId",
+    "en": ""
+  },
+  {
+    "id": "txt_833",
+    "ar": "الردود السابقة:",
+    "en": ""
+  },
+  {
+    "id": "txt_834",
+    "ar": "reply.senderName (reply.senderRole === admin ? أدمن : reply.senderRole)",
+    "en": ""
+  },
+  {
+    "id": "txt_835",
+    "ar": "reply.createdAt?.toDate ? reply.createdAt.toDate().toLocaleString(ar-EG) : (typeof reply.createdAt === string ? new Date(reply.createdAt).toLocaleString(ar-EG) : منذ قليل)",
+    "en": ""
+  },
+  {
+    "id": "txt_836",
+    "ar": "reachedLimit ? استنفذت عدد الردود (3/3) : رد",
+    "en": ""
+  },
+  {
+    "id": "txt_837",
+    "ar": "ردودك: myRepliesCount / 3",
+    "en": ""
+  },
+  {
+    "id": "txt_838",
+    "ar": "placeholder=اكتب ردك هنا...",
+    "en": ""
+  },
+  {
+    "id": "txt_839",
+    "ar": "sendingReply ?  :  إرسال",
+    "en": ""
+  },
+  {
+    "id": "txt_840",
+    "ar": "city: القاهرة,",
+    "en": ""
+  },
+  {
+    "id": "txt_841",
+    "ar": "const clientName, setClientName = useState(موكل);",
+    "en": ""
+  },
+  {
+    "id": "txt_842",
+    "ar": "audioRef.current.currentTime = 0; // يبدأ من الأول لو شغال",
+    "en": ""
+  },
+  {
+    "id": "txt_843",
+    "ar": "console.log(المتصفح يطلب نقرة لتفعيل الصوت);",
+    "en": ""
+  },
+  {
+    "id": "txt_844",
+    "ar": "setClientName(userDoc.data().firstName || موكل);",
+    "en": ""
+  },
+  {
+    "id": "txt_845",
+    "ar": "toast( variant: destructive, title: بيانات ناقصة, description: برجاء ملء كافة الخانات );",
+    "en": ""
+  },
+  {
+    "id": "txt_846",
+    "ar": "targetCity: formData.city, // 🎯 حفظ المدينة لتتم تصفيتها في الهيدر وصفحة المهمات للمحامي المعني",
+    "en": ""
+  },
+  {
+    "id": "txt_847",
+    "ar": "title: 🚨 طلب استشارة جديد,",
+    "en": ""
+  },
+  {
+    "id": "txt_848",
+    "ar": "message: الموكل $clientName يطلب استشارة في: $formData.subject ($formData.city),",
+    "en": ""
+  },
+  {
+    "id": "txt_849",
+    "ar": "isRead: , // ✅ تم التعديل هنا ليكون كائناً فارغاً",
+    "en": ""
+  },
+  {
+    "id": "txt_850",
+    "ar": "title: تم إرسال طلبك بنجاح ✅,",
+    "en": ""
+  },
+  {
+    "id": "txt_851",
+    "ar": "description: سيصلك تنبيه فور قيام أحد المستشارين بتقديم عرض سعر,",
+    "en": ""
+  },
+  {
+    "id": "txt_852",
+    "ar": "toast( variant: destructive, title: خطأ, description: فشل إرسال الطلب );",
+    "en": ""
+  },
+  {
+    "id": "txt_853",
+    "ar": "/* الهيدر */",
+    "en": ""
+  },
+  {
+    "id": "txt_854",
+    "ar": "جيمني 2 - المسار السريع",
+    "en": ""
+  },
+  {
+    "id": "txt_855",
+    "ar": "/* نموذج الطلب */",
+    "en": ""
+  },
+  {
+    "id": "txt_856",
+    "ar": "نوع القضية / التخصص",
+    "en": ""
+  },
+  {
+    "id": "txt_857",
+    "ar": "placeholder=مثال: أحوال شخصية، مدني، تجاري...",
+    "en": ""
+  },
+  {
+    "id": "txt_858",
+    "ar": "المدينة أو النطاق الجغرافي",
+    "en": ""
+  },
+  {
+    "id": "txt_859",
+    "ar": "placeholder=مثال: القاهرة",
+    "en": ""
+  },
+  {
+    "id": "txt_860",
+    "ar": "تفاصيل المشكلة القانونية",
+    "en": ""
+  },
+  {
+    "id": "txt_861",
+    "ar": "placeholder=اكتب هنا ملخصاً للمشكلة ليتمكن المحامي من تقييمها...",
+    "en": ""
+  },
+  {
+    "id": "txt_862",
+    "ar": "بمجرد إرسال الطلب، سيتم تنبيه نخبة من المحامين المتخصصين في نطاقك الجغرافي عبر نغمة التنبيه الفورية.",
+    "en": ""
+  },
+  {
+    "id": "txt_863",
+    "ar": "إرسال الطلب للمستشارين",
+    "en": ""
+  },
+  {
+    "id": "txt_864",
+    "ar": "نظام التنبيهات الصوتي v2.0",
+    "en": ""
+  },
+  {
+    "id": "txt_865",
+    "ar": "subject: $t(طلب توظيف) : $jobFormData.fullName,",
+    "en": ""
+  },
+  {
+    "id": "txt_866",
+    "ar": "content: $t(الاسم): $jobFormData.fullName\\n$t(الهاتف): $jobFormData.phone\\n$t(الايميل): $jobFormData.email\\n$t(موجز الخبرات): $jobFormData.summary,",
+    "en": ""
+  },
+  {
+    "id": "txt_867",
+    "ar": "window.alert(t(تم استلام طلبك بنجاح، وسنتواصل معك قريباً.));",
+    "en": ""
+  },
+  {
+    "id": "txt_868",
+    "ar": "window.alert(t(حدث خطأ أثناء الإرسال، حاول مرة أخرى.));",
+    "en": ""
+  },
+  {
+    "id": "txt_869",
+    "ar": "title: أهم المميزات,",
+    "en": ""
+  },
+  {
+    "id": "txt_870",
+    "ar": "title=t(مدفوعات آمنة) desc=t(نظام دفع إلكتروني آمن وموثوق يضمن كامل حقوقك المالية.) />",
+    "en": ""
+  },
+  {
+    "id": "txt_871",
+    "ar": "title=t(استشارات فورية) desc=t(تواصل مباشر ولحظي مع نخبة من المحامين عبر الدردشة الحية.) />",
+    "en": ""
+  },
+  {
+    "id": "txt_872",
+    "ar": "title=t(عملاء وقضايا جدد) desc=t(استقبل طلبات استشارات وقضايا جديدة لتوسيع نطاق عملك القانوني.) />",
+    "en": ""
+  },
+  {
+    "id": "txt_873",
+    "ar": "title=t(تعاون قانوني ذكي) desc=t(اعثر على زميل لحضور جلسة نيابة عنك أو إنجاز مهام مشتركة بكل سهولة.) />",
+    "en": ""
+  },
+  {
+    "id": "txt_874",
+    "ar": "title: t(كيف يعمل التطبيق؟),",
+    "en": ""
+  },
+  {
+    "id": "txt_875",
+    "ar": "١. t(انشر طلبك أو استشارتك:) t(قم بتسجيل تفاصيل حالتك القانونية أو طلب الخدمة بكل سهولة.)",
+    "en": ""
+  },
+  {
+    "id": "txt_876",
+    "ar": "2. t(تلقي العروض واختيار المحامي:) t(سيعرض المحامون القريبون عروض الأسعار المناسبة، واختر الأنسب لك.)",
+    "en": ""
+  },
+  {
+    "id": "txt_877",
+    "ar": "3. t(الدردشة والإنجاز:) t(افتح غرفة المحادثة المباشرة مع التنبيهات الفورية لإتمام مهمتك واختيار تقييم الخدمة.)",
+    "en": ""
+  },
+  {
+    "id": "txt_878",
+    "ar": "title: t(انضم لفريقنا),",
+    "en": ""
+  },
+  {
+    "id": "txt_879",
+    "ar": "setJobFormData(...jobFormData, fullName: e.target.value) />",
+    "en": ""
+  },
+  {
+    "id": "txt_880",
+    "ar": "setJobFormData(...jobFormData, phone: e.target.value) />",
+    "en": ""
+  },
+  {
+    "id": "txt_881",
+    "ar": "setJobFormData(...jobFormData, email: e.target.value) />",
+    "en": ""
+  },
+  {
+    "id": "txt_882",
+    "ar": "setJobFormData(...jobFormData, summary: e.target.value)>",
+    "en": ""
+  },
+  {
+    "id": "txt_883",
+    "ar": "isSubmitting ?  : t(إرسال طلب الانضمام)",
+    "en": ""
+  },
+  {
+    "id": "txt_884",
+    "ar": "title: t(تواصل معنا),",
+    "en": ""
+  },
+  {
+    "id": "txt_885",
+    "ar": "t(نحن هنا لمساعدتك والإجابة عن استفساراتك على مدار الساعة.)",
+    "en": ""
+  },
+  {
+    "id": "txt_886",
+    "ar": "t(البريد الإلكتروني:) darsholio@outlook.com",
+    "en": ""
+  },
+  {
+    "id": "txt_887",
+    "ar": "title: t(عن التطبيق),",
+    "en": ""
+  },
+  {
+    "id": "txt_888",
+    "ar": "t(منصة) LawyerLiveAI t(هي المشروع الرائد لشركة) درشوليو تك، t(وهي أول منصة ذكية ومتكاملة تربط بين المحامين والعملاء والمشرفين (الإدارة) لتسهيل ودعم قطاع تكنولوجيا القانون (LegalTech) باحترافية عالية.)",
+    "en": ""
+  },
+  {
+    "id": "txt_889",
+    "ar": "title: t(الشروط والأحكام),",
+    "en": ""
+  },
+  {
+    "id": "txt_890",
+    "ar": "1. t(الاحترام المتبادل والأخلاق الرفيعة والسلوك المهني القويم هي الركيزة الأساسية للتعامل داخل المنصة.)",
+    "en": ""
+  },
+  {
+    "id": "txt_891",
+    "ar": "2. t(الالتزام التام بالمعايير الأخلاقية والقانونية وحسن المعاملة في كافة الاستشارات والمهمات.)",
+    "en": ""
+  },
+  {
+    "id": "txt_892",
+    "ar": "3. t(يُمنع منعاً باتاً أي تجاوز لفظي أو سلوكي، ويجب الحفاظ على بيئة احترافية يسودها الود.)",
+    "en": ""
+  },
+  {
+    "id": "txt_893",
+    "ar": "title: t(سياسة الخصوصية),",
+    "en": ""
+  },
+  {
+    "id": "txt_894",
+    "ar": "t(نحن نلتزم بالحفاظ على سرية وحماية كافة بياناتك الشخصية والقانونية عبر أحدث تقنيات التشفير لضمان أمانك المطلق.)",
+    "en": ""
+  },
+  {
+    "id": "txt_895",
+    "ar": "language === ar ? English : العربية",
+    "en": ""
+  },
+  {
+    "id": "txt_896",
+    "ar": "label=t(أهم المميزات) onClick=() =>  setActiveModal(features); setIsMenuOpen(false);  />",
+    "en": ""
+  },
+  {
+    "id": "txt_897",
+    "ar": "label=t(كيف يعمل التطبيق؟) onClick=() =>  setActiveModal(how); setIsMenuOpen(false);  />",
+    "en": ""
+  },
+  {
+    "id": "txt_898",
+    "ar": "label=t(من نحن) onClick=() =>  setActiveModal(about); setIsMenuOpen(false);  />",
+    "en": ""
+  },
+  {
+    "id": "txt_899",
+    "ar": "label=t(الوظائف) onClick=() =>  setActiveModal(jobs); setIsMenuOpen(false);  />",
+    "en": ""
+  },
+  {
+    "id": "txt_900",
+    "ar": "label=t(تواصل معنا) onClick=() =>  setActiveModal(contact); setIsMenuOpen(false);  />",
+    "en": ""
+  },
+  {
+    "id": "txt_901",
+    "ar": "label=t(الشروط) onClick=() =>  setActiveModal(terms); setIsMenuOpen(false);  />",
+    "en": ""
+  },
+  {
+    "id": "txt_902",
+    "ar": "label=t(الخصوصية) onClick=() =>  setActiveModal(privacy); setIsMenuOpen(false);  />",
+    "en": ""
+  },
+  {
+    "id": "txt_903",
+    "ar": "showToast(الرجاء تسجيل الدخول أولاً ⚠️);",
+    "en": ""
+  },
+  {
+    "id": "txt_904",
+    "ar": "showToast(الرجاء إدخال جميع بيانات البطاقة المطلوبة ⚠️);",
+    "en": ""
+  },
+  {
+    "id": "txt_905",
+    "ar": "showToast(رقم البطاقة البنكية غير صحيح أو غير معتمد دولياً ❌);",
+    "en": ""
+  },
+  {
+    "id": "txt_906",
+    "ar": "showToast(عذراً، هذه البطاقة منتهية الصلاحية ⚠️);",
+    "en": ""
+  },
+  {
+    "id": "txt_907",
+    "ar": "showToast(الرجاء إدخال رقم المحفظة ⚠️);",
+    "en": ""
+  },
+  {
+    "id": "txt_908",
+    "ar": "showToast(رقم المحفظة الإلكترونية غير صحيح (يجب أن يكون 11 رقم صحيح) ❌);",
+    "en": ""
+  },
+  {
+    "id": "txt_909",
+    "ar": "showToast(تم إضافة وسيلة الدفع بنجاح وتشفيرها بأمان 🔒);",
+    "en": ""
+  },
+  {
+    "id": "txt_910",
+    "ar": "showToast(حدث خطأ أثناء حفظ وسيلة الدفع ❌);",
+    "en": ""
+  },
+  {
+    "id": "txt_911",
+    "ar": "showToast(تم حذف وسيلة الدفع بنجاح);",
+    "en": ""
+  },
+  {
+    "id": "txt_912",
+    "ar": "showToast(فشل في عملية الحذف ❌);",
+    "en": ""
+  },
+  {
+    "id": "txt_913",
+    "ar": "showToast(الرجاء إدخال مبلغ صحيح للسحب ⚠️);",
+    "en": ""
+  },
+  {
+    "id": "txt_914",
+    "ar": "showToast(المبلغ المطلوب أكبر من الرصيد المتاح في المحفظة ❌);",
+    "en": ""
+  },
+  {
+    "id": "txt_915",
+    "ar": "showToast(الرجاء اختيار وسيلة السحب (محفظة أو حساب بنكي) ⚠️);",
+    "en": ""
+  },
+  {
+    "id": "txt_916",
+    "ar": "throw new Error(result.message || فشلت عملية التحويل المالي);",
+    "en": ""
+  },
+  {
+    "id": "txt_917",
+    "ar": "showToast(تم إرسال طلب السحب بنجاح 🚀💸);",
+    "en": ""
+  },
+  {
+    "id": "txt_918",
+    "ar": "showToast(error.message || حدث خطأ أثناء تنفيذ طلب السحب ❌);",
+    "en": ""
+  },
+  {
+    "id": "txt_919",
+    "ar": "return جاري تحميل المحفظة...;",
+    "en": ""
+  },
+  {
+    "id": "txt_920",
+    "ar": "/* بطاقة الرصيد الرئيسي */",
+    "en": ""
+  },
+  {
+    "id": "txt_921",
+    "ar": "إجمالي الرصيد المتاح",
+    "en": ""
+  },
+  {
+    "id": "txt_922",
+    "ar": "معاملات مالية آمنة ومشفرة لمنصة LawyerLiveAI",
+    "en": ""
+  },
+  {
+    "id": "txt_923",
+    "ar": "خيارات المحفظة",
+    "en": ""
+  },
+  {
+    "id": "txt_924",
+    "ar": "إضافة وسائل الدفع",
+    "en": ""
+  },
+  {
+    "id": "txt_925",
+    "ar": "💳 بطاقة بنكية",
+    "en": ""
+  },
+  {
+    "id": "txt_926",
+    "ar": "📱 محفظة إلكترونية",
+    "en": ""
+  },
+  {
+    "id": "txt_927",
+    "ar": "العمليات والحساب",
+    "en": ""
+  },
+  {
+    "id": "txt_928",
+    "ar": "📄 كشف الحساب",
+    "en": ""
+  },
+  {
+    "id": "txt_929",
+    "ar": "💸 سحب الأرباح paymentMethods.length === 0 ? (أضف وسيلة دفع أولاً) :",
+    "en": ""
+  },
+  {
+    "id": "txt_930",
+    "ar": "/* نموذج إضافة وسيلة دفع جديدة */",
+    "en": ""
+  },
+  {
+    "id": "txt_931",
+    "ar": "selectedType === card ? إضافة بطاقة بنكية جديدة : إضافة رقم محفظة إلكترونية",
+    "en": ""
+  },
+  {
+    "id": "txt_932",
+    "ar": "إلغاء ✕",
+    "en": ""
+  },
+  {
+    "id": "txt_933",
+    "ar": "اسم حامل البطاقة",
+    "en": ""
+  },
+  {
+    "id": "txt_934",
+    "ar": "placeholder=الاسم مكتوب على البطاقة",
+    "en": ""
+  },
+  {
+    "id": "txt_935",
+    "ar": "رقم المحفظة الإلكترونية (رقم الهاتف)",
+    "en": ""
+  },
+  {
+    "id": "txt_936",
+    "ar": "isSubmitting ? جاري التحقق والحفظ... : حفظ وسيلة الدفع بأمان",
+    "en": ""
+  },
+  {
+    "id": "txt_937",
+    "ar": "/* قائمة وسائل الدفع المسجلة */",
+    "en": ""
+  },
+  {
+    "id": "txt_938",
+    "ar": "وسائل الدفع المسجلة",
+    "en": ""
+  },
+  {
+    "id": "txt_939",
+    "ar": "لا توجد وسائل دفع مسجلة حالياً. استخدم القائمة بالأعلى لإضافة وسيلة دفع جديدة.",
+    "en": ""
+  },
+  {
+    "id": "txt_940",
+    "ar": "method.type === wallet ? 📱 محفظة إلكترونية : 💳 بطاقة بنكية",
+    "en": ""
+  },
+  {
+    "id": "txt_941",
+    "ar": "حذف",
+    "en": ""
+  },
+  {
+    "id": "txt_942",
+    "ar": "method.cardHolder && الاسم: method.cardHolder",
+    "en": ""
+  },
+  {
+    "id": "txt_943",
+    "ar": "method.expiryDate && الانتهاء: method.expiryDate",
+    "en": ""
+  },
+  {
+    "id": "txt_944",
+    "ar": "/* نافذة تأكيد الحذف */",
+    "en": ""
+  },
+  {
+    "id": "txt_945",
+    "ar": "حذف وسيلة الدفع",
+    "en": ""
+  },
+  {
+    "id": "txt_946",
+    "ar": "هل أنت متأكد من رغبتك في حذف وسيلة الدفع هذه؟ لا يمكن التراجع عن هذا الإجراء.",
+    "en": ""
+  },
+  {
+    "id": "txt_947",
+    "ar": "/* نافذة كشف الحساب */",
+    "en": ""
+  },
+  {
+    "id": "txt_948",
+    "ar": "كشف الحساب والمعاملات",
+    "en": ""
+  },
+  {
+    "id": "txt_949",
+    "ar": "لا توجد عمليات سحب أو إيداع مسجلة حتى الآن.",
+    "en": ""
+  },
+  {
+    "id": "txt_950",
+    "ar": "/* نافذة سحب الأرباح */",
+    "en": ""
+  },
+  {
+    "id": "txt_951",
+    "ar": "سحب الأرباح",
+    "en": ""
+  },
+  {
+    "id": "txt_952",
+    "ar": "الرصيد المتاح للسحب هو: walletBalance.toFixed(2) $",
+    "en": ""
+  },
+  {
+    "id": "txt_953",
+    "ar": "المبلغ المراد سحبه",
+    "en": ""
+  },
+  {
+    "id": "txt_954",
+    "ar": "placeholder=أدخل المبلغ...",
+    "en": ""
+  },
+  {
+    "id": "txt_955",
+    "ar": "اختر وسيلة السحب",
+    "en": ""
+  },
+  {
+    "id": "txt_956",
+    "ar": "method.type === wallet ? 📱 محفظة إلكترونية : 💳 حساب بنكي (method.displayNumber)",
+    "en": ""
+  },
+  {
+    "id": "txt_957",
+    "ar": "isSubmitting ? جاري معالجة طلب السحب... : إتمام الطلب",
+    "en": ""
+  },
+  {
+    "id": "txt_958",
+    "ar": "toast( title: تم تحديث الصورة!, description: تم حفظ الرابط في ملفك الشخصي. );",
+    "en": ""
+  },
+  {
+    "id": "txt_959",
+    "ar": "toast( variant: destructive, title: خطأ, description: حدثت مشكلة أثناء الرفع. );",
+    "en": ""
+  },
+  {
+    "id": "txt_960",
+    "ar": "تحديث الصورة الشخصية",
+    "en": ""
+  },
+  {
+    "id": "txt_961",
+    "ar": "التقط صورة واضحة وتأكد من حفظها.",
+    "en": ""
+  },
+  {
+    "id": "txt_962",
+    "ar": "الكاميرا معطلةيرجى السماح بالوصول للكاميرا.",
+    "en": ""
+  },
+  {
+    "id": "txt_963",
+    "ar": "setCapturedImage(null) variant=outline>إعادة",
+    "en": ""
+  },
+  {
+    "id": "txt_964",
+    "ar": "isProcessing ?  : حفظ",
+    "en": ""
+  },
+  {
+    "id": "txt_965",
+    "ar": "fullName: z.string().min(3,  message: الاسم الكامل مطلوب. ).refine(name => name.trim().split( ).length >= 2,",
+    "en": ""
+  },
+  {
+    "id": "txt_966",
+    "ar": "message: الرجاء إدخال اسم ثنائي على الأقل.,",
+    "en": ""
+  },
+  {
+    "id": "txt_967",
+    "ar": "email: z.string().email( message: الرجاء إدخال بريد إلكتروني صالح. ),",
+    "en": ""
+  },
+  {
+    "id": "txt_968",
+    "ar": "toast( variant: destructive, title: خطأ, description: لا يمكن تحديث الملف الشخصي حالياً. );",
+    "en": ""
+  },
+  {
+    "id": "txt_969",
+    "ar": "toast( title: تم تحديث الملف الشخصي بنجاح! );",
+    "en": ""
+  },
+  {
+    "id": "txt_970",
+    "ar": "title: حدث خطأ,",
+    "en": ""
+  },
+  {
+    "id": "txt_971",
+    "ar": "? يرجى تسجيل الخروج والدخول مرة أخرى لإتمام هذه العملية الحساسة.",
+    "en": ""
+  },
+  {
+    "id": "txt_972",
+    "ar": ": فشل التحديث، يرجى المحاولة لاحقاً.,",
+    "en": ""
+  },
+  {
+    "id": "txt_973",
+    "ar": "تعديل الملف الشخصي",
+    "en": ""
+  },
+  {
+    "id": "txt_974",
+    "ar": "قم بتحديث بياناتك الأساسية من هنا.",
+    "en": ""
+  },
+  {
+    "id": "txt_975",
+    "ar": "الاسم بالكامل",
+    "en": ""
+  },
+  {
+    "id": "txt_976",
+    "ar": "السيد",
+    "en": ""
+  },
+  {
+    "id": "txt_977",
+    "ar": "السيدة",
+    "en": ""
+  },
+  {
+    "id": "txt_978",
+    "ar": "البريد الإلكتروني",
+    "en": ""
+  },
+  {
+    "id": "txt_979",
+    "ar": "التخصص",
+    "en": ""
+  },
+  {
+    "id": "txt_980",
+    "ar": "رقم القيد",
+    "en": ""
+  },
+  {
+    "id": "txt_981",
+    "ar": "حفظ التعديلات",
+    "en": ""
+  },
+  {
+    "id": "txt_982",
+    "ar": "toast( title: تم تحديث الصورة! );",
+    "en": ""
+  },
+  {
+    "id": "txt_983",
+    "ar": "catch (e)  toast( variant: destructive, title: خطأ في الرفع );",
+    "en": ""
+  },
+  {
+    "id": "txt_984",
+    "ar": "تحديث الصورة",
+    "en": ""
+  },
+  {
+    "id": "txt_985",
+    "ar": "fileInputRef.current?.click()> ملف",
+    "en": ""
+  },
+  {
+    "id": "txt_986",
+    "ar": "البريد: userProfile?.email",
+    "en": ""
+  },
+  {
+    "id": "txt_987",
+    "ar": "الهاتف: userProfile?.phoneNumber",
+    "en": ""
+  },
+  {
+    "id": "txt_988",
+    "ar": "التخصص: lawyerProfile?.specialization",
+    "en": ""
+  },
+  {
+    "id": "txt_989",
+    "ar": "رقم القيد: lawyerProfile?.licenseNumber",
+    "en": ""
+  },
+  {
+    "id": "txt_990",
+    "ar": "/* التعديل: قسم التقييمات يظهر فقط للمحامين */",
+    "en": ""
+  },
+  {
+    "id": "txt_991",
+    "ar": "سجل التقييمات",
+    "en": ""
+  },
+  {
+    "id": "txt_992",
+    "ar": "تزكيات الزملاء:",
+    "en": ""
+  },
+  {
+    "id": "txt_993",
+    "ar": "تقييم الموكلين:",
+    "en": ""
+  },
+  {
+    "id": "txt_994",
+    "ar": "طلبك قيد المراجعة",
+    "en": ""
+  },
+  {
+    "id": "txt_995",
+    "ar": "شكرًا لتسجيلك! نعمل حاليًا على مراجعة حسابك. سيتم إعلامك عبر بريدك الإلكتروني أو رسالة نصية فور تفعيل الحساب.",
+    "en": ""
+  },
+  {
+    "id": "txt_996",
+    "ar": "قد تستغرق عملية المراجعة بعض الوقت. نقدر لك صبرك.",
+    "en": ""
+  },
+  {
+    "id": "txt_997",
+    "ar": "العودة إلى الصفحة الرئيسية",
+    "en": ""
+  },
+  {
+    "id": "txt_998",
+    "ar": "setError(يجب الموافقة على صحة البيانات وشروط الاستخدام);",
+    "en": ""
+  },
+  {
+    "id": "txt_999",
+    "ar": "setError(يجب أن يتكون الرقم القومي المصري من 14 رقم);",
+    "en": ""
+  },
+  {
+    "id": "txt_1000",
+    "ar": "setError(يرجى كتابة تخصصك بشكل أكثر تفصيلاً (15 حرف على الأقل));",
+    "en": ""
+  },
+  {
+    "id": "txt_1001",
+    "ar": "throw new Error(بسبب مخالفات سابقة، هذا الرقم القومي محظور نهائياً من التسجيل.);",
+    "en": ""
+  },
+  {
+    "id": "txt_1002",
+    "ar": "throw new Error(الرقم القومي مسجل مسبقاً بحساب آخر.);",
+    "en": ""
+  },
+  {
+    "id": "txt_1003",
+    "ar": "throw new Error(رقم الهاتف هذا مسجل مسبقاً في حساب آخر.);",
+    "en": ""
+  },
+  {
+    "id": "txt_1004",
+    "ar": "throw new Error(رقم القيد النقابي هذا مسجل لمحامي آخر بالفعل.);",
+    "en": ""
+  },
+  {
+    "id": "txt_1005",
+    "ar": "title: 🔔 تسجيل مستخدم جديد,",
+    "en": ""
+  },
+  {
+    "id": "txt_1006",
+    "ar": "message: انضم إلينا الآن $formData.fullName بصفة $role === lawyer ? محامي : role === client ? عميل : مدير جديد.,",
+    "en": ""
+  },
+  {
+    "id": "txt_1007",
+    "ar": "userType: role // بتخزن الـ String اللي هو نوعه lawyer أو client زي ما متسجل في الداتا بيز",
+    "en": ""
+  },
+  {
+    "id": "txt_1008",
+    "ar": "setError(هذا البريد الإلكتروني مسجل بالفعل. يمكنك تسجيل الدخول.);",
+    "en": ""
+  },
+  {
+    "id": "txt_1009",
+    "ar": "setError(err.message || حدث خطأ أثناء التسجيل، تأكد من البيانات.);",
+    "en": ""
+  },
+  {
+    "id": "txt_1010",
+    "ar": "محامي لايف AI",
+    "en": ""
+  },
+  {
+    "id": "txt_1011",
+    "ar": "إنشاء حساب role === lawyer ? محامي جديد :  جديد",
+    "en": ""
+  },
+  {
+    "id": "txt_1012",
+    "ar": "placeholder=الاسم",
+    "en": ""
+  },
+  {
+    "id": "txt_1013",
+    "ar": "placeholder=isEgypt ? الرقم القومي (14 رقم) : رقم الهوية / جواز السفر",
+    "en": ""
+  },
+  {
+    "id": "txt_1014",
+    "ar": "placeholder=رقم القيد النقابي",
+    "en": ""
+  },
+  {
+    "id": "txt_1015",
+    "ar": "placeholder=اكتب تخصصك والخدمات التي تقدمها (حد أدنى 15 حرف)",
+    "en": ""
+  },
+  {
+    "id": "txt_1016",
+    "ar": "placeholder=البريد الإلكتروني",
+    "en": ""
+  },
+  {
+    "id": "txt_1017",
+    "ar": "placeholder=كلمة المرور",
+    "en": ""
+  },
+  {
+    "id": "txt_1018",
+    "ar": "أقر بصحة البيانات المدخلة وأوافق على مشاركة معلوماتي الشخصية مع تطبيق محامي لايڤ AI لتقديم الخدمات القانونية",
+    "en": ""
+  },
+  {
+    "id": "txt_1019",
+    "ar": "isLoading ? جاري إنشاء الحساب... : إنشاء حساب",
+    "en": ""
+  },
+  {
+    "id": "txt_1020",
+    "ar": "targetId, // الـ ID للطرف الآخر لجلب رقمه",
+    "en": ""
+  },
+  {
+    "id": "txt_1021",
+    "ar": "task:  icon: Handshake, label: مهمة من زميل, color: bg-sky-500 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_1022",
+    "ar": "case:  icon: Briefcase, label: طلب قضية, color: bg-green-500 ,",
+    "en": ""
+  },
+  {
+    "id": "txt_1023",
+    "ar": "label: طلب استشارة,",
+    "en": ""
+  },
+  {
+    "id": "txt_1024",
+    "ar": "if ((status === accepted || status === مقبول) && targetId)",
+    "en": ""
+  },
+  {
+    "id": "txt_1025",
+    "ar": "const isAccepted = status === accepted || status === مقبول;",
+    "en": ""
+  },
+  {
+    "id": "txt_1026",
+    "ar": "amount ? $amount.toLocaleString() جنيه : لم يحدد السعر",
+    "en": ""
+  },
+  {
+    "id": "txt_1027",
+    "ar": "اتصال",
+    "en": ""
+  },
+  {
+    "id": "txt_1028",
+    "ar": "سجل الأعمال",
+    "en": ""
+  },
+  {
+    "id": "txt_1029",
+    "ar": "تابع جميع مهماتك وقضاياك واستشاراتك من هنا.",
+    "en": ""
+  },
+  {
+    "id": "txt_1030",
+    "ar": "قضايا",
+    "en": ""
+  },
+  {
+    "id": "txt_1031",
+    "ar": "استشارات",
+    "en": ""
+  },
+  {
+    "id": "txt_1032",
+    "ar": "أعمال أخرى",
+    "en": ""
+  },
+  {
+    "id": "txt_1033",
+    "ar": "title=item.caseSubject || طلب قضية",
+    "en": ""
+  },
+  {
+    "id": "txt_1034",
+    "ar": ")) : لا توجد قضايا حالياً.",
+    "en": ""
+  },
+  {
+    "id": "txt_1035",
+    "ar": "title=item.subject || استشارة قانونية",
+    "en": ""
+  },
+  {
+    "id": "txt_1036",
+    "ar": ")) : لا توجد استشارات حالياً.",
+    "en": ""
+  },
+  {
+    "id": "txt_1037",
+    "ar": "title=مهمة عمل",
+    "en": ""
+  },
+  {
+    "id": "txt_1038",
+    "ar": ")) : لا توجد مهمات عمل من زملاء.",
+    "en": ""
+  }
+]
