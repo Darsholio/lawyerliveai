@@ -41,14 +41,34 @@ function isRunningInsideMobileApp(): boolean {
   return isAndroidWebView || isCapacitorUa;
 }
 
+function isIosPlatformDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+
+  const win = window as unknown as {
+    Capacitor?: {
+      getPlatform?: () => string;
+    };
+  };
+
+  const platform = win.Capacitor?.getPlatform?.();
+  if (platform === 'ios') {
+    return true;
+  }
+
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
+
 export function Hero() {
   const { t, language } = useLanguage();
   const lang = language || 'ar';
   const tx = (ar: string, en: string): string => (lang === 'en' ? en : ar);
   const [hideStoreButton, setHideStoreButton] = useState(false);
+  const [isIosDevice, setIsIosDevice] = useState(false);
 
   useEffect(() => {
     setHideStoreButton(isRunningInsideMobileApp());
+    setIsIosDevice(isIosPlatformDevice());
   }, []);
 
   useEffect(() => {
@@ -66,12 +86,22 @@ export function Hero() {
 
   return (
     <section
-      className="relative w-full overflow-hidden pt-14 pb-4 sm:py-8 md:py-12 flex items-center justify-center text-center bg-background"
+      className={`relative w-full overflow-hidden ${
+        isIosDevice ? 'pt-3 pb-3' : 'pt-14 pb-4'
+      } sm:py-8 md:py-12 flex items-center justify-center text-center bg-background`}
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
     >
       <div className="container overflow-hidden px-4 md:px-6 text-foreground">
-        <div className="mx-auto max-w-4xl space-y-2.5 sm:space-y-3.5">
-          <div className="flex justify-center items-end gap-2 pt-4 sm:pt-6">
+        <div
+          className={`mx-auto max-w-4xl ${
+            isIosDevice ? 'space-y-2' : 'space-y-2.5'
+          } sm:space-y-3.5`}
+        >
+          <div
+            className={`flex justify-center items-end gap-2 ${
+              isIosDevice ? 'pt-1' : 'pt-4'
+            } sm:pt-6`}
+          >
             <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-headline tracking-tighter text-primary leading-none">
               {t('محامي لايڤ')}
             </h1>
@@ -138,7 +168,11 @@ export function Hero() {
             </Button>
           </div>
 
-          <div className="pt-16 sm:pt-24 space-y-2.5 sm:space-y-3.5">
+          <div
+            className={`${
+              isIosDevice ? 'pt-5 space-y-2' : 'pt-16 space-y-2.5'
+            } sm:pt-24 sm:space-y-3.5`}
+          >
             {!hideStoreButton && (
               <div className="flex justify-center">
                 <a

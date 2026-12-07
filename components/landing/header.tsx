@@ -745,8 +745,8 @@ export function Header() {
 
     return (
         <header 
-            style={isIosApp ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
-            className="fixed top-0 z-50 w-full border-b border-border/40 bg-background/95 shadow-sm overflow-hidden box-border"
+        style={isIosApp ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 28px)' } : undefined}
+        className="fixed top-0 z-50 w-full border-b border-border/40 bg-background/95 shadow-sm overflow-hidden box-border"
         >
             <div className="container flex h-16 max-w-7xl items-center px-2 sm:px-4 justify-between gap-1 sm:gap-2 min-w-0">
                 {user && userData?.accountStatus !== 'blocked' && userData?.accountStatus !== 'suspended' ? (
