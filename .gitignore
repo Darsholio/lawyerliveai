@@ -4,8 +4,8 @@ hosting/
 .next/
 node_modules/
 .env.local
-.env.*
 !.env.example
+!.env.production
 *.pem
 *.key
 *service-account*.json

@@ -365,6 +365,8 @@ export default function RootLayout({
           console.error("Error in System Setup:", error);
         }
       }
+    }, (authError) => {
+      console.warn("Auth state listener warning:", authError?.message || authError);
     });
 
     return () => {
