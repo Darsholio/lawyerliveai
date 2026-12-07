@@ -16,6 +16,16 @@ import { useLanguage } from '@/components/language-switcher';
 const auth = getAuth();
 const user = auth.currentUser;
 
+function isIosColleaguesDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { getPlatform?: () => string };
+  };
+  if (win.Capacitor?.getPlatform?.() === 'ios') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
+
 // --- دوال مساعدة ---
 const calculateDistance = (loc1: any, loc2: any) => {
   if (!loc1 || !loc2 || typeof loc1.lat !== 'number' || typeof loc2.lat !== 'number') return Infinity;
@@ -46,6 +56,7 @@ export default function ColleaguesPage() {
   const { t, language } = useLanguage();
   
   // States
+  const [isIosDevice, setIsIosDevice] = useState(false);
   const [requests, setRequests] = useState<any[]>([]);
   const [userData, setUserData] = useState<any>(null);
   const [serviceType, setServiceType] = useState<'session' | 'other' | null>(null);
@@ -71,6 +82,10 @@ export default function ColleaguesPage() {
   const [formData, setFormData] = useState({
     court: '', clientName: '', opponentName: '', circuit: '', date: '', description: '', location: { address: '', lat: 0, lng: 0 }
   });
+
+  useEffect(() => {
+    setIsIosDevice(isIosColleaguesDevice());
+  }, []);
   
   const handleCannotHelp = async (reqId: string) => {
     if (!auth.currentUser) return;
@@ -656,7 +671,19 @@ export default function ColleaguesPage() {
   };
   
   return (
-    <div className="h-screen w-screen fixed inset-0 bg-slate-50 flex flex-col overflow-hidden px-4 sm:px-6 lg:px-8 pt-16 pb-4 z-10" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+    <div
+      className={
+        isIosDevice
+          ? "w-full min-h-screen bg-slate-50 flex flex-col px-4 sm:px-6 lg:px-8 pb-4 z-10"
+          : "h-screen w-screen fixed inset-0 bg-slate-50 flex flex-col overflow-hidden px-4 sm:px-6 lg:px-8 pt-16 pb-4 z-10"
+      }
+      style={
+        isIosDevice
+          ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 72px)' }
+          : undefined
+      }
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
+    >
       <div className="w-full max-w-7xl mx-auto flex flex-col h-full overflow-hidden">
         
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4 w-full bg-white p-4 sm:p-5 rounded-[2.2rem] shadow-sm border border-slate-100 flex-shrink-0 mt-0">

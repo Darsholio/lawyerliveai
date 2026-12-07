@@ -14,11 +14,21 @@ import { useUser } from '@/app/firebase/provider';
 import { useLanguage } from '@/components/language-switcher';
 import { useBackgroundLocation } from '@/app/background-location/location-disclosure';
 
+function isIosDashboardDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { getPlatform?: () => string };
+  };
+  if (win.Capacitor?.getPlatform?.() === 'ios') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
 
 export default function LawyerDashboardPage() {
   const previousCountRef = useRef(0);
   const previousChatUnreadCountRef = useRef(0);
   const [isClient, setIsClient] = useState(false);
+  const [isIosDevice, setIsIosDevice] = useState(false);
   const { ensureForegroundLocation } = useBackgroundLocation();
   const [accountStatus, setAccountStatus] = useState('active'); 
   const [myActiveNotificationsCount, setMyActiveNotificationsCount] = useState(0); 
@@ -45,6 +55,25 @@ export default function LawyerDashboardPage() {
   const superAdminId = "XHRJQedcrcVNpSHGCwUWiCwlQdq2";
   const isOwner = user?.uid === superAdminId || currentUser?.uid === superAdminId;
   const visibleCardsCount = 7 + (isOwner ? 1 : 0);
+
+  useEffect(() => {
+    setIsIosDevice(isIosDashboardDevice());
+  }, []);
+
+  useEffect(() => {
+    if (!isClient) return;
+
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [isClient]);
 
   useEffect(() => {
     if (!isClient) return;
@@ -496,10 +525,15 @@ export default function LawyerDashboardPage() {
 
   return (
     <div
-      className={`min-h-screen bg-[#f8fafc] p-5 pt-4 text-right ${needsScroll ? 'overflow-y-auto' : 'overflow-hidden'}`}
+      className="h-dvh w-full overflow-hidden bg-[#f8fafc] px-5 pb-4 pt-4 text-right"
+      style={
+        isIosDevice
+          ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 56px)' }
+          : undefined
+      }
       dir="rtl"
     >
-    <div ref={gridContainerRef} className="max-w-4xl mx-auto space-y-3">
+    <div ref={gridContainerRef} className="max-w-4xl mx-auto space-y-3 overflow-hidden">
       
       <Dialog onOpenChange={setIsReportModalOpen} open={isReportModalOpen}>
         <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-3">

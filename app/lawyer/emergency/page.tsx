@@ -15,6 +15,16 @@ import { ar, enUS } from 'date-fns/locale';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/components/language-switcher';
 
+function isIosEmergencyDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { getPlatform?: () => string };
+  };
+  if (win.Capacitor?.getPlatform?.() === 'ios') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
+
 type UnifiedEmergencyRequest = {
   id: string;
   sourceCollection: 'emergency_lawyer';
@@ -314,10 +324,15 @@ export default function EmergencyRequestsPage() {
   const [requests, setRequests] = useState<UnifiedEmergencyRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState<string | boolean>(false);
+  const [isIosDevice, setIsIosDevice] = useState(false);
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const { t, language } = useLanguage();
   const isArabic = language === 'ar';
+
+  useEffect(() => {
+    setIsIosDevice(isIosEmergencyDevice());
+  }, []);
   
   const filteredRequests = requests.filter((req: any) => {
     const query = searchTerm.toLowerCase();
@@ -430,7 +445,7 @@ export default function EmergencyRequestsPage() {
 
       if (clientWhoRequestedId) {
         await addDoc(collection(db, 'notifications'), {
-          senderId: user.uid,                 // 👤 معرف المحامي (المرسل)
+          senderId: user.uid,
           targetUserId: clientWhoRequestedId,
           type: "emergency_offer_received",
           title: "🚨 عرض جديد على استغاثتك",
@@ -483,9 +498,21 @@ export default function EmergencyRequestsPage() {
   );
 
   return (
-    <div className="h-screen w-screen fixed inset-0 flex flex-col bg-[#f8fafc] overflow-hidden px-3 sm:px-6 lg:px-8 pt-16 pb-4 z-10" dir={isArabic ? 'rtl' : 'ltr'}>
+    <div
+      className={
+        isIosDevice
+          ? "h-dvh w-screen fixed inset-0 box-border flex flex-col bg-[#f8fafc] overflow-hidden px-3.5 pb-4 z-10"
+          : "h-screen w-screen fixed inset-0 flex flex-col bg-[#f8fafc] overflow-hidden px-3 sm:px-6 lg:px-8 pt-16 pb-4 z-10"
+      }
+      style={
+        isIosDevice
+          ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 84px)' }
+          : undefined
+      }
+      dir={isArabic ? 'rtl' : 'ltr'}
+    >
       
-      <div className="w-full max-w-4xl mx-auto flex flex-col h-full overflow-hidden">
+      <div className="w-full max-w-4xl mx-auto flex flex-col h-full min-h-0 overflow-hidden">
         
         {/* الهيدر ورأس الصفحة ملتصقان تماماً وبدون جاب علوي مع الشعار بجانب العنوان */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-[2.2rem] shadow-sm border border-slate-100 flex-shrink-0 mb-3 mt-0">
@@ -519,7 +546,7 @@ export default function EmergencyRequestsPage() {
         </div>
 
         {/* التمرير حصرياً داخل الكروت والقائمة فقط */}
-        <div className="flex-1 overflow-y-auto pr-1 pl-1 custom-scrollbar pb-10">
+        <div className="flex-1 min-h-0 overflow-y-auto pr-1 pl-1 custom-scrollbar pb-10">
           <div className="grid gap-4 max-w-4xl mx-auto pt-1">
             {filteredRequests.length > 0 ? (
               filteredRequests.map((req) => (

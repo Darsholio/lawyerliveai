@@ -87,7 +87,7 @@ export function Hero() {
   return (
     <section
       className={`relative w-full overflow-hidden ${
-        isIosDevice ? 'pt-6 pb-4' : 'pt-14 pb-4'
+        isIosDevice ? 'pt-0 pb-4' : 'pt-14 pb-4'
       } sm:py-8 md:py-12 flex items-center justify-center text-center bg-background`}
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
     >
@@ -95,7 +95,7 @@ export function Hero() {
         <div className="mx-auto max-w-4xl space-y-2.5 sm:space-y-3.5">
           <div
             className={`flex justify-center items-end gap-2 ${
-              isIosDevice ? 'pt-2' : 'pt-4'
+              isIosDevice ? 'pt-1' : 'pt-6'
             } sm:pt-6`}
           >
             <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-headline tracking-tighter text-primary leading-none">
@@ -164,7 +164,11 @@ export function Hero() {
             </Button>
           </div>
 
-          <div className="pt-16 sm:pt-24 space-y-2.5 sm:space-y-3.5">
+          <div
+            className={`${
+              isIosDevice ? 'pt-20 space-y-2.5' : 'pt-16 space-y-2.5'
+            } sm:pt-24 sm:space-y-3.5`}
+          >
             {!hideStoreButton && (
               <div className="flex justify-center">
                 <a
@@ -185,7 +189,11 @@ export function Hero() {
               </div>
             )}
 
-            <div className="max-w-2xl mx-auto pt-1 opacity-90">
+            <div
+              className={`max-w-2xl mx-auto opacity-90 ${
+                isIosDevice ? 'pt-[72px]' : 'pt-1'
+              }`}
+            >
               <div className="flex items-center justify-center gap-3">
                 <img
                   src="/AttorneyDeveloper_logo.jpg"

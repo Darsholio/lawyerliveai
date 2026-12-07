@@ -8,6 +8,16 @@ import { Card } from '@/components/ui/card';
 import { MessageSquare, User, Loader2, ArrowRight, Search } from 'lucide-react';
 import { useLanguage } from '@/components/language-switcher';
 
+function isIosChatDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { getPlatform?: () => string };
+  };
+  if (win.Capacitor?.getPlatform?.() === 'ios') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
+
 // مكون الكارت الفردي
 const ChatCard = ({ chat, onClick }: { chat: any, onClick: () => void }) => {
   const [unreadCount, setUnreadCount] = useState(0);
@@ -103,8 +113,13 @@ export default function LawyerChatsListPage() {
   const [activeConsultations, setActiveConsultations] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [isIosDevice, setIsIosDevice] = useState(false);
   const router = useRouter();
   const { t, language } = useLanguage();
+
+  useEffect(() => {
+    setIsIosDevice(isIosChatDevice());
+  }, []);
 
   useEffect(() => {
     const user = auth.currentUser;
@@ -173,7 +188,19 @@ export default function LawyerChatsListPage() {
   );
 
   return (
-    <div className="fixed inset-0 h-screen w-screen bg-[#f8fafc] overflow-hidden flex flex-col pt-16 pb-4 px-4 sm:px-6 lg:px-8 z-10" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+    <div
+      className={
+        isIosDevice
+          ? "fixed inset-0 h-dvh w-screen box-border bg-[#f8fafc] overflow-hidden flex flex-col pb-4 px-3.5 z-10"
+          : "fixed inset-0 h-screen w-screen bg-[#f8fafc] overflow-hidden flex flex-col pt-16 pb-4 px-4 sm:px-6 lg:px-8 z-10"
+      }
+      style={
+        isIosDevice
+          ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 84px)' }
+          : undefined
+      }
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
+    >
       <div className="max-w-2xl mx-auto w-full h-full flex flex-col overflow-hidden space-y-4">
         
         {/* رأس الصفحة والهيدر ثابتان */}

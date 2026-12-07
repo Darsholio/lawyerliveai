@@ -22,6 +22,7 @@ import { useLanguage } from '@/components/language-switcher';
 
 const ROLE_CACHE_KEY = 'lawyer_live_user_role';
 const LAST_PATH_CACHE_KEY = 'lawyer_live_last_path';
+const LOGIN_LOGO_IMAGE = '/Attorney-Developer-logo-black&white.png';
 
 const clearSessionCacheKeys = () => {
   if (typeof window === 'undefined') return;
@@ -29,6 +30,27 @@ const clearSessionCacheKeys = () => {
   localStorage.removeItem(ROLE_CACHE_KEY);
   localStorage.removeItem(LAST_PATH_CACHE_KEY);
 };
+
+function isIosLoginDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { getPlatform?: () => string };
+  };
+  if (win.Capacitor?.getPlatform?.() === 'ios') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
+
+function isAndroidLoginDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string };
+  };
+  const platform = win.Capacitor?.getPlatform?.();
+  if (platform === 'android') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /Android/i.test(ua) || (Boolean(win.Capacitor?.isNativePlatform?.()) && platform !== 'ios');
+}
 
 function LoginForm() {
   const router = useRouter();
@@ -43,6 +65,26 @@ function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [isConflict, setIsConflict] = useState(false);
+  const [isIosDevice, setIsIosDevice] = useState(false);
+  const [isAndroidDevice, setIsAndroidDevice] = useState(false);
+
+  useEffect(() => {
+    setIsIosDevice(isIosLoginDevice());
+    setIsAndroidDevice(isAndroidLoginDevice());
+  }, []);
+
+  useEffect(() => {
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
   
   // حالات خطوة التحقق عبر الرابط السحري المجاني من فايربيز
   const [step, setStep] = useState<'login' | 'verify_method' | 'email_sent'>('login');
@@ -296,12 +338,41 @@ function LoginForm() {
     }
   };
 
+  const isMobileScreen = isIosDevice || isAndroidDevice;
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4" dir="rtl">
-      <Card className="p-10 rounded-[2.5rem] border-none shadow-2xl max-w-md w-full bg-white text-right">
-        <div className="text-center mb-10">
+    <div
+      className={
+        isMobileScreen
+          ? 'h-dvh w-full overflow-hidden flex items-start justify-start bg-white'
+          : 'min-h-screen overflow-x-hidden flex items-center justify-center bg-slate-50 p-4'
+      }
+      style={
+        isIosDevice
+          ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)' }
+          : isAndroidDevice
+            ? { paddingTop: '28px' }
+            : undefined
+      }
+      dir="rtl"
+    >
+      <Card
+        className={
+          isMobileScreen
+            ? 'w-full h-full overflow-hidden rounded-none border-none shadow-none px-5 py-4 bg-white text-right'
+            : 'p-10 rounded-[2.5rem] border-none shadow-2xl max-w-md w-full bg-white text-right'
+        }
+      >
+        <div className={isMobileScreen ? 'text-center mb-7' : 'text-center mb-10'}>
+          <div className="flex justify-center mb-2">
+            <img
+              src={LOGIN_LOGO_IMAGE}
+              alt={t('محامي لايڤ AI')}
+              className="w-11 h-11 sm:w-14 sm:h-14 object-contain"
+            />
+          </div>
           <h1 className="text-3xl font-black text-slate-900 tracking-tighter italic">{t('محامي لايڤ AI')}</h1>
-          <p className="text-slate-400 font-bold mt-2 tracking-widest uppercase text-[10px]">
+          <p className="text-slate-400 font-bold mt-1.5 tracking-widest uppercase text-[10px]">
             {step === 'login' && t('تسجيل الدخول')}
             {step === 'verify_method' && t('تأكيد نقل الجلسة للأمان')}
             {step === 'email_sent' && t('تم إرسال رابط التحقق')}
@@ -329,13 +400,17 @@ function LoginForm() {
         )}
 
         {step === 'login' && (
-          <form onSubmit={handleLogin} className="space-y-4" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+          <form
+            onSubmit={handleLogin}
+            className={isMobileScreen ? 'space-y-4' : 'space-y-4'}
+            dir={language === 'ar' ? 'rtl' : 'ltr'}
+          >
             <Input 
               type="text"
               placeholder={t('البريد الإلكتروني أو رقم الهاتف')}
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              className={`rounded-2xl py-7 border-slate-100 bg-slate-50 font-bold text-slate-900 focus:ring-2 focus:ring-slate-500/20 transition-all ${
+              className={`rounded-2xl py-6 border-slate-100 bg-slate-50 font-bold text-slate-900 focus:ring-2 focus:ring-slate-500/20 transition-all ${
                 language === 'ar' ? 'text-right' : 'text-left'
               }`} 
               required
@@ -347,7 +422,7 @@ function LoginForm() {
                 placeholder={t('كلمة المرور')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={`rounded-2xl py-7 border-slate-100 bg-slate-50 font-bold focus:ring-2 focus:ring-slate-500/20 transition-all ${
+                className={`rounded-2xl py-6 border-slate-100 bg-slate-50 font-bold focus:ring-2 focus:ring-slate-500/20 transition-all ${
                   language === 'ar' ? 'text-right pr-4 pl-12' : 'text-left pl-4 pr-12'
                 }`} 
                 required
@@ -389,7 +464,9 @@ function LoginForm() {
             <Button 
               type="submit" 
               disabled={isLoading} 
-              className="w-full py-8 rounded-2xl bg-[#0f172a] font-black text-lg text-white hover:bg-black transition-all active:scale-[0.98] shadow-lg shadow-slate-200 mt-2"
+              className={`w-full py-7 rounded-2xl bg-[#0f172a] font-black text-lg text-white hover:bg-black transition-all active:scale-[0.98] shadow-lg shadow-slate-200 ${
+                isMobileScreen ? 'mt-3' : 'mt-2'
+              }`}
             >
               {isLoading ? (
   <div className="flex items-center justify-center w-full py-0.5">
@@ -451,7 +528,7 @@ function LoginForm() {
         )}
 
         {step === 'login' && (
-          <div className="text-center mt-8 space-y-3">
+          <div className={isMobileScreen ? 'text-center mt-7 space-y-2' : 'text-center mt-8 space-y-3'}>
             <button 
               type="button" 
               onClick={() => router.push(`/signup?role=${urlRole}`)} 

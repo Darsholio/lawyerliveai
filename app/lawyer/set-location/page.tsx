@@ -14,6 +14,26 @@ import { useBackgroundLocation } from '@/app/background-location/location-disclo
 
 const DEFAULT_FALLBACK_CENTER = { lat: 30.0444, lng: 31.2357 };
 
+function isIosLocationDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { getPlatform?: () => string };
+  };
+  if (win.Capacitor?.getPlatform?.() === 'ios') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
+
+function isAndroidLocationDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { getPlatform?: () => string };
+  };
+  if (win.Capacitor?.getPlatform?.() === 'android') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /Android/i.test(ua);
+}
+
 function MapContent() {
   const router = useRouter();
   const { toast } = useToast();
@@ -21,6 +41,7 @@ function MapContent() {
   const { t, language } = useLanguage();
   const { ensureForegroundLocation, requestBackgroundLocation } = useBackgroundLocation();
   const isRtl = language === 'ar';
+  const [isIosDevice, setIsIosDevice] = useState(false);
   
   const mapRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -36,6 +57,10 @@ function MapContent() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLocating, setIsLocating] = useState(true);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+
+  useEffect(() => {
+    setIsIosDevice(isIosLocationDevice());
+  }, []);
 
   const fetchAddress = useCallback(async (coords: google.maps.LatLngLiteral) => {
     if (typeof window !== 'undefined' && window.google && window.google.maps) {
@@ -53,75 +78,95 @@ function MapContent() {
     }
   }, [language]);
 
-  // استرجاع الدقة مع التحقق من تفعيل الـ GPS ومنع التعليق
+  // استرجاع الدقة مع التحقق من تفعيل الـ GPS ومنع التعليق ودعم fallback لأندرويد دون المساس بالويب
   const runGeolocationLookup = useCallback((map?: google.maps.Map) => {
     setIsLocating(true);
-    
-    const timer = setTimeout(() => {
-      setIsLocating((locating) => {
-        if (locating) {
-          setMarkerPos(DEFAULT_FALLBACK_CENTER);
-          fetchAddress(DEFAULT_FALLBACK_CENTER);
-          setHasMovedLocation(false);
-          const activeMap = map || mapInstanceRef.current;
-          if (activeMap) {
-            activeMap.panTo(DEFAULT_FALLBACK_CENTER);
-          }
-          toast({
-            variant: 'destructive',
-            title: t("تنبيه"),
-            description: t("تعذر الحصول على موقعك تلقائياً، يرجى التأكد من تفعيل الـ GPS.")
-          });
-          return false;
-        }
-        return locating;
-      });
-    }, 10000);
+    const isAndroid = isAndroidLocationDevice();
+    let settled = false;
 
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          clearTimeout(timer);
-          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          setMarkerPos(coords);
-          fetchAddress(coords);
-          setHasMovedLocation(false); 
-          setIsLocating(false);
-          const activeMap = map || mapInstanceRef.current;
-          if (activeMap) {
-            activeMap.panTo(coords);
-          }
-        },
-        (error) => {
-          clearTimeout(timer);
-          console.warn("Geolocation error:", error);
-          setMarkerPos(DEFAULT_FALLBACK_CENTER);
-          fetchAddress(DEFAULT_FALLBACK_CENTER);
-          setHasMovedLocation(false);
-          setIsLocating(false);
-          const activeMap = map || mapInstanceRef.current;
-          if (activeMap) {
-            activeMap.panTo(DEFAULT_FALLBACK_CENTER);
-          }
-          toast({
-            variant: 'destructive',
-            title: t("خدمة الموقع مغلقة"),
-            description: t("يرجى تفعيل الـ GPS أو اختيار موقعك يدويًا على الخريطة.")
-          });
-        },
-        { timeout: 9000, enableHighAccuracy: true, maximumAge: 0 }
-      );
-    } else {
+    const applySuccessCoords = (pos: GeolocationPosition) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      setMarkerPos(coords);
+      fetchAddress(coords);
+      setHasMovedLocation(false);
+      setIsLocating(false);
+      const activeMap = map || mapInstanceRef.current;
+      if (activeMap) {
+        activeMap.panTo(coords);
+      }
+    };
+
+    const applyFallbackCenter = (titleText: string, descriptionText: string) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
       setMarkerPos(DEFAULT_FALLBACK_CENTER);
       fetchAddress(DEFAULT_FALLBACK_CENTER);
       setHasMovedLocation(false);
       setIsLocating(false);
+      const activeMap = map || mapInstanceRef.current;
+      if (activeMap) {
+        activeMap.panTo(DEFAULT_FALLBACK_CENTER);
+      }
       toast({
         variant: 'destructive',
-        title: t("خطأ"),
-        description: t("متصفحك لا يدعم تحديد الموقع الجغرافي")
+        title: titleText,
+        description: descriptionText
       });
+    };
+
+    const timer = setTimeout(() => {
+      if (!settled) {
+        applyFallbackCenter(
+          t("تنبيه"),
+          t("تعذر الحصول على موقعك تلقائياً، يرجى التأكد من تفعيل الـ GPS.")
+        );
+      }
+    }, isAndroid ? 14000 : 10000);
+
+    if (navigator.geolocation) {
+      const tryFallbackAccuracy = () => {
+        if (settled) return;
+        navigator.geolocation.getCurrentPosition(
+          applySuccessCoords,
+          (fallbackError) => {
+            console.warn("Geolocation fallback error:", fallbackError);
+            applyFallbackCenter(
+              t("خدمة الموقع مغلقة"),
+              t("يرجى تفعيل الـ GPS أو اختيار موقعك يدويًا على الخريطة.")
+            );
+          },
+          { timeout: isAndroid ? 11000 : 8000, enableHighAccuracy: false, maximumAge: 60000 }
+        );
+      };
+
+      navigator.geolocation.getCurrentPosition(
+        applySuccessCoords,
+        (error) => {
+          console.warn("Geolocation error:", error);
+          if (isAndroid || error?.code === error?.TIMEOUT || error?.code === error?.POSITION_UNAVAILABLE) {
+            tryFallbackAccuracy();
+          } else {
+            applyFallbackCenter(
+              t("خدمة الموقع مغلقة"),
+              t("يرجى تفعيل الـ GPS أو اختيار موقعك يدويًا على الخريطة.")
+            );
+          }
+        },
+        {
+          timeout: isAndroid ? 9000 : 9000,
+          enableHighAccuracy: true,
+          maximumAge: isAndroid ? 15000 : 0
+        }
+      );
+    } else {
+      applyFallbackCenter(
+        t("خطأ"),
+        t("متصفحك لا يدعم تحديد الموقع الجغرافي")
+      );
     }
   }, [fetchAddress, toast, t]);
 
@@ -327,23 +372,47 @@ function MapContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-8 pt-2" dir={isRtl ? "rtl" : "ltr"}>
-      <div className="max-w-md mx-auto px-4 space-y-4">
-        <Card className="rounded-[2.5rem] overflow-hidden border-none shadow-2xl bg-white relative">
+    <div
+      className={
+        isIosDevice
+          ? "fixed inset-x-0 bottom-0 box-border bg-slate-50 pt-2 pb-4 flex flex-col overflow-hidden overscroll-none z-20"
+          : "min-h-screen bg-slate-50 pb-8 pt-2"
+      }
+      style={
+        isIosDevice
+          ? { top: 'calc(env(safe-area-inset-top, 0px) + 52px)' }
+          : undefined
+      }
+      dir={isRtl ? "rtl" : "ltr"}
+    >
+      <div className={isIosDevice ? "w-full max-w-md mx-auto px-3 flex-1 min-h-0 flex flex-col overflow-hidden" : "max-w-md mx-auto px-4 space-y-4"}>
+        <Card className={isIosDevice ? "rounded-[2rem] overflow-hidden border-none shadow-2xl bg-white relative flex-1 min-h-0 flex flex-col" : "rounded-[2.5rem] overflow-hidden border-none shadow-2xl bg-white relative"}>
           
-          <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[50] w-[90%]">
+          <div
+            className={
+              isIosDevice
+                ? "absolute top-9 left-1/2 -translate-x-1/2 z-[50] w-[90%]"
+                : "absolute top-6 left-1/2 -translate-x-1/2 z-[50] w-[90%]"
+            }
+          >
             <div className="relative shadow-xl rounded-2xl overflow-hidden bg-white border border-slate-100">
               <Search className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5`} />
               <input
                 ref={searchInputRef}
                 type="text"
                 placeholder={t("بحث")}
-                className={`w-full h-14 ${isRtl ? 'pr-12 pl-6 text-right' : 'pl-12 pr-6 text-left'} outline-none font-bold text-slate-700 bg-transparent text-sm`}
+                className={`w-full ${isIosDevice ? 'h-12' : 'h-14'} ${isRtl ? 'pr-12 pl-6 text-right' : 'pl-12 pr-6 text-left'} outline-none font-bold text-slate-700 bg-transparent text-sm`}
               />
             </div>
           </div>
 
-          <div className="relative w-full h-[50vh] min-h-[350px] max-h-[500px]">
+          <div
+            className={
+              isIosDevice
+                ? "relative w-full flex-1 min-h-0 overflow-hidden"
+                : "relative w-full h-[50vh] min-h-[350px] max-h-[500px]"
+            }
+          >
             {isLocating && (
               <div className="absolute inset-0 w-full h-full flex items-center justify-center bg-slate-100/80 z-20">
                 <div className="flex flex-col items-center gap-2">
@@ -358,7 +427,7 @@ function MapContent() {
             {/* زر فتح الموقع في Google Maps */}
             <button 
               onClick={openInGoogleMaps}
-              className={`absolute top-24 ${isRtl ? 'left-6' : 'right-6'} bg-white p-3 rounded-full shadow-2xl z-30 border border-slate-200 active:scale-95 transition-all hover:bg-slate-50`}
+              className={`absolute ${isIosDevice ? 'top-20' : 'top-24'} ${isRtl ? 'left-6' : 'right-6'} bg-white p-3 rounded-full shadow-2xl z-30 border border-slate-200 active:scale-95 transition-all hover:bg-slate-50`}
               title={t("فتح في Google Maps")}
             >
               <ExternalLink className="text-sky-500 w-5 h-5" />
@@ -366,16 +435,16 @@ function MapContent() {
 
             <button 
               onClick={() => getMyLocation()}
-              className={`absolute bottom-6 ${isRtl ? 'left-6' : 'right-6'} bg-white p-3 rounded-full shadow-2xl z-30 border border-slate-200 active:scale-95 transition-all hover:bg-slate-50`}
+              className={`absolute bottom-5 ${isRtl ? 'left-6' : 'right-6'} bg-white p-3 rounded-full shadow-2xl z-30 border border-slate-200 active:scale-95 transition-all hover:bg-slate-50`}
               title={t("تحديد موقعي")}
             >
               <LocateFixed className="text-sky-500 w-6 h-6" />
             </button>
           </div>
 
-          <div className="p-6 space-y-4 bg-white">
-            <div className={`flex items-start gap-3 p-4 rounded-2xl border transition-all ${hasMovedLocation ? 'bg-sky-50/50 border-sky-200 shadow-sm shadow-sky-100' : 'bg-slate-50 border-slate-200'}`}>
-              <MapPin className={`h-5 w-5 mt-1 shrink-0 ${hasMovedLocation ? 'text-sky-500' : 'text-slate-400'}`} />
+          <div className={isIosDevice ? "px-3.5 pt-2.5 pb-6 space-y-2 bg-white shrink-0" : "p-6 space-y-4 bg-white"}>
+            <div className={`flex items-start gap-3 ${isIosDevice ? 'p-2.5' : 'p-4'} rounded-2xl border transition-all ${hasMovedLocation ? 'bg-sky-50/50 border-sky-200 shadow-sm shadow-sky-100' : 'bg-slate-50 border-slate-200'}`}>
+              <MapPin className={`h-5 w-5 mt-0.5 shrink-0 ${hasMovedLocation ? 'text-sky-500' : 'text-slate-400'}`} />
               <div className={`${isRtl ? 'text-right' : 'text-left'} flex-1 overflow-hidden`}>
                 <p className={`text-[10px] font-black ${hasMovedLocation ? 'text-sky-600' : 'text-slate-500'}`}>
                   {hasMovedLocation ? t("موقع غداً") : t("موقع غداً قم بتحريك الموقع لتفعيله")}
@@ -388,14 +457,14 @@ function MapContent() {
               <Button 
                 onClick={() => setShowConfirmModal(true)} 
                 disabled={isSaving || !hasMovedLocation} 
-                className={`h-14 rounded-2xl font-black text-white shadow-lg transition-all ${!hasMovedLocation ? 'bg-slate-300 opacity-60 cursor-not-allowed hover:bg-slate-300 shadow-none' : 'bg-sky-500 hover:bg-sky-600'}`}
+                className={`${isIosDevice ? 'h-11' : 'h-14'} rounded-2xl font-black text-white shadow-lg transition-all ${!hasMovedLocation ? 'bg-slate-300 opacity-60 cursor-not-allowed hover:bg-slate-300 shadow-none' : 'bg-sky-500 hover:bg-sky-600'}`}
               >
                 {isSaving ? <Loader2 className="animate-spin" /> : t("حفظ")}
               </Button>
               <Button 
                 variant="outline" 
                 onClick={() => router.back()} 
-                className="h-14 rounded-2xl font-bold border-slate-200 hover:bg-slate-100 transition-all text-slate-700"
+                className={`${isIosDevice ? 'h-11' : 'h-14'} rounded-2xl font-bold border-slate-200 hover:bg-slate-100 transition-all text-slate-700`}
               >
                 {t("رجوع")}
               </Button>

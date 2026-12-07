@@ -57,6 +57,19 @@ interface ErrorBoundaryState {
   errorStack: string;
 }
 
+function isIosAgendaDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios') {
+      return true;
+    }
+  } catch {
+    // تجاهل أي خطأ في استدعاء Capacitor على الويب
+  }
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
+
 class NotificationErrorBoundary extends Component<ErrorBoundaryProps, { hasError: boolean }> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
@@ -140,6 +153,7 @@ function AgendaPageContent() {
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isMounted, setIsMounted] = useState<boolean>(false);
+  const [isIosDevice, setIsIosDevice] = useState<boolean>(false);
   
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [rawInputText, setRawInputText] = useState<string>('');
@@ -160,6 +174,7 @@ function AgendaPageContent() {
 
   useEffect(() => {
     setIsMounted(true);
+    setIsIosDevice(isIosAgendaDevice());
     let unsubscribeSnapshot: (() => void) | undefined;
 
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
@@ -288,7 +303,7 @@ function AgendaPageContent() {
         setDayOfWeek(targetDate, 2);
     } else if (text.includes('الأربعاء') || text.includes('اربعاء') || lowerText.includes('wednesday')) {
         setDayOfWeek(targetDate, 3);
-    } else if (text.includes('الخميس') || lowerText.includes('thursday')) {
+    } else if (text.includes('الخميس') || text.includes('thursday')) {
         setDayOfWeek(targetDate, 4);
     } else if (text.includes('الجمعة') || text.includes('جمعة') || lowerText.includes('friday')) {
         setDayOfWeek(targetDate, 5);
@@ -437,17 +452,35 @@ function AgendaPageContent() {
   })();
 
   return (
-    <div className="h-screen w-screen fixed inset-0 bg-slate-50 text-slate-800 flex flex-col overflow-hidden px-4 sm:px-6 lg:px-8 pt-16 pb-4 font-sans z-10" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+    <div
+      className={
+        isIosDevice
+          ? "h-dvh w-screen fixed inset-0 box-border bg-slate-50 text-slate-800 flex flex-col overflow-hidden px-3.5 pb-5 font-sans z-10"
+          : "h-screen w-screen fixed inset-0 bg-slate-50 text-slate-800 flex flex-col overflow-hidden px-4 sm:px-6 lg:px-8 pt-16 pb-4 font-sans z-10"
+      }
+      style={
+        isIosDevice
+          ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 84px)' }
+          : undefined
+      }
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
+    >
       {!isNative && currentUserId && (
         <NotificationErrorBoundary>
           <FirebaseNotifications userId={currentUserId} />
         </NotificationErrorBoundary>
       )}
 
-      <div className="w-full max-w-4xl mx-auto flex flex-col h-full overflow-hidden">
+      <div className="w-full max-w-4xl mx-auto flex flex-col h-full min-h-0 overflow-hidden">
         
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-[2.2rem] shadow-sm border border-slate-100 flex-shrink-0 mb-4 mt-0">
-          <div className="flex items-center gap-4">
+        <div
+          className={
+            isIosDevice
+              ? "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3.5 rounded-[1.8rem] shadow-sm border border-slate-100 flex-shrink-0 mb-2 mt-0"
+              : "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-[2.2rem] shadow-sm border border-slate-100 flex-shrink-0 mb-4 mt-0"
+          }
+        >
+          <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-md bg-black border border-slate-900 p-0 flex items-center justify-center flex-shrink-0">
               <img 
                 src="/logo.jpg" 
@@ -464,7 +497,13 @@ function AgendaPageContent() {
           </div>
         </div>
 
-        <div className="space-y-3 w-full flex-1 overflow-y-auto pr-1 pl-1 custom-scrollbar pb-10">
+        <div
+          className={
+            isIosDevice
+              ? "space-y-3 w-full flex-1 min-h-0 overflow-y-auto pr-1 pl-1 custom-scrollbar pb-24"
+              : "space-y-3 w-full flex-1 overflow-y-auto pr-1 pl-1 custom-scrollbar pb-10"
+          }
+        >
           {loading ? (
             <div className="flex justify-center items-center py-20 text-amber-600">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-600"></div>
@@ -476,7 +515,7 @@ function AgendaPageContent() {
               <p className="text-slate-500 text-sm mt-1">{safeText(t('اضغط على زر (+) واكتب ميعادك وسيتم جدولته بدقة'))}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 gap-3.5">
               {tasks.map((task) => {
                 let formattedDate = task.dueDate;
                 try {
@@ -598,7 +637,7 @@ function AgendaPageContent() {
         </div>
       </div>
 
-      <div className="fixed bottom-6 left-6 z-40">
+      <div className={isIosDevice ? "fixed bottom-10 left-6 z-40" : "fixed bottom-6 left-6 z-40"}>
         <button 
           type="button"
           onClick={() => setIsModalOpen(true)}

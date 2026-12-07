@@ -13,6 +13,16 @@ import { Input } from "@/components/ui/input";
 import { useToast } from '@/app/hooks/use-toast';
 import { useLanguage } from '@/components/language-switcher';
 
+function isIosTasksDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { getPlatform?: () => string };
+  };
+  if (win.Capacitor?.getPlatform?.() === 'ios') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
+
 // دالة حساب المسافة بدقة (Haversine Formula)
 const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
   if (!lat1 || !lon1 || !lat2 || !lon2) return null;
@@ -30,6 +40,7 @@ export default function LawyerTasksPage() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [myOngoingTasks, setMyOngoingTasks] = useState<any[]>([]); 
   const [loading, setLoading] = useState(true);
+  const [isIosDevice, setIsIosDevice] = useState(false);
   const [offerPrice, setOfferPrice] = useState('');
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
@@ -40,6 +51,10 @@ export default function LawyerTasksPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { t, language } = useLanguage();
+
+  useEffect(() => {
+    setIsIosDevice(isIosTasksDevice());
+  }, []);
 
   const toggleExpand = (taskId: string) => {
     setExpandedTasks(prev => ({ ...prev, [taskId]: !prev[taskId] }));
@@ -284,8 +299,20 @@ export default function LawyerTasksPage() {
   );
 
   return (
-    <div className="h-[calc(100vh-5rem)] overflow-hidden bg-[#f8fafc] pt-4 px-4 flex flex-col" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-      <div className="max-w-2xl mx-auto w-full flex flex-col h-full space-y-4 pb-4">
+    <div
+      className={
+        isIosDevice
+          ? "fixed inset-0 h-dvh w-full box-border overflow-hidden bg-[#f8fafc] pb-4 px-3.5 flex flex-col z-10"
+          : "h-[calc(100vh-5rem)] overflow-hidden bg-[#f8fafc] pt-4 px-4 flex flex-col"
+      }
+      style={
+        isIosDevice
+          ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 84px)' }
+          : undefined
+      }
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
+    >
+      <div className="max-w-2xl mx-auto w-full flex flex-col h-full min-h-0 space-y-4 pb-4">
         
        {/* Header */}
        <div className="flex items-center justify-between bg-white p-4 rounded-[2rem] shadow-sm border border-slate-100 shrink-0">
@@ -304,7 +331,7 @@ export default function LawyerTasksPage() {
        </div>
 
        {/* قائمة المهام (رادار) - مساحة التمرير الوحيدة */}
-       <div className="flex-1 overflow-y-auto space-y-4 pr-1 pl-1"> 
+       <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1 pl-1"> 
          {tasks.filter(task => {
            const isPending = (!task.status || task.status === 'pending');
            const hasAlreadyBidded = task.bidders?.some((b: any) => 

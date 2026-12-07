@@ -329,8 +329,19 @@ export function Header() {
     const [isIosApp, setIsIosApp] = useState(false);
 
     useEffect(() => {
-        const iosCheck = Capacitor.getPlatform() === 'ios' || (Capacitor.isNativePlatform() && /iPhone|iPad|iPod/i.test(navigator.userAgent));
-        setIsIosApp(iosCheck);
+        const checkIos = () => {
+            if (typeof window === 'undefined') return;
+            const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+            const iosCheck =
+                Capacitor.getPlatform() === 'ios' ||
+                (Capacitor.isNativePlatform() && /iPhone|iPad|iPod/i.test(ua)) ||
+                /iPhone|iPad|iPod/i.test(ua) ||
+                window.innerWidth <= 450;
+            setIsIosApp(iosCheck);
+        };
+        checkIos();
+        window.addEventListener('resize', checkIos);
+        return () => window.removeEventListener('resize', checkIos);
     }, []);
 
     useEffect(() => {
@@ -745,9 +756,21 @@ export function Header() {
 
     return (
         <header 
-        style={isIosApp ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 28px)' } : undefined}
+        style={isIosApp ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 36px)' } : undefined}
         className="fixed top-0 z-50 w-full border-b border-border/40 bg-background/95 shadow-sm overflow-hidden box-border"
         >
+            {isIosApp && (
+                <div 
+                    style={{ top: 'calc(env(safe-area-inset-top, 0px) + 29px)' }}
+                    className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center select-none pointer-events-none z-10"
+                >
+                    <img
+                        src="/Attorney-Developer-logo-black&white.png"
+                        alt="Attorney Developer Logo"
+                        className="h-8 w-auto max-w-[160px] object-contain"
+                    />
+                </div>
+            )}
             <div className="container flex h-16 max-w-7xl items-center px-2 sm:px-4 justify-between gap-1 sm:gap-2 min-w-0">
                 {user && userData?.accountStatus !== 'blocked' && userData?.accountStatus !== 'suspended' ? (
                     <>
