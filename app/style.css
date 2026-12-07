@@ -69,11 +69,12 @@
 }
 
 /* تنسيق خاص بـ iOS فقط لتفادي تغطية الـ Notch للشريط العلوي دون المساس بالويب أو الأندرويد */
-html.ios-native-ui header {
-  top: env(safe-area-inset-top, 0px);
+html.ios-native-ui {
+  -webkit-text-size-adjust: 100%;
+  touch-action: pan-y;
 }
 
 /* تنسيق خاص بـ iOS فقط لتفادي تغطية الـ Notch للشريط العلوي دون المساس بالويب أو الأندرويد */
 html.ios-native-ui main {
-  padding-top: calc(5rem + max(env(safe-area-inset-top, 0px), 44px)) !important;
+  padding-top: calc(4rem + env(safe-area-inset-top, 0px) + 0.5rem) !important;
 }

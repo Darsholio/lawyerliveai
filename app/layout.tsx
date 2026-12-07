@@ -388,14 +388,14 @@ export default function RootLayout({
           strategy="afterInteractive"
         />
       </head>
-      <body className="min-h-screen bg-background font-sans antialiased text-right" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <body className="min-h-screen bg-background font-sans antialiased text-right">
         <Providers>
           <LanguageProvider>
             <BackgroundLocationProvider>
               <ForceUpdateGate>
                 <div className="flex flex-col min-h-screen">
                   {!isAuthPage && (
-                    <div className="fixed top-0 w-full z-50 bg-background/95 backdrop-blur-sm">
+                    <div className="fixed top-0 w-full z-50 bg-background">
                       <Header />
                     </div>
                   )}

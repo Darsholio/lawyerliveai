@@ -31,6 +31,8 @@ export default function LawyerDashboardPage() {
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [reportText, setReportText] = useState('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+  const [needsScroll, setNeedsScroll] = useState(false);
+  const gridContainerRef = useRef<HTMLDivElement | null>(null);
   const { t, language } = useLanguage();
   const { user } = useUser();
   const router = useRouter();
@@ -42,6 +44,31 @@ export default function LawyerDashboardPage() {
   // التحقق من السوبر أدمن بالـ ID حصرياً
   const superAdminId = "XHRJQedcrcVNpSHGCwUWiCwlQdq2";
   const isOwner = user?.uid === superAdminId || currentUser?.uid === superAdminId;
+  const visibleCardsCount = 7 + (isOwner ? 1 : 0);
+
+  useEffect(() => {
+    if (!isClient) return;
+
+    const checkOverflow = () => {
+      const container = gridContainerRef.current;
+      if (!container) {
+        setNeedsScroll(false);
+        return;
+      }
+
+      const rect = container.getBoundingClientRect();
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+      const availableHeight = Math.max(viewportHeight - rect.top - 24, 0);
+      const hasOverflow = container.scrollHeight > availableHeight || visibleCardsCount > 8;
+      setNeedsScroll(hasOverflow);
+    };
+
+    checkOverflow();
+    window.addEventListener('resize', checkOverflow);
+    return () => {
+      window.removeEventListener('resize', checkOverflow);
+    };
+  }, [isClient, visibleCardsCount, currentUser?.tomorrowsLocation?.address]);
 
   const playNotificationSound = () => {
     // تم إلغاء تشغيل الصوت بناءً على رغبتك، وباقي الوظائف تعمل بشكل طبيعي
@@ -468,8 +495,11 @@ export default function LawyerDashboardPage() {
   if (!isClient) return null;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] p-5 pt-4 text-right" dir="rtl">
-    <div className="max-w-4xl mx-auto space-y-3">
+    <div
+      className={`min-h-screen bg-[#f8fafc] p-5 pt-4 text-right ${needsScroll ? 'overflow-y-auto' : 'overflow-hidden'}`}
+      dir="rtl"
+    >
+    <div ref={gridContainerRef} className="max-w-4xl mx-auto space-y-3">
       
       <Dialog onOpenChange={setIsReportModalOpen} open={isReportModalOpen}>
         <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-3">
