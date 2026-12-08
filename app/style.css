@@ -81,5 +81,5 @@ html.ios-native-ui header {
 
 /* تنسيق خاص بـ iOS فقط لتفادي تغطية الـ Notch للشريط العلوي دون المساس بالويب أو الأندرويد */
 html.ios-native-ui main {
-  padding-top: calc(7rem + env(safe-area-inset-top, 0px)) !important;
+  padding-top: calc(5rem + env(safe-area-inset-top, 0px)) !important;
 }

@@ -10,6 +10,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import Script from 'next/script'; 
 import { FirebaseProvider } from './firebase/provider'; 
 import { firebaseApp, db, auth, messaging } from '@/lib/firebase'; 
+import type { Viewport } from 'next';
 import { Header } from '@/components/landing/header';
 import { 
   collection, query, where, onSnapshot, orderBy, 
@@ -44,6 +45,14 @@ const tLocal = (arText: string, enText: string) => {
   if (typeof window === 'undefined') return arText;
   const currentLang = localStorage.getItem('language') || 'ar';
   return currentLang === 'en' ? enText : arText;
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -377,86 +386,96 @@ export default function RootLayout({
     };
   }, [mounted, toast, router]);
 
-  if (!mounted) return <html lang="ar" dir="rtl"><body className="bg-background"></body></html>;
-
   const isAuthPage = ['/signup', '/login', '/forgot-password', '/signup/pending-activation'].includes(pathname);
 
   return (
     <html lang="ar" dir="rtl">
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
         <Script
           src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places&language=ar&region=EG&loading=async`}
           strategy="afterInteractive"
         />
       </head>
       <body className="min-h-screen bg-background font-sans antialiased text-right">
-        <Providers>
-          <LanguageProvider>
-            <BackgroundLocationProvider>
-              <ForceUpdateGate>
-                <div className="flex flex-col min-h-screen">
-                  {!isAuthPage && (
-                    <div className="fixed top-0 w-full z-50 bg-background">
-                      <Header />
-                    </div>
-                  )}
-                  <main className="flex-grow pt-20">{children}</main>
-                  <Toaster />
-                </div>
-                <GlobalListener />
-                
-                {/* Dialog مخصص لتأكيد تسجيل الخروج */}
-                <Dialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen}>
-                  <DialogContent className="max-w-sm rounded-[2rem] p-6 border-none shadow-2xl text-right bg-white" dir="rtl">
-                    <div className="space-y-3">
-                      <h3 className="text-lg font-black text-slate-800">
-                        {tLocal('تأكيد تسجيل الخروج', 'Confirm Logout')}
-                      </h3>
-                      <p className="text-sm font-semibold text-slate-500">
-                        {tLocal('هل تريد تسجيل الخروج؟', 'Are you sure you want to log out?')}
-                      </p>
-                      <div className="flex gap-2 pt-3">
-                        <button
-                          type="button"
-                          onClick={() => setIsLogoutDialogOpen(false)}
-                          className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors text-xs"
-                        >
-                          {tLocal('إلغاء', 'Cancel')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            setIsLogoutDialogOpen(false);
-                            if (auth.currentUser) {
-                              try {
-                                await updateDoc(doc(db, 'users', auth.currentUser.uid), { 
-                                  activeDeviceId: deleteField(),
-                                  fcmToken: deleteField() 
-                                });
-                              } catch (err) {
-                                console.warn("Logout cleanup warning:", err);
-                              }
-                            }
-                            if (typeof window !== 'undefined') {
-                              localStorage.removeItem('lawyer_live_user_role');
-                              localStorage.removeItem('lawyer_live_last_path');
-                            }
-                            await signOut(auth);
-                            router.replace('/');
-                          }}
-                          className="flex-1 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition-colors text-xs"
-                        >
-                          {tLocal('تأكيد', 'Confirm')}
-                        </button>
+        {!mounted ? (
+          <div className="min-h-screen bg-background" />
+        ) : (
+          <Providers>
+            <LanguageProvider>
+              <BackgroundLocationProvider>
+                <ForceUpdateGate>
+                  <div className="flex flex-col min-h-screen">
+                    {!isAuthPage && (
+                      <div className="fixed top-0 left-0 right-0 w-full z-50 bg-background">
+                        <Header />
                       </div>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              </ForceUpdateGate>
-            </BackgroundLocationProvider>
-          </LanguageProvider>
-        </Providers>
+                    )}
+                    <main
+                      style={
+                        !isAuthPage
+                          ? { paddingTop: 'var(--header-height, 64px)' }
+                          : undefined
+                      }
+                      className="flex-grow"
+                    >
+                      {children}
+                    </main>
+                    <Toaster />
+                  </div>
+                  <GlobalListener />
+                  
+                  {/* Dialog مخصص لتأكيد تسجيل الخروج */}
+                  <Dialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen}>
+                    <DialogContent className="max-w-sm rounded-[2rem] p-6 border-none shadow-2xl text-right bg-white" dir="rtl">
+                      <div className="space-y-3">
+                        <h3 className="text-lg font-black text-slate-800">
+                          {tLocal('تأكيد تسجيل الخروج', 'Confirm Logout')}
+                        </h3>
+                        <p className="text-sm font-semibold text-slate-500">
+                          {tLocal('هل تريد تسجيل الخروج؟', 'Are you sure you want to log out?')}
+                        </p>
+                        <div className="flex gap-2 pt-3">
+                          <button
+                            type="button"
+                            onClick={() => setIsLogoutDialogOpen(false)}
+                            className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors text-xs"
+                          >
+                            {tLocal('إلغاء', 'Cancel')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setIsLogoutDialogOpen(false);
+                              if (auth.currentUser) {
+                                try {
+                                  await updateDoc(doc(db, 'users', auth.currentUser.uid), { 
+                                    activeDeviceId: deleteField(),
+                                    fcmToken: deleteField() 
+                                  });
+                                } catch (err) {
+                                  console.warn("Logout cleanup warning:", err);
+                                }
+                              }
+                              if (typeof window !== 'undefined') {
+                                localStorage.removeItem('lawyer_live_user_role');
+                                localStorage.removeItem('lawyer_live_last_path');
+                              }
+                              await signOut(auth);
+                              router.replace('/');
+                            }}
+                            className="flex-1 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition-colors text-xs"
+                          >
+                            {tLocal('تأكيد', 'Confirm')}
+                          </button>
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </ForceUpdateGate>
+              </BackgroundLocationProvider>
+            </LanguageProvider>
+          </Providers>
+        )}
       </body>
     </html>
   );

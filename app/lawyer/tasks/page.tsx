@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { useToast } from '@/app/hooks/use-toast';
 import { useLanguage } from '@/components/language-switcher';
 
+const superAdminId = "XHRJQedcrcVNpSHGCwUWiCwlQdq2";
+
 function isIosTasksDevice(): boolean {
   if (typeof window === 'undefined') return false;
   const win = window as unknown as {
@@ -48,6 +50,7 @@ export default function LawyerTasksPage() {
   const [expandedTasks, setExpandedTasks] = useState<{ [key: string]: boolean }>({});
   
   const currentLawyerId = auth.currentUser?.uid;
+  const isSuperAdmin = currentLawyerId === superAdminId;
   const router = useRouter();
   const { toast } = useToast();
   const { t, language } = useLanguage();
@@ -63,6 +66,8 @@ export default function LawyerTasksPage() {
   useEffect(() => {
     const currentUser = auth.currentUser;
     if (!currentUser) return;
+
+    const userIsSuperAdmin = currentUser.uid === superAdminId;
 
     let unsubscribeOpen: () => void;
     let unsubscribeAssigned: () => void;
@@ -136,6 +141,11 @@ export default function LawyerTasksPage() {
                 if (now - createdTimeMs > maxDurationMs) {
                   return false; 
                 }
+              }
+
+              // كوبري السوبر أدمن لطلبات consultation_requests فقط دون المساس ببقية الطلبات أو المحامين
+              if (userIsSuperAdmin && task.source === 'consultation') {
+                return true;
               }
 
               const taskCoords = task.locationCoords || task.userLocation || task.currentLocation?.coords || task.location; 
@@ -273,7 +283,7 @@ export default function LawyerTasksPage() {
       });
 
       await addDoc(collection(db, 'notifications'), {
-        senderId: auth.currentUser ,
+        senderId: auth.currentUser,
         targetUserId: selectedTask.requesterId || selectedTask.clientId,
         title: `${t("عرض سعر من")} ${currentUser.displayName || t('محام')} ${t("بقيمة")} ${numericPrice} ${t("جنيه")} : ${selectedTask.subject || selectedTask.taskDescription || t('عام')}`,
         type: 'consultation_new_offer',
@@ -281,7 +291,7 @@ export default function LawyerTasksPage() {
         requestId: selectedTask.id,
         createdAt: serverTimestamp(),
         isRead: false,
-        pushed : false
+        pushed: false
       });
 
       toast({ title: t("تم إرسال عرضك ✅") });

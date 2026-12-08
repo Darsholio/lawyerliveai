@@ -15,6 +15,8 @@ import { ar, enUS } from 'date-fns/locale';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/components/language-switcher';
 
+const superAdminId = "XHRJQedcrcVNpSHGCwUWiCwlQdq2";
+
 function isIosEmergencyDevice(): boolean {
   if (typeof window === 'undefined') return false;
   const win = window as unknown as {
@@ -321,6 +323,7 @@ const RequestCard = ({
 
 export default function EmergencyRequestsPage() {
   const [user, setUser] = useState<User | null>(null);
+  const isSuperAdmin = user?.uid === superAdminId;
   const [requests, setRequests] = useState<UnifiedEmergencyRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState<string | boolean>(false);
@@ -382,7 +385,17 @@ export default function EmergencyRequestsPage() {
         const isAssignedToMe = r.assignedLawyerId === user.uid;
         const isAssignedToSomeoneElse = r.assignedLawyerId && r.assignedLawyerId !== user.uid;
         const isCompleted = r.status === 'completed';
- 
+
+        // للسوبر أدمن: يلتقط طلبات الطوارئ المتاحة (غير المكتملة أو المسندة إليه) دون تقييد بالمسافة أو الموقع
+        if (isSuperAdmin) {
+          if (isAssignedToSomeoneElse || (isCompleted && !isAssignedToMe)) {
+            return false;
+          }
+          const notBidded = !r.bidders?.includes(user.uid);
+          const notAssignedToAnyone = !r.assignedLawyerId;
+          return isAssignedToMe || (notAssignedToAnyone && notBidded);
+        }
+
         if (isAssignedToSomeoneElse || (isCompleted && !isAssignedToMe)) {
           return false;
         }
@@ -406,7 +419,7 @@ export default function EmergencyRequestsPage() {
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, isSuperAdmin]);
 
   const handleOfferSubmit = async (requestId: string, fee: number) => {
     if (!user) { toast({ variant: 'destructive', title: t('يجب تسجيل الدخول أولاً') }); return; }

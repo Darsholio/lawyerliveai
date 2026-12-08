@@ -5,7 +5,7 @@ import { useLanguage } from '@/components/language-switcher';
 import { useRouter, usePathname } from 'next/navigation';
 import { User, LogOut, CreditCard, LayoutDashboard, Bell, Mail, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { signOut } from 'firebase/auth';
-import { doc, onSnapshot, updateDoc, setDoc,getDocs , deleteField, collection, query, where, or, addDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, onSnapshot, updateDoc, setDoc, getDocs, deleteField, collection, query, where, or, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -37,7 +37,7 @@ interface NotificationItem {
     requestDate?: string;
     location?: { lat: number; lng: number };
     senderId?: string;
-    imageUrl?: string; 
+    imageUrl?: string;
 }
 
 const isScheduledDue = (notif: NotificationItem) => {
@@ -70,7 +70,7 @@ function NotificationAvatar({ userId, notificationPhoto }: { userId?: string; no
         <Avatar className="h-9 w-9 border flex-shrink-0">
             <AvatarImage src={imageSrc} />
             <AvatarFallback>
-                <User className="h-4 w-4"/>
+                <User className="h-4 w-4" />
             </AvatarFallback>
         </Avatar>
     );
@@ -95,25 +95,25 @@ function NotificationDropdownItem({
 }) {
     const [isExpanded, setIsExpanded] = useState(false);
     const [isJelly, setIsJelly] = useState(false);
-    const isAdmin = userData?.userType === 'admin' ;
+    const isAdmin = userData?.userType === 'admin';
 
     const handleItemClick = async () => {
         if (userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return;
-        
+
         setIsJelly(true);
 
         try {
             const currentIsRead = typeof n.isRead === 'object' && n.isRead !== null ? n.isRead : {};
-            
+
             // 1. تحديد نوع الرول أو الـ userType بتاع المستخدم الحالي
             const role = userData?.userType || userData?.role || (user.uid === 'XHRJQedcrcVNpSHGCwUWiCwlQdq2' ? 'admin' : 'lawyer');
-            
+
             // 2. بناء الكائن بناءً على رول المستخدم (أدمن، محامي، أو عميل)
             let readPayload: any = {
                 read: true,
                 readAt: new Date().toISOString()
             };
-        
+
             if (role === 'admin' || user.uid === 'XHRJQedcrcVNpSHGCwUWiCwlQdq2') {
                 readPayload.adminId = user.uid;
                 readPayload.adminName = userData?.firstName || userData?.name || 'مشرف';
@@ -124,7 +124,7 @@ function NotificationDropdownItem({
                 readPayload.clientId = user.uid;
                 readPayload.clientName = userData?.firstName || userData?.name || 'عميل';
             }
-        
+
             // 3. الحفظ المدمج في قاعدة البيانات
             await setDoc(doc(firestore!, 'notifications', n.id), {
                 isRead: {
@@ -132,7 +132,7 @@ function NotificationDropdownItem({
                     [user.uid]: readPayload
                 }
             }, { merge: true });
-        
+
         } catch (err) {
             console.error("Error marking read:", err);
         }
@@ -148,24 +148,24 @@ function NotificationDropdownItem({
                         return;
                     }
                 }
-if (n.type === 'new_user_alert'|| n.title?.includes(t('تسجيل مستخدم جديد'))) {
-    if (currentRole === 'admin' || currentRole === 'owner') {
-        router.push('/legal-consultant/users'); 
-        return;
-    }
-}
+                if (n.type === 'new_user_alert' || n.title?.includes(t('تسجيل مستخدم جديد'))) {
+                    if (currentRole === 'admin' || currentRole === 'owner') {
+                        router.push('/legal-consultant/users');
+                        return;
+                    }
+                }
 
-if (n.type === 'admin_signup_request'|| n.title?.includes(t('طلب تسجيل حساب مدير'))) {
-    if (currentRole === 'admin' || currentRole === 'owner') {
-        router.push('/legal-consultant/admin-accounts-review'); 
-        return;
-    }
-}
+                if (n.type === 'admin_signup_request' || n.title?.includes(t('طلب تسجيل حساب مدير'))) {
+                    if (currentRole === 'admin' || currentRole === 'owner') {
+                        router.push('/legal-consultant/admin-accounts-review');
+                        return;
+                    }
+                }
 
                 if (n.type === 'direct_admin_message' || n.type === 'new_message' || n.type === 'issue_report' || n.type === 'owner_issue_report' || n.title?.includes(t('رسالة جديدة')) || n.title?.includes(t('رسالة مباشرة من الإدارة')) || n.title?.includes(t('بلاغ'))) {
                     router.push('/messages');
                     return;
-                                }
+                }
 
                 if (n.type === 'schedule_update' || n.type === 'new_reminder' || n.title?.includes('الأجندة')) {
                     router.push('/lawyer/agenda');
@@ -199,11 +199,11 @@ if (n.type === 'admin_signup_request'|| n.title?.includes(t('طلب تسجيل �
                     } else if (currentRole === 'client') {
                         if (n.type === 'emergency_offer_received') {
                             router.push(`/client/emergency-lawyer?openId=${n.requestId}`);
-                                                } else if (n.type === 'consultation_new_offer' || n.title?.includes('عرض سعر من')) {
-                                                    router.push(`/client/tasks/${n.requestId}`);
-                                                } else {
-                                                    router.push('/client/dashboard');
-                                                }
+                        } else if (n.type === 'consultation_new_offer' || n.title?.includes('عرض سعر من')) {
+                            router.push(`/client/tasks/${n.requestId}`);
+                        } else {
+                            router.push('/client/dashboard');
+                        }
                     }
                 } else {
                     return;
@@ -213,12 +213,12 @@ if (n.type === 'admin_signup_request'|| n.title?.includes(t('طلب تسجيل �
             }
         }, 150);
     };
-    
+
     return (
-        <div 
+        <div
             className="border-b border-slate-100 hover:bg-slate-50 w-full relative bg-white block select-none last:border-none overflow-hidden"
         >
-            <div 
+            <div
                 dir={language === 'ar' ? 'rtl' : 'ltr'}
                 style={{
                     transform: isJelly ? 'scale3d(0.88, 1.15, 1) translateY(-2px)' : 'scale3d(1, 1, 1) translateY(0px)',
@@ -226,42 +226,42 @@ if (n.type === 'admin_signup_request'|| n.title?.includes(t('طلب تسجيل �
                 }}
                 className="p-2.5 w-full relative"
             >
-               {/* زر الخروج (X) */}
-<button 
-    type="button"
-    disabled={isAdmin}
-    onClick={async (e) => {
-        e.stopPropagation();
-        if (userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return;
-        try {
-            const currentIsRead = typeof n.isRead === 'object' && n.isRead !== null ? n.isRead : {};
-            await setDoc(doc(firestore!, 'notifications', n.id), {
-                isRead: {
-                    ...currentIsRead,
-                    [user.uid]: {
-                        read: true,
-                        readAt: new Date().toISOString()
-                    }
-                }
-            }, { merge: true });
-        } catch (err) {
-            console.error("Error marking read:", err);
-        }
-    }}
-    className={`absolute top-2.5 ${language === 'ar' ? 'left-2' : 'right-2'} transition-colors p-1 shrink-0 z-20 rounded-full ${
-        isAdmin 
-            ? 'opacity-20 cursor-not-allowed text-gray-300' 
-            : 'text-gray-400 hover:text-rose-500 hover:bg-slate-100'
-    }`}
->
-    <X className="h-3.5 w-3.5"/>
-</button>
+                {/* زر الخروج (X) */}
+                <button
+                    type="button"
+                    disabled={isAdmin}
+                    onClick={async (e) => {
+                        e.stopPropagation();
+                        if (userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return;
+                        try {
+                            const currentIsRead = typeof n.isRead === 'object' && n.isRead !== null ? n.isRead : {};
+                            await setDoc(doc(firestore!, 'notifications', n.id), {
+                                isRead: {
+                                    ...currentIsRead,
+                                    [user.uid]: {
+                                        read: true,
+                                        readAt: new Date().toISOString()
+                                    }
+                                }
+                            }, { merge: true });
+                        } catch (err) {
+                            console.error("Error marking read:", err);
+                        }
+                    }}
+                    className={`absolute top-2.5 ${language === 'ar' ? 'left-2' : 'right-2'} transition-colors p-1 shrink-0 z-20 rounded-full ${
+                        isAdmin
+                            ? 'opacity-20 cursor-not-allowed text-gray-300'
+                            : 'text-gray-400 hover:text-rose-500 hover:bg-slate-100'
+                    }`}
+                >
+                    <X className="h-3.5 w-3.5" />
+                </button>
 
                 <div className="flex items-start gap-2 w-full px-1">
                     {/* غلاف الأفاتار مع زر التوسيع الموسع */}
                     <div className="relative shrink-0 flex flex-col items-center">
                         <NotificationAvatar userId={n.userId} notificationPhoto={n.imageUrl} />
-                        
+
                         <button
                             type="button"
                             onClick={(e) => {
@@ -280,27 +280,27 @@ if (n.type === 'admin_signup_request'|| n.title?.includes(t('طلب تسجيل �
                     </div>
 
                     {/* الحاوية النصية القابلة للنقر */}
-                    <div 
-    onPointerDown={() => setIsJelly(true)}
-    onPointerUp={() => handleItemClick()}
-    onPointerCancel={() => setIsJelly(false)}
-    style={{
-        transform: isJelly ? 'scale3d(0.88, 1.15, 1) translateY(-2px)' : 'scale3d(1, 1, 1) translateY(0px)',
-        transition: 'transform 0.25s cubic-bezier(0.25, 1.56, 0.6, 1)'
-    }}
-    className={`flex flex-col items-start gap-0.5 flex-grow min-w-0 cursor-pointer select-none ${language === 'ar' ? 'pl-6' : 'pr-6'}`}
->
-    <span className={`font-bold text-xs text-slate-800 w-full ${language === 'ar' ? 'text-right' : 'text-left'}`}>
-        {n.title || t('إشعار')}
-    </span>
-    
-    <div className={`text-[11px] text-gray-500 leading-relaxed w-full ${language === 'ar' ? 'text-right' : 'text-left'}`}>
-        {isExpanded ? (
-            <p className="whitespace-normal break-words w-full block">{n.message}</p>
-        ) : (
-            <p className="truncate w-full block">{n.message}</p>
-        )}
-    </div>
+                    <div
+                        onPointerDown={() => setIsJelly(true)}
+                        onPointerUp={() => handleItemClick()}
+                        onPointerCancel={() => setIsJelly(false)}
+                        style={{
+                            transform: isJelly ? 'scale3d(0.88, 1.15, 1) translateY(-2px)' : 'scale3d(1, 1, 1) translateY(0px)',
+                            transition: 'transform 0.25s cubic-bezier(0.25, 1.56, 0.6, 1)'
+                        }}
+                        className={`flex flex-col items-start gap-0.5 flex-grow min-w-0 cursor-pointer select-none ${language === 'ar' ? 'pl-6' : 'pr-6'}`}
+                    >
+                        <span className={`font-bold text-xs text-slate-800 w-full ${language === 'ar' ? 'text-right' : 'text-left'}`}>
+                            {n.title || t('إشعار')}
+                        </span>
+
+                        <div className={`text-[11px] text-gray-500 leading-relaxed w-full ${language === 'ar' ? 'text-right' : 'text-left'}`}>
+                            {isExpanded ? (
+                                <p className="whitespace-normal break-words w-full block">{n.message}</p>
+                            ) : (
+                                <p className="truncate w-full block">{n.message}</p>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -324,25 +324,66 @@ export function Header() {
 
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const isInitialLoadRef = useRef(true);
+    const headerRef = useRef<HTMLElement | null>(null);
 
     const { t, language, setLanguage } = useLanguage();
-    const [isIosApp, setIsIosApp] = useState(false);
+    const [isNativeApp, setIsNativeApp] = useState(false);
 
     useEffect(() => {
-        const checkIos = () => {
-            if (typeof window === 'undefined') return;
-            const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
-            const iosCheck =
-                Capacitor.getPlatform() === 'ios' ||
-                (Capacitor.isNativePlatform() && /iPhone|iPad|iPod/i.test(ua)) ||
-                /iPhone|iPad|iPod/i.test(ua) ||
-                window.innerWidth <= 450;
-            setIsIosApp(iosCheck);
-        };
-        checkIos();
-        window.addEventListener('resize', checkIos);
-        return () => window.removeEventListener('resize', checkIos);
+        if (typeof window === 'undefined') return;
+        // تفعيل وضع التطبيق الأصلي (Android & iOS) فقط لتطبيق safe-area وشريط اللوجو العلوي دون التأثير على متصفح الويب
+        setIsNativeApp(Capacitor.isNativePlatform());
     }, []);
+
+    // تحديث متغير --header-height تلقائياً مع تغيّر ارتفاع الهيدر أو Safe Area أو حجم الشاشة
+    useEffect(() => {
+        if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+        const isHiddenRoute =
+            pathname === '/' ||
+            isBlocked ||
+            userData?.accountStatus === 'blocked' ||
+            userData?.accountStatus === 'suspended';
+
+        if (isHiddenRoute || !headerRef.current) {
+            document.documentElement.style.setProperty('--header-height', '0px');
+            return;
+        }
+
+        const el = headerRef.current;
+        const syncHeaderHeight = () => {
+            const rect = el.getBoundingClientRect();
+            const measuredHeight = Math.ceil(rect.height);
+            if (measuredHeight > 0) {
+                document.documentElement.style.setProperty('--header-height', `${measuredHeight}px`);
+            }
+        };
+
+        syncHeaderHeight();
+        const rafId = window.requestAnimationFrame(syncHeaderHeight);
+
+        const observer = typeof ResizeObserver !== 'undefined'
+            ? new ResizeObserver(() => {
+                syncHeaderHeight();
+            })
+            : null;
+
+        if (observer) {
+            observer.observe(el);
+        }
+
+        window.addEventListener('resize', syncHeaderHeight);
+        window.addEventListener('orientationchange', syncHeaderHeight);
+
+        return () => {
+            window.cancelAnimationFrame(rafId);
+            if (observer) {
+                observer.disconnect();
+            }
+            window.removeEventListener('resize', syncHeaderHeight);
+            window.removeEventListener('orientationchange', syncHeaderHeight);
+        };
+    }, [isNativeApp, pathname, user, userData?.firstName, userData?.accountStatus, isBlocked, language]);
 
     useEffect(() => {
         if (user && firestore) {
@@ -350,11 +391,11 @@ export function Header() {
                 if (snap.exists()) {
                     const data = snap.data();
                     const status = data.accountStatus;
-                    
+
                     if (status === 'blocked') {
                         setIsBlocked(true);
-                        signOut(auth).then(() => { 
-                            window.location.replace('/login'); 
+                        signOut(auth).then(() => {
+                            window.location.replace('/login');
                         });
                         return;
                     }
@@ -367,42 +408,42 @@ export function Header() {
 
     const isWithinGeoRange = (notif: NotificationItem) => {
         // 1. التنبيهات الإدارية والنظامية المحضّة (مبتعتمدش على المسافة)
-        const isSystemOrAdminNotif = 
-            notif.type === 'new_user_alert' || 
+        const isSystemOrAdminNotif =
+            notif.type === 'new_user_alert' ||
             notif.type === 'direct_admin_message' ||
             notif.type === 'wallet_credited' ||
             notif.type === 'issue_report' ||
             notif.type === 'owner_issue_report';
-    
+
         if (isSystemOrAdminNotif) return true;
-    
+
         // 2. التنبيهات الموجهة لشخص بعينه بالـ ID مباشرة ومش ليها موقع جغرافي
         const notifLoc = (notif as any).locationCoords || notif.location;
         if (!notifLoc && (notif.targetUserId === user?.uid || notif.userId === user?.uid || notif.recipientId === user?.uid)) {
             return true;
         }
-    
+
         // 3. التنبيهات الجغرافية (خدمات الزملاء + الاستشارات new_consultation + الطوارئ)
         // دي لازم يطبق عليها شرط المسافة الجغرافية بالمللي
-        const isGeoRequirement = 
-            notif.type === 'colleague_request' || 
-            notif.type === 'new_consultation' || 
+        const isGeoRequirement =
+            notif.type === 'colleague_request' ||
+            notif.type === 'new_consultation' ||
             notif.type === 'emergency_request' ||
             notif.title === 'طلب خدمة من زميل' ||
             notif.title === 'طلب استشارة جديد';
-    
+
         if (isGeoRequirement || notifLoc) {
             if (!notifLoc) return false; // لو إشعار مكاني وملوش إحداثيات ما يظهرش
-    
+
             const isColleagueRequest = notif.type === 'colleague_request' || notif.title === 'طلب خدمة من زميل';
-    
+
             if (isColleagueRequest) {
                 const targetDateStr = notif.requestDate;
                 const tomorrowStr = new Date(Date.now() + 86400000).toISOString().split('T')[0];
                 const targetLoc = (targetDateStr === tomorrowStr) ? userData?.tomorrowsLocation : userData?.currentLocation;
-    
+
                 if (!targetLoc) return false;
-    
+
                 const latDiff = Math.abs(targetLoc.lat - notifLoc.lat);
                 const lngDiff = Math.abs(targetLoc.lng - notifLoc.lng);
                 return latDiff <= 0.05 && lngDiff <= 0.05;
@@ -410,16 +451,17 @@ export function Header() {
                 // الاستشارات الجديدة (new_consultation) وطلبات الطوارئ
                 const currentLoc = userData?.currentLocation;
                 if (!currentLoc) return false;
-    
+
                 const latDiff = Math.abs(currentLoc.lat - notifLoc.lat);
                 const lngDiff = Math.abs(currentLoc.lng - notifLoc.lng);
                 return latDiff <= 0.05 && lngDiff <= 0.05;
             }
         }
-    
+
         return true;
     };
-        useEffect(() => {
+
+    useEffect(() => {
         if (!user || !firestore || !userData || isBlocked || userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return;
 
         // تحديد الأطراف المستهدفة: المستخدم نفسه أو كل المحامين إذا كان الإشعار عاماً
@@ -427,17 +469,17 @@ export function Header() {
 
         // استعلام شامل ومباشر من جدول notifications يتأكد من مطابقة المستهدف أو صاحب العلاقة
         const qNotifs = query(
-            collection(firestore, 'notifications'), 
+            collection(firestore, 'notifications'),
             or(
                 where('userId', 'in', targetIds),
                 where('targetUserId', '==', user.uid),
                 where('recipientId', '==', user.uid)
             )
         );
-        
+
         const unsubscribe = onSnapshot(qNotifs, (snapshot) => {
             const allData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as NotificationItem[];
-            
+
             const unreadForThisUser = allData.filter(n => {
                 // احترام موعد الجدولة scheduledFor قبل إظهار الإشعار في الجرس
                 if (!isScheduledDue(n)) return false;
@@ -445,7 +487,7 @@ export function Header() {
                 if (n.type === 'new_offer_from_colleague' && n.userId === user?.uid) {
                     return false;
                 }
-    
+
                 // 1. حساب الـ isReadVal الأول عشان الكود يشوفه ومتظهرش مشكلة التعريف
                 let isReadVal = false;
                 if (n.isRead !== undefined) {
@@ -457,18 +499,18 @@ export function Header() {
                 } else if ((n as any).read !== undefined) {
                     isReadVal = (n as any).read === true || (n as any).read === 'true';
                 }
-    
+
                 // 2. الشرط بتاعنا يتحط هنا (بعد تعريف المتغيرات بأمان وبدون ما يمس الحالتين)
                 if (
-                    (n.type === 'new_consultation' || n.type === 'colleague_request' || 
-                     n.title === 'طلب خدمة من زميل' || n.title === 'Service from a colleague' || n.title === 'خدمة من زميل' ||
-                     n.title?.includes('طلب استشارة جديد')) &&
-                    (n.requestStatus === 'assigned' || n.requestStatus === 'completed' || 
-                     (n as any).status === 'assigned' || (n as any).status === 'completed')
+                    (n.type === 'new_consultation' || n.type === 'colleague_request' ||
+                        n.title === 'طلب خدمة من زميل' || n.title === 'Service from a colleague' || n.title === 'خدمة من زميل' ||
+                        n.title?.includes('طلب استشارة جديد')) &&
+                    (n.requestStatus === 'assigned' || n.requestStatus === 'completed' ||
+                        (n as any).status === 'assigned' || (n as any).status === 'completed')
                 ) {
-                    return false; 
+                    return false;
                 }
-    
+
                 // 3. باقي الشروط الأصلية زي ما هي بدون مساس
                 if (isReadVal) return false;
                 return isWithinGeoRange(n);
@@ -523,7 +565,7 @@ export function Header() {
                         }
                     }
                 }
-            });       
+            });
         }, (error) => {
             console.error("Error fetching notifications:", error);
         });
@@ -533,19 +575,19 @@ export function Header() {
 
     useEffect(() => {
         if (!user || !firestore || isBlocked || userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return;
-        
-        const qMessages = isManagerOrAdmin 
-          ? query(collection(firestore, 'messages'), where('senderId', '==', user.uid))
-          : query(collection(firestore, 'messages'), where('receiverId', '==', user.uid), where('isRead', '==', false));
 
-        const qAdminIssues = isManagerOrAdmin 
-          ? query(collection(firestore, 'admin_issues'), where('isRead', '==', false)) 
-          : query(collection(firestore, 'admin_issues'), where('senderId', '==', user.uid));
-        
-        const qOwnerIssues = isManagerOrAdmin 
-          ? query(collection(firestore, 'Owner_issues'), where('isRead', '==', false)) 
-          : query(collection(firestore, 'Owner_issues'), where('senderId', '==', user.uid));
-            
+        const qMessages = isManagerOrAdmin
+            ? query(collection(firestore, 'messages'), where('senderId', '==', user.uid))
+            : query(collection(firestore, 'messages'), where('receiverId', '==', user.uid), where('isRead', '==', false));
+
+        const qAdminIssues = isManagerOrAdmin
+            ? query(collection(firestore, 'admin_issues'), where('isRead', '==', false))
+            : query(collection(firestore, 'admin_issues'), where('senderId', '==', user.uid));
+
+        const qOwnerIssues = isManagerOrAdmin
+            ? query(collection(firestore, 'Owner_issues'), where('isRead', '==', false))
+            : query(collection(firestore, 'Owner_issues'), where('senderId', '==', user.uid));
+
         let unreadMsgsCount = 0;
         let activeAdminIssuesCount = 0;
         let activeOwnerIssuesCount = 0;
@@ -560,7 +602,7 @@ export function Header() {
 
         const unsubMsgs = onSnapshot(qMessages, (snap) => {
             const msgsList = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
-            
+
             // فلترة دقيقة لعداد الظرف للمستخدم والعادي والأدمن
             const validUnreadMsgs = msgsList.filter(msg => {
                 const replies = msg.replies || [];
@@ -575,17 +617,16 @@ export function Header() {
                 return msg.isRead === false && msg.receiverId === user.uid;
             });
 
-            
             unreadMsgsCount = validUnreadMsgs.length;
             updateEnvelopeTotal();
 
             snap.docChanges().forEach(async (change) => {
                 if (change.type === 'added' && !isInitialLoadRef.current) {
                     const msgData = change.doc.data();
-                   // تعريف senderOfAction بشكل صحيح هنا بناءً على الردود أو المرسل الأصلي
-                   const replies = msgData.replies || [];
-                   const lastReply = replies.length > 0 ? replies[replies.length - 1] : null;
-                   const senderOfAction = lastReply ? lastReply.senderId : msgData.senderId;
+                    // تعريف senderOfAction بشكل صحيح هنا بناءً على الردود أو المرسل الأصلي
+                    const replies = msgData.replies || [];
+                    const lastReply = replies.length > 0 ? replies[replies.length - 1] : null;
+                    const senderOfAction = lastReply ? lastReply.senderId : msgData.senderId;
                     if (senderOfAction === user.uid) {
                         return; // اخرج فوراً ولا تنشئ إشعاراً للمستخدم على فعله هو!
                     }
@@ -611,7 +652,7 @@ export function Header() {
 
         const unsubAdminIssues = onSnapshot(qAdminIssues, (snap) => {
             const issuesList = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
-            
+
             const validIssues = issuesList.filter(item => {
                 if (isManagerOrAdmin) {
                     if (item.senderId === user.uid && (!item.replies || item.replies.length === 0)) return false;
@@ -638,32 +679,32 @@ export function Header() {
 
             activeAdminIssuesCount = validIssues.length;
             updateEnvelopeTotal();
-        
+
             if (isManagerOrAdmin) {
                 if (isInitialLoadRef.current) return;
-        
+
                 snap.docChanges().forEach(async (change) => {
                     if (change.type === 'added' || change.type === 'modified') {
                         const issueData = change.doc.data();
                         const issueId = change.doc.id;
                         const replies = issueData.replies || [];
                         const lastReply = replies.length > 0 ? replies[replies.length - 1] : null;
-            
+
                         const currentSenderId = lastReply ? lastReply.senderId : issueData.senderId;
                         const currentMessage = lastReply ? (lastReply.text || t('رد جديد على البلاغ')) : (issueData.subject || issueData.text || t('وصل بلاغ جديد يتطلب مراجعتك'));
-            
+
                         if (currentSenderId && currentSenderId !== user.uid) {
                             try {
                                 const uniqueReplyKey = lastReply ? `${issueId}_reply_${replies.length}` : `${issueId}_init`;
-            
+
                                 const existingNotifQuery = query(
                                     collection(firestore, 'notifications'),
                                     where('requestId', '==', issueId),
                                     where('replyKey', '==', uniqueReplyKey)
                                 );
-            
+
                                 const existingSnap = await getDocs(existingNotifQuery);
-            
+
                                 if (existingSnap.empty) {
                                     await addDoc(collection(firestore, 'notifications'), {
                                         title: lastReply ? `💬 ${t('رد جديد من')} ${lastReply.senderName || t('مستخدم')}` : `🚨 ${t('بلاغ جديد من')} ${issueData.senderName || t('مستخدم')}`,
@@ -689,7 +730,7 @@ export function Header() {
 
         const unsubOwnerIssues = onSnapshot(qOwnerIssues, (snap) => {
             const ownerList = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
-            
+
             const validOwnerIssues = ownerList.filter(item => {
                 if (isManagerOrAdmin) {
                     if (item.senderId === user.uid && (!item.replies || item.replies.length === 0)) return false;
@@ -731,74 +772,82 @@ export function Header() {
         return isWithinGeoRange(n);
     });
 
-    const handleLogout = async () => { 
-        try { 
+    const handleLogout = async () => {
+        try {
             if (typeof window !== 'undefined') {
                 localStorage.removeItem('pending_fcm_token');
             }
 
             if (user && firestore) {
-                await updateDoc(doc(firestore, 'users', user.uid), { 
+                await updateDoc(doc(firestore, 'users', user.uid), {
                     activeDeviceId: deleteField(),
-                    fcmToken: deleteField() 
+                    fcmToken: deleteField()
                 });
             }
 
-            await signOut(auth); 
+            await signOut(auth);
 
-            window.location.href = '/'; 
-        } catch (e) { 
-            console.error("Error during logout:", e); 
-        } 
+            window.location.href = '/';
+        } catch (e) {
+            console.error("Error during logout:", e);
+        }
     };
 
-    if (pathname === '/' || isBlocked || userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return null; 
+    if (pathname === '/' || isBlocked || userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return null;
 
     return (
-        <header 
-        style={isIosApp ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 36px)' } : undefined}
-        className="fixed top-0 z-50 w-full border-b border-border/40 bg-background/95 shadow-sm overflow-hidden box-border"
+        <header
+            ref={headerRef}
+            style={
+                isNativeApp
+                    ? { paddingTop: 'env(safe-area-inset-top, 0px)' }
+                    : undefined
+            }
+            className="fixed top-0 left-0 right-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 shadow-sm overflow-visible box-border"
         >
-            {isIosApp && (
-                <div 
-                    style={{ top: 'calc(env(safe-area-inset-top, 0px) + 29px)' }}
-                    className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center select-none pointer-events-none z-10"
-                >
+            {/* شريط اللوجو العلوي في التطبيق الأصلي (Android & iOS) يتكيف تلقائياً مع كل النوتشات */}
+            {isNativeApp && (
+                <div className="w-full pt-1.5 pb-0.5 flex items-center justify-center select-none pointer-events-none px-4">
                     <img
                         src="/Attorney-Developer-logo-black&white.png"
                         alt="Attorney Developer Logo"
-                        className="h-8 w-auto max-w-[160px] object-contain"
+                        className="h-6 sm:h-7 w-auto max-w-[150px] object-contain shrink-0"
                     />
                 </div>
             )}
-            <div className="container flex h-16 max-w-7xl items-center px-2 sm:px-4 justify-between gap-1 sm:gap-2 min-w-0">
+
+            <div className="container flex h-14 max-w-7xl items-center px-2 sm:px-4 justify-between gap-1 sm:gap-2 min-w-0">
                 {user && userData?.accountStatus !== 'blocked' && userData?.accountStatus !== 'suspended' ? (
                     <>
-                        <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+                        <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1">
                             {/* قائمة البروفايل */}
                             <DropdownMenu dir={language === 'ar' ? 'rtl' : 'ltr'}>
                                 <DropdownMenuTrigger asChild>
-                                    <Button dir={language === 'ar' ? 'rtl' : 'ltr'} className="flex items-center gap-1.5 px-1 hover:bg-slate-100 max-w-[150px] sm:max-w-[170px] min-w-0 rounded-xl" variant="ghost">
+                                    <Button
+                                        dir={language === 'ar' ? 'rtl' : 'ltr'}
+                                        className="flex items-center gap-1 px-1.5 hover:bg-slate-100 max-w-[130px] sm:max-w-[170px] min-w-0 rounded-xl shrink-0"
+                                        variant="ghost"
+                                    >
                                         {language === 'ar' ? (
                                             <>
                                                 <div className="text-right overflow-hidden min-w-0">
-                                                    <p className="text-xs font-bold text-slate-700 truncate max-w-[100px] sm:max-w-[110px]">
+                                                    <p className="text-[11px] sm:text-xs font-bold text-slate-700 truncate max-w-[76px] sm:max-w-[110px]">
                                                         {t('أهلاً')} {userData?.firstName ? userData.firstName.split(' ')[0] : t('مستخدم')}
                                                     </p>
                                                 </div>
-                                                <Avatar className="h-8 w-8 border flex-shrink-0">
+                                                <Avatar className="h-7 w-7 sm:h-8 sm:w-8 border flex-shrink-0">
                                                     <AvatarImage src={userData?.photoURL} />
-                                                    <AvatarFallback><User className="h-4 w-4"/></AvatarFallback>
+                                                    <AvatarFallback><User className="h-4 w-4" /></AvatarFallback>
                                                 </Avatar>
                                             </>
                                         ) : (
                                             <>
-                                                <Avatar className="h-8 w-8 border flex-shrink-0">
+                                                <Avatar className="h-7 w-7 sm:h-8 sm:w-8 border flex-shrink-0">
                                                     <AvatarImage src={userData?.photoURL} />
-                                                    <AvatarFallback><User className="h-4 w-4"/></AvatarFallback>
+                                                    <AvatarFallback><User className="h-4 w-4" /></AvatarFallback>
                                                 </Avatar>
                                                 <div className="text-left overflow-hidden min-w-0">
-                                                    <p className="text-xs font-bold text-slate-700 truncate max-w-[100px] sm:max-w-[110px]">
+                                                    <p className="text-[11px] sm:text-xs font-bold text-slate-700 truncate max-w-[76px] sm:max-w-[110px]">
                                                         {t('أهلاً')} {userData?.firstName ? userData.firstName.split(' ')[0] : t('مستخدم')}
                                                     </p>
                                                 </div>
@@ -806,12 +855,12 @@ export function Header() {
                                         )}
                                     </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent 
-                                    align="end" 
-                                    sideOffset={8} 
+                                <DropdownMenuContent
+                                    align="end"
+                                    sideOffset={8}
                                     className="w-56 max-w-[calc(100vw-2rem)] rounded-2xl p-2 shadow-2xl border border-slate-100 bg-white z-50"
                                 >
-                                    <DropdownMenuItem 
+                                    <DropdownMenuItem
                                         dir={language === 'ar' ? 'rtl' : 'ltr'}
                                         className="flex items-center gap-2.5 cursor-pointer p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
                                         onClick={() => {
@@ -825,33 +874,33 @@ export function Header() {
                                             router.push(dashboardPath);
                                         }}
                                     >
-                                        <LayoutDashboard className="h-4 w-4 text-slate-600 flex-shrink-0" /> 
+                                        <LayoutDashboard className="h-4 w-4 text-slate-600 flex-shrink-0" />
                                         <span className="text-xs font-bold text-slate-800">{t('لوحة التحكم')}</span>
                                     </DropdownMenuItem>
 
-                                    <DropdownMenuItem 
+                                    <DropdownMenuItem
                                         dir={language === 'ar' ? 'rtl' : 'ltr'}
                                         className="flex items-center gap-2.5 cursor-pointer p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
                                         onClick={() => { if (userData?.accountStatus !== 'blocked' && userData?.accountStatus !== 'suspended') router.push('/profile'); }}
                                     >
-                                        <User className="h-4 w-4 text-slate-600 flex-shrink-0" /> 
+                                        <User className="h-4 w-4 text-slate-600 flex-shrink-0" />
                                         <span className="text-xs font-bold text-slate-800">{t('الملف الشخصي')}</span>
                                     </DropdownMenuItem>
 
-                                    <DropdownMenuItem 
+                                    <DropdownMenuItem
                                         dir={language === 'ar' ? 'rtl' : 'ltr'}
                                         className="flex items-center gap-2.5 cursor-pointer p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
                                         onClick={() => { if (userData?.accountStatus !== 'blocked' && userData?.accountStatus !== 'suspended') router.push('/payments'); }}
                                     >
-                                        <CreditCard className="h-4 w-4 text-slate-600 flex-shrink-0" /> 
+                                        <CreditCard className="h-4 w-4 text-slate-600 flex-shrink-0" />
                                         <span className="text-xs font-bold text-slate-800">{t('المدفوعات')}</span>
                                     </DropdownMenuItem>
 
                                     <DropdownMenuSeparator className="my-1 border-slate-100" />
 
-                                    <DropdownMenuItem 
+                                    <DropdownMenuItem
                                         dir={language === 'ar' ? 'rtl' : 'ltr'}
-                                        className="text-rose-500 font-bold flex items-center gap-2.5 cursor-pointer p-2.5 rounded-xl hover:bg-rose-50 transition-colors" 
+                                        className="text-rose-500 font-bold flex items-center gap-2.5 cursor-pointer p-2.5 rounded-xl hover:bg-rose-50 transition-colors"
                                         onClick={handleLogout}
                                     >
                                         <LogOut className="h-4 w-4 text-rose-500 flex-shrink-0" />
@@ -862,11 +911,11 @@ export function Header() {
 
                             <Dialog>
                                 <DialogTrigger asChild>
-                                    <Button className="px-2.5 font-bold text-slate-700 hover:bg-slate-100 flex-shrink-0 rounded-xl" variant="ghost">AI</Button>
+                                    <Button className="px-2 text-xs font-bold text-slate-700 hover:bg-slate-100 flex-shrink-0 rounded-xl" variant="ghost">AI</Button>
                                 </DialogTrigger>
                                 <DialogContent onPointerDownOutside={(e) => e.preventDefault()} className="p-0 max-w-2xl h-[90dvh] sm:h-[80vh] flex flex-col overflow-hidden border-none shadow-2xl rounded-2xl">
                                     <div className="sr-only">
-                                        <DialogTitle>{t('المساعد الذكي')}</DialogTitle>                                    
+                                        <DialogTitle>{t('المساعد الذكي')}</DialogTitle>
                                         <DialogDescription>{t('مساعد محامي لايڤ AI')}</DialogDescription>
                                     </div>
                                     <ChatDialog userType={userData?.userType || 'client'} userName={userData?.firstName || 'مستخدم'} userId={user.uid} />
@@ -875,7 +924,7 @@ export function Header() {
 
                             <button
                                 onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-                                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 bg-background hover:bg-slate-50 transition-colors text-slate-700 flex-shrink-0 shadow-sm"
+                                className="flex items-center gap-1 px-2 py-1 text-[11px] sm:text-sm font-bold rounded-xl border border-slate-200 bg-background hover:bg-slate-50 transition-colors text-slate-700 flex-shrink-0 shadow-sm"
                                 title="تغيير اللغة / Change Language"
                             >
                                 <span>🌐</span>
@@ -883,10 +932,16 @@ export function Header() {
                             </button>
                         </div>
 
-                        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                        <div className="flex items-center gap-0.5 sm:gap-2 flex-shrink-0">
                             {/* زر البريد/الرسائل */}
-                            <Button className="relative flex-shrink-0 rounded-xl" onClick={() => { if (userData?.accountStatus !== 'blocked' && userData?.accountStatus !== 'suspended') router.push('/messages'); }} size="icon" variant="ghost" title="البلاغات والرسائل">
-                                <Mail className="h-5 w-5 text-slate-600"/>
+                            <Button
+                                className="relative flex-shrink-0 rounded-xl h-8 w-8 sm:h-9 sm:w-9"
+                                onClick={() => { if (userData?.accountStatus !== 'blocked' && userData?.accountStatus !== 'suspended') router.push('/messages'); }}
+                                size="icon"
+                                variant="ghost"
+                                title="البلاغات والرسائل"
+                            >
+                                <Mail className="h-4 w-4 sm:h-5 sm:w-5 text-slate-600" />
                                 {totalEnvelopeCount > 0 && (
                                     <Badge className="absolute -top-1 -right-1 h-4 w-4 justify-center p-0 bg-red-600 text-white text-[10px]">
                                         {totalEnvelopeCount}
@@ -897,8 +952,8 @@ export function Header() {
                             {/* قائمة التنبيهات */}
                             <DropdownMenu dir={language === 'ar' ? 'rtl' : 'ltr'}>
                                 <DropdownMenuTrigger asChild>
-                                    <Button className="relative flex-shrink-0 rounded-xl" size="icon" variant="ghost">
-                                        <Bell className="h-5 w-5 text-slate-600"/>
+                                    <Button className="relative flex-shrink-0 rounded-xl h-8 w-8 sm:h-9 sm:w-9" size="icon" variant="ghost">
+                                        <Bell className="h-4 w-4 sm:h-5 sm:w-5 text-slate-600" />
                                         {filteredNotifications.length > 0 && (
                                             <Badge className="absolute -top-1 -right-1 h-4 w-4 justify-center p-0 bg-red-600 text-white text-[10px]">
                                                 {filteredNotifications.length}
@@ -906,8 +961,8 @@ export function Header() {
                                         )}
                                     </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent 
-                                    align="end" 
+                                <DropdownMenuContent
+                                    align="end"
                                     sideOffset={8}
                                     className="w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-2 shadow-2xl border border-slate-100 bg-white z-50 max-h-[400px] overflow-y-auto"
                                 >
