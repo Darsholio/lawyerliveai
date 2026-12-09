@@ -1,27 +1,43 @@
 'use client';
 
-import React, { useState, Suspense, useEffect } from 'react';
+import React, { useState, Suspense, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Eye, EyeOff, Loader2, Mail } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { auth, db } from '@/lib/firebase';
-import { 
-  signInWithEmailAndPassword, 
-  signOut, 
-  setPersistence, 
-  browserLocalPersistence, 
+import {
+  signInWithEmailAndPassword,
+  signOut,
+  setPersistence,
+  browserLocalPersistence,
   browserSessionPersistence,
   sendSignInLinkToEmail,
   isSignInWithEmailLink,
-  signInWithEmailLink
+  signInWithEmailLink,
+  type User as FirebaseUser,
 } from 'firebase/auth';
-import { collection, query, where, getDocs, limit, doc, getDoc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  limit,
+  doc,
+  getDoc,
+  updateDoc,
+  addDoc,
+  serverTimestamp,
+  onSnapshot,
+  type Unsubscribe,
+} from 'firebase/firestore';
 import { useLanguage } from '@/components/language-switcher';
 
 const ROLE_CACHE_KEY = 'lawyer_live_user_role';
 const LAST_PATH_CACHE_KEY = 'lawyer_live_last_path';
+const DEVICE_ID_STORAGE_KEY = 'lawyer_live_device_id_v1';
+const LEGACY_DEVICE_ID_KEY = 'deviceId';
 const LOGIN_LOGO_IMAGE = '/Attorney-Developer-logo-black&white.png';
 
 const clearSessionCacheKeys = () => {
@@ -52,12 +68,113 @@ function isAndroidLoginDevice(): boolean {
   return /Android/i.test(ua) || (Boolean(win.Capacitor?.isNativePlatform?.()) && platform !== 'ios');
 }
 
+function readCookieDeviceId(): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${DEVICE_ID_STORAGE_KEY}=([^;]*)`));
+  return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
+
+function writeCookieDeviceId(id: string): void {
+  if (typeof document === 'undefined') return;
+  document.cookie = `${DEVICE_ID_STORAGE_KEY}=${encodeURIComponent(id)}; max-age=315360000; path=/; SameSite=Lax`;
+}
+
+async function resolvePersistentDeviceId(): Promise<string> {
+  if (typeof window === 'undefined') return 'server-device';
+
+  const win = window as unknown as {
+    Capacitor?: {
+      Plugins?: {
+        Device?: { getId?: () => Promise<{ identifier?: string }> };
+        Preferences?: {
+          get?: (opts: { key: string }) => Promise<{ value?: string | null }>;
+          set?: (opts: { key: string; value: string }) => Promise<void>;
+        };
+      };
+    };
+  };
+
+  const localStored =
+    localStorage.getItem(DEVICE_ID_STORAGE_KEY) || localStorage.getItem(LEGACY_DEVICE_ID_KEY);
+  if (localStored) {
+    localStorage.setItem(DEVICE_ID_STORAGE_KEY, localStored);
+    localStorage.setItem(LEGACY_DEVICE_ID_KEY, localStored);
+    writeCookieDeviceId(localStored);
+    return localStored;
+  }
+
+  try {
+    const prefVal = await win.Capacitor?.Plugins?.Preferences?.get?.({ key: DEVICE_ID_STORAGE_KEY });
+    if (prefVal?.value) {
+      localStorage.setItem(DEVICE_ID_STORAGE_KEY, prefVal.value);
+      localStorage.setItem(LEGACY_DEVICE_ID_KEY, prefVal.value);
+      writeCookieDeviceId(prefVal.value);
+      return prefVal.value;
+    }
+  } catch {
+    // تجاهل في حال عدم توفر Preferences
+  }
+
+  try {
+    const nativeIdRes = await win.Capacitor?.Plugins?.Device?.getId?.();
+    if (nativeIdRes?.identifier) {
+      const normalizedNativeId = `native_${nativeIdRes.identifier}`;
+      localStorage.setItem(DEVICE_ID_STORAGE_KEY, normalizedNativeId);
+      localStorage.setItem(LEGACY_DEVICE_ID_KEY, normalizedNativeId);
+      writeCookieDeviceId(normalizedNativeId);
+      await win.Capacitor?.Plugins?.Preferences?.set?.({
+        key: DEVICE_ID_STORAGE_KEY,
+        value: normalizedNativeId,
+      }).catch(() => undefined);
+      return normalizedNativeId;
+    }
+  } catch {
+    // تجاهل في حال عدم توفر Device plugin
+  }
+
+  const cookieId = readCookieDeviceId();
+  if (cookieId) {
+    localStorage.setItem(DEVICE_ID_STORAGE_KEY, cookieId);
+    localStorage.setItem(LEGACY_DEVICE_ID_KEY, cookieId);
+    return cookieId;
+  }
+
+  const generatedId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `dev_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+  localStorage.setItem(DEVICE_ID_STORAGE_KEY, generatedId);
+  localStorage.setItem(LEGACY_DEVICE_ID_KEY, generatedId);
+  writeCookieDeviceId(generatedId);
+  await win.Capacitor?.Plugins?.Preferences?.set?.({
+    key: DEVICE_ID_STORAGE_KEY,
+    value: generatedId,
+  }).catch(() => undefined);
+
+  return generatedId;
+}
+
+function getRequesterEnvironmentSummary(): string {
+  if (typeof window === 'undefined') return 'Unknown';
+  const win = window as unknown as {
+    Capacitor?: { getPlatform?: () => string; isNativePlatform?: () => boolean };
+  };
+  const platform = win.Capacitor?.getPlatform?.();
+  if (platform === 'android') return 'تطبيق أندرويد';
+  if (platform === 'ios') return 'تطبيق آيفون (iOS)';
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  if (/Android/i.test(ua)) return 'متصفح أندرويد';
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'متصفح آيفون (iOS)';
+  return 'متصفح ويب';
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlRole = searchParams.get('role') || 'client';
-  const { t , language } = useLanguage();
-  
+  const { t, language } = useLanguage();
+
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -65,8 +182,15 @@ function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [isConflict, setIsConflict] = useState(false);
+  const [isWaitingForApproval, setIsWaitingForApproval] = useState(false);
+  const [isUnauthorizedAttempt, setIsUnauthorizedAttempt] = useState(false);
+  const [pendingTransferUid, setPendingTransferUid] = useState('');
+  const [pendingTransferRole, setPendingTransferRole] = useState('');
   const [isIosDevice, setIsIosDevice] = useState(false);
   const [isAndroidDevice, setIsAndroidDevice] = useState(false);
+
+  const transferWatchUnsubRef = useRef<Unsubscribe | null>(null);
+  const authedUserRef = useRef<FirebaseUser | null>(null);
 
   useEffect(() => {
     setIsIosDevice(isIosLoginDevice());
@@ -85,11 +209,71 @@ function LoginForm() {
       document.body.style.overflow = prevBodyOverflow;
     };
   }, []);
-  
+
+  useEffect(() => {
+    return () => {
+      if (transferWatchUnsubRef.current) {
+        transferWatchUnsubRef.current();
+        transferWatchUnsubRef.current = null;
+      }
+    };
+  }, []);
+
   // حالات خطوة التحقق عبر الرابط السحري المجاني من فايربيز
   const [step, setStep] = useState<'login' | 'verify_method' | 'email_sent'>('login');
-  const [userUidForOtp, setUserUidForOtp] = useState('');
   const [userEmailForOtp, setUserEmailForOtp] = useState('');
+
+  const redirectUser = useCallback(
+    (role: string) => {
+      if (typeof window !== 'undefined' && role) {
+        localStorage.setItem(ROLE_CACHE_KEY, role);
+      }
+      switch (role) {
+        case 'admin':
+          router.replace('/admin/dashboard');
+          break;
+        case 'legal_consultant':
+          router.replace('/legal-consultant/dashboard');
+          break;
+        case 'lawyer':
+          router.replace('/lawyer/dashboard');
+          break;
+        case 'client':
+          router.replace('/client/dashboard');
+          break;
+        default:
+          router.replace('/');
+      }
+    },
+    [router]
+  );
+
+  const completeSessionOnCurrentDevice = useCallback(
+    async (uid: string, roleToGo: string) => {
+      const currentDeviceId = await resolvePersistentDeviceId();
+      const newVersion = Date.now();
+      const userRef = doc(db, 'users', uid);
+
+      await updateDoc(userRef, {
+        activeDeviceId: currentDeviceId,
+        activeTokenVersion: newVersion,
+        pendingDeviceTransfer: null,
+      });
+
+      localStorage.setItem('tokenVersion', newVersion.toString());
+      localStorage.setItem('deviceId', currentDeviceId);
+      localStorage.setItem(DEVICE_ID_STORAGE_KEY, currentDeviceId);
+
+      setIsConflict(false);
+      setIsWaitingForApproval(false);
+      setIsUnauthorizedAttempt(false);
+      setError('');
+
+      window.history.pushState(null, '', window.location.href);
+      redirectUser(roleToGo);
+    },
+    [redirectUser]
+  );
 
   // 1. فحص الجلسة المحلية وهل تم الضغط على رابط التحقق القادم من الإيميل
   useEffect(() => {
@@ -100,13 +284,13 @@ function LoginForm() {
         if (!email) {
           email = window.prompt(t('يرجى تأكيد بريدك الإلكتروني لإتمام نقل الجلسة'));
         }
-        
+
         if (email) {
           try {
             setIsLoading(true);
             const result = await signInWithEmailLink(auth, email, window.location.href);
             window.localStorage.removeItem('emailForSignIn');
-            
+
             const user = result.user;
             const userRef = doc(db, 'users', user.uid);
             const userDoc = await getDoc(userRef);
@@ -118,26 +302,10 @@ function LoginForm() {
                 router.replace('/signup/pending-activation');
                 return;
               }
-            }
-
-            const currentDeviceId = getDeviceId();
-            const newVersion = Date.now();
-
-            // تحديث الجهاز الجديد وطرد الجهاز القديم فوراً بفعالية
-            localStorage.setItem('tokenVersion', newVersion.toString());
-            localStorage.setItem('deviceId', currentDeviceId);
-
-            await updateDoc(userRef, {
-              activeDeviceId: currentDeviceId,
-              activeTokenVersion: newVersion
-            });
-
-            if (userDoc.exists()) {
-              const userData = userDoc.data();
-              redirectUser(userData.userType || userData.role);
+              await completeSessionOnCurrentDevice(user.uid, userData.userType || userData.role);
             }
           } catch (err) {
-            console.error("Link Sign-in Error:", err);
+            console.error('Link Sign-in Error:', err);
             setError(t('فشل إتمام تسجيل الدخول عبر الرابط، قد يكون منتهي الصلاحية أو مستخدماً مسبقاً.'));
             setStep('login');
           } finally {
@@ -173,29 +341,7 @@ function LoginForm() {
       }
     };
     checkAuthAndEmailLink();
-  }, [router]);
-
-  const redirectUser = (role: string) => {
-    if (typeof window !== 'undefined' && role) {
-      localStorage.setItem(ROLE_CACHE_KEY, role);
-    }
-    switch (role) {
-      case 'admin': router.replace('/admin/dashboard'); break;
-      case 'legal_consultant': router.replace('/legal-consultant/dashboard'); break;
-      case 'lawyer': router.replace('/lawyer/dashboard'); break;
-      case 'client': router.replace('/client/dashboard'); break;
-      default: router.replace('/');
-    }
-  };
-
-  const getDeviceId = () => {
-    let id = localStorage.getItem('deviceId');
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem('deviceId', id);
-    }
-    return id;
-  };
+  }, [router, redirectUser, completeSessionOnCurrentDevice, t]);
 
   const getEmailFromPhone = async (phone: string) => {
     const cleanPhone = phone.trim();
@@ -207,9 +353,104 @@ function LoginForm() {
         return querySnapshot.docs[0].data().email;
       }
     } catch (err) {
-      console.error("Firestore Query Error:", err);
+      console.error('Firestore Query Error:', err);
     }
     return null;
+  };
+
+  // عند الضغط على زر النقل: تقلب إلى «برجاء الانتظار»، تبعت طلب للجهاز المربوط، وتسجل إشعاراً في notifications
+  const handleRequestSessionTransfer = async () => {
+    if (!isConflict || isWaitingForApproval || isUnauthorizedAttempt) return;
+    const uid = pendingTransferUid || auth.currentUser?.uid;
+    if (!uid) return;
+
+    if (transferWatchUnsubRef.current) {
+      transferWatchUnsubRef.current();
+      transferWatchUnsubRef.current = null;
+    }
+
+    setIsWaitingForApproval(true);
+    setError(t('برجاء الانتظار'));
+
+    try {
+      const requesterDeviceId = await resolvePersistentDeviceId();
+      const requesterSource = getRequesterEnvironmentSummary();
+      const requestedAtIso = new Date().toISOString();
+      const requestId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const userRef = doc(db, 'users', uid);
+
+      await updateDoc(userRef, {
+        pendingDeviceTransfer: {
+          requestId,
+          requesterDeviceId,
+          requesterSource,
+          status: 'pending',
+          requestedAt: requestedAtIso,
+        },
+      });
+
+      try {
+        await addDoc(collection(db, 'notifications'), {
+          targetUserId: uid,
+          type: 'device_login_attempt',
+          title: t('انتبه! محاولة دخول'),
+          message: `${t('محاولة تسجيل دخول من جهاز آخر')} (${requesterSource}) • ${t('معرف الجهاز')}: ${requesterDeviceId.slice(0, 12)} • ${new Date(requestedAtIso).toLocaleTimeString('ar-EG')}`,
+          requesterDeviceId,
+          requesterSource,
+          requestedAt: requestedAtIso,
+          isRead: false,
+          createdAt: serverTimestamp(),
+        });
+      } catch (notifErr) {
+        console.warn('Failed to write device attempt notification:', notifErr);
+      }
+
+      let handled = false;
+      transferWatchUnsubRef.current = onSnapshot(userRef, async (snap) => {
+        if (handled || !snap.exists()) return;
+        const latestData = snap.data();
+        const transfer = latestData?.pendingDeviceTransfer;
+        if (!transfer || transfer.requestId !== requestId) return;
+
+        if (transfer.status === 'approved') {
+          handled = true;
+          if (transferWatchUnsubRef.current) {
+            transferWatchUnsubRef.current();
+            transferWatchUnsubRef.current = null;
+          }
+          try {
+            await completeSessionOnCurrentDevice(
+              uid,
+              latestData.userType || latestData.role || pendingTransferRole || urlRole
+            );
+          } catch (err) {
+            console.error('Complete transfer after approval error:', err);
+          }
+        } else if (transfer.status === 'rejected') {
+          handled = true;
+          if (transferWatchUnsubRef.current) {
+            transferWatchUnsubRef.current();
+            transferWatchUnsubRef.current = null;
+          }
+          setIsWaitingForApproval(false);
+          setIsConflict(false);
+          setIsUnauthorizedAttempt(true);
+          setError(t('عملية دخول غير مصرح بها'));
+          try {
+            if (auth.currentUser || authedUserRef.current) {
+              await signOut(auth);
+            }
+            clearSessionCacheKeys();
+          } catch (err) {
+            console.error('Sign out after rejection error:', err);
+          }
+        }
+      });
+    } catch (err) {
+      console.error('Request Session Transfer Error:', err);
+      setIsWaitingForApproval(false);
+      setError(t('تعذر إرسال طلب نقل الجلسة، حاول مرة أخرى.'));
+    }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -217,13 +458,15 @@ function LoginForm() {
     setIsLoading(true);
     setError('');
     setIsConflict(false);
+    setIsWaitingForApproval(false);
+    setIsUnauthorizedAttempt(false);
 
     try {
       await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
-      
+
       let loginEmail = identifier.trim().toLowerCase();
       const isPhone = /^[0-9]+$/.test(loginEmail);
-      
+
       if (isPhone) {
         const email = await getEmailFromPhone(loginEmail);
         if (!email) throw new Error('phone_not_found');
@@ -232,13 +475,14 @@ function LoginForm() {
 
       const userCredential = await signInWithEmailAndPassword(auth, loginEmail, password);
       const user = userCredential.user;
+      authedUserRef.current = user;
 
       const userRef = doc(db, 'users', user.uid);
       const userDoc = await getDoc(userRef);
-      
+
       if (userDoc.exists()) {
         const userData = userDoc.data();
-        
+
         // فحص حالة الحساب (موقوف أو محظور)
         const accountStatus = userData.accountStatus || userData.status;
         if (accountStatus === 'suspended' || accountStatus === 'blocked') {
@@ -260,48 +504,41 @@ function LoginForm() {
           throw new Error('account_pending');
         }
 
-        const currentDeviceId = getDeviceId();
+        const currentDeviceId = await resolvePersistentDeviceId();
         const serverVersion = userData.activeTokenVersion;
         const serverDeviceId = userData.activeDeviceId;
 
         // اختبار التعارض الأمني
         if (serverVersion && serverDeviceId && serverDeviceId !== currentDeviceId) {
-          setUserUidForOtp(user.uid);
           setUserEmailForOtp(userData.email || loginEmail);
-          
+          setPendingTransferUid(user.uid);
+          setPendingTransferRole(userData.userType || userData.role || urlRole);
           setIsConflict(true);
           throw new Error('device_conflict');
         }
 
         // دخول طبيعي
-        const newVersion = serverVersion || Date.now();
-        localStorage.setItem('tokenVersion', newVersion.toString());
-        localStorage.setItem('deviceId', currentDeviceId);
-
-        await updateDoc(userRef, { 
-          activeDeviceId: currentDeviceId,
-          activeTokenVersion: newVersion 
-        });
-        
-        window.history.pushState(null, "", window.location.href);
-        redirectUser(userData.userType || userData.role);
-
+        await completeSessionOnCurrentDevice(user.uid, userData.userType || userData.role);
       } else {
         await signOut(auth);
         clearSessionCacheKeys();
         setError('عفواً تم طردك');
       }
     } catch (err: any) {
-      console.error("Login Error:", err);
+      console.error('Login Error:', err);
       if (err.message === 'account_suspended' || err.message === 'blocked') {
         setError(t('عذراً، حسابك موقوف أو محظور.'));
       } else if (err.message === 'account_pending') {
         setError(t('حسابك قيد المراجعة يرجي الأنتظار والعودة لاحقاً'));
       } else if (err.message === 'device_conflict') {
-        setError(t('عذراً، الحساب مفتوح حالياً على جهاز آخر. اضغط هنا لإرسال رابط التحقق ونقل الجلسة.'));
+        setError(t('عذراً، الحساب مفتوح حالياً على جهاز آخر'));
       } else if (err.message === 'phone_not_found') {
         setError(t('عفواً، رقم الهاتف هذا غير مرتبط بأي حساب'));
-      } else if (err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+      } else if (
+        err.code === 'auth/wrong-password' ||
+        err.code === 'auth/user-not-found' ||
+        err.code === 'auth/invalid-credential'
+      ) {
         setError(t('خطأ في البيانات.. تأكد من الإيميل/الهاتف وكلمة المرور'));
       } else if (err.message !== 'device_conflict') {
         setError(t('فشل تسجيل الدخول'));
@@ -322,17 +559,19 @@ function LoginForm() {
     setError('');
     try {
       const actionCodeSettings = {
-        url:'https://lawyerliveai.com/',
+        url: 'https://lawyerliveai.com/',
         handleCodeInApp: true,
       };
 
       await sendSignInLinkToEmail(auth, userEmailForOtp, actionCodeSettings);
       window.localStorage.setItem('emailForSignIn', userEmailForOtp);
-      
+
       setStep('email_sent');
     } catch (err) {
-      console.error("Email Link Error:", err);
-      setError(t('فشل إرسال رابط التحقق عبر البريد الإلكتروني، تأكد من تفعيل خدمة Email Link في لوحة تحكم Firebase.'));
+      console.error('Email Link Error:', err);
+      setError(
+        t('فشل إرسال رابط التحقق عبر البريد الإلكتروني، تأكد من تفعيل خدمة Email Link في لوحة تحكم Firebase.')
+      );
     } finally {
       setIsLoading(false);
     }
@@ -380,20 +619,29 @@ function LoginForm() {
         </div>
 
         {error && (
-          <div 
+          <div
             onClick={() => {
-              if (isConflict) setStep('verify_method');
+              if (isConflict && !isWaitingForApproval && !isUnauthorizedAttempt) {
+                void handleRequestSessionTransfer();
+              }
             }}
-            className={`p-4 rounded-2xl text-xs font-bold mb-6 text-center border transition-all ${
-              isConflict 
-                ? 'bg-red-50 text-red-700 border-red-200 cursor-pointer hover:bg-red-100 shadow-sm animate-pulse' 
-                : 'bg-red-50 text-red-600 border-red-100 italic'
+            className={`p-4 rounded-2xl text-xs font-black mb-6 text-center border transition-all ${
+              isUnauthorizedAttempt
+                ? 'bg-red-600 text-white border-red-700 shadow-md'
+                : isWaitingForApproval
+                  ? 'bg-slate-900 text-white border-slate-800 shadow-sm'
+                  : isConflict
+                    ? 'bg-red-50 text-red-700 border-red-200 cursor-pointer hover:bg-red-100 shadow-sm'
+                    : 'bg-red-50 text-red-600 border-red-100 italic'
             }`}
           >
-            {error}
-            {isConflict && (
-              <div className="text-[10px] text-indigo-600 font-extrabold mt-2 underline">
-                {t('اضغط هنا لبدء عملية نقل الجلسة لجهازك الحالي ⬅')}
+            <div className="flex items-center justify-center gap-2">
+              {isWaitingForApproval && <Loader2 className="animate-spin w-4 h-4 shrink-0" />}
+              <span>{error}</span>
+            </div>
+            {isConflict && !isWaitingForApproval && !isUnauthorizedAttempt && (
+              <div className="text-[11px] text-indigo-600 font-extrabold mt-2 underline">
+                {t('اضغط هنا للدخول')}
               </div>
             )}
           </div>
@@ -405,31 +653,31 @@ function LoginForm() {
             className={isMobileScreen ? 'space-y-4' : 'space-y-4'}
             dir={language === 'ar' ? 'rtl' : 'ltr'}
           >
-            <Input 
+            <Input
               type="text"
               placeholder={t('البريد الإلكتروني أو رقم الهاتف')}
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               className={`rounded-2xl py-6 border-slate-100 bg-slate-50 font-bold text-slate-900 focus:ring-2 focus:ring-slate-500/20 transition-all ${
                 language === 'ar' ? 'text-right' : 'text-left'
-              }`} 
+              }`}
               required
             />
-            
+
             <div className="relative">
-              <Input 
-                type={showPassword ? "text" : "password"} 
+              <Input
+                type={showPassword ? 'text' : 'password'}
                 placeholder={t('كلمة المرور')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={`rounded-2xl py-6 border-slate-100 bg-slate-50 font-bold focus:ring-2 focus:ring-slate-500/20 transition-all ${
                   language === 'ar' ? 'text-right pr-4 pl-12' : 'text-left pl-4 pr-12'
-                }`} 
+                }`}
                 required
               />
-              <button 
-                type="button" 
-                onClick={() => setShowPassword(!showPassword)} 
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
                 className={`absolute top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 transition-colors ${
                   language === 'ar' ? 'left-4' : 'right-4'
                 }`}
@@ -439,12 +687,12 @@ function LoginForm() {
             </div>
 
             <div className="flex items-center gap-2 px-2" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-              <input 
-                type="checkbox" 
-                id="remember" 
-                checked={rememberMe} 
-                onChange={() => setRememberMe(!rememberMe)} 
-                className="rounded" 
+              <input
+                type="checkbox"
+                id="remember"
+                checked={rememberMe}
+                onChange={() => setRememberMe(!rememberMe)}
+                className="rounded"
               />
               <label htmlFor="remember" className="text-[11px] font-bold text-slate-400">
                 {t('تذكرني')}
@@ -452,29 +700,29 @@ function LoginForm() {
             </div>
 
             <div className="text-left px-2">
-              <button 
+              <button
                 type="button"
                 onClick={() => router.push('/forgot-password')}
                 className="text-blue-600 font-bold text-[13px]"
-                >
-                  {t('نسيت كلمة السر؟')}
-                </button>
+              >
+                {t('نسيت كلمة السر؟')}
+              </button>
             </div>
 
-            <Button 
-              type="submit" 
-              disabled={isLoading} 
+            <Button
+              type="submit"
+              disabled={isLoading || isWaitingForApproval}
               className={`w-full py-7 rounded-2xl bg-[#0f172a] font-black text-lg text-white hover:bg-black transition-all active:scale-[0.98] shadow-lg shadow-slate-200 ${
                 isMobileScreen ? 'mt-3' : 'mt-2'
               }`}
             >
               {isLoading ? (
-  <div className="flex items-center justify-center w-full py-0.5">
-    <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
-  </div>
-) : (
-  t('دخول')
-)}
+                <div className="flex items-center justify-center w-full py-0.5">
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent"></div>
+                </div>
+              ) : (
+                t('دخول')
+              )}
             </Button>
           </form>
         )}
@@ -482,16 +730,16 @@ function LoginForm() {
         {step === 'verify_method' && (
           <div className="space-y-4">
             <p className="text-xs text-slate-500 text-center font-bold mb-4">
-              {t('حسابك مفتوح على جهاز آخر. لأمانك، سنقوم بإرسال')} <strong dir="ltr">رابط تحقق</strong> {t('إلى بريدك الإلكتروني المسجل:')}
+              {t('حسابك مفتوح على جهاز آخر. لأمانك، سنقوم بإرسال')}{' '}
+              <strong dir="ltr">رابط تحقق</strong> {t('إلى بريدك الإلكتروني المسجل:')}
             </p>
             <div className="w-full p-4 rounded-2xl border border-indigo-600 bg-indigo-50/50 text-indigo-900 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Mail size={20} className="text-indigo-600" />
                 <span className="text-xs font-bold">{userEmailForOtp}</span>
               </div>
             </div>
 
-            <Button 
+            <Button
               type="button"
               onClick={handleSendEmailLink}
               disabled={isLoading}
@@ -502,7 +750,11 @@ function LoginForm() {
 
             <button
               type="button"
-              onClick={() => { setStep('login'); setError(''); setIsConflict(false); }}
+              onClick={() => {
+                setStep('login');
+                setError('');
+                setIsConflict(false);
+              }}
               className="w-full text-center text-xs font-bold text-slate-400 hover:text-slate-900 mt-2"
             >
               {t('العودة لتسجيل الدخول')}
@@ -513,13 +765,18 @@ function LoginForm() {
         {step === 'email_sent' && (
           <div className="space-y-4 text-center">
             <div className="p-4 bg-emerald-50 text-emerald-800 rounded-2xl text-xs font-bold border border-emerald-200">
-              {t('تم إرسال رابط التحقق بنجاح إلى بريدك الإلكتروني!')} 
-              <br /><br />
-              {t('افتح بريدك، واضغط على الرابط، وسيتم تفعيل جهازك الحالي')} 
+              {t('تم إرسال رابط التحقق بنجاح إلى بريدك الإلكتروني!')}
+              <br />
+              <br />
+              {t('افتح بريدك، واضغط على الرابط، وسيتم تفعيل جهازك الحالي')}
             </div>
-            <Button 
+            <Button
               type="button"
-              onClick={() => { setStep('login'); setError(''); setIsConflict(false); }}
+              onClick={() => {
+                setStep('login');
+                setError('');
+                setIsConflict(false);
+              }}
               className="w-full py-7 rounded-2xl bg-slate-900 font-black text-white hover:bg-black transition-all mt-4"
             >
               {t('العودة لصفحة تسجيل الدخول')}
@@ -529,12 +786,13 @@ function LoginForm() {
 
         {step === 'login' && (
           <div className={isMobileScreen ? 'text-center mt-7 space-y-2' : 'text-center mt-8 space-y-3'}>
-            <button 
-              type="button" 
-              onClick={() => router.push(`/signup?role=${urlRole}`)} 
+            <button
+              type="button"
+              onClick={() => router.push(`/signup?role=${urlRole}`)}
               className="text-slate-500 font-bold text-sm hover:text-slate-900 transition-colors"
             >
-              {t('ليس لديك حساب؟')} <span className="text-blue-600 font-bold text-base">{t('سجل الآن')}</span>
+              {t('ليس لديك حساب؟')}{' '}
+              <span className="text-blue-600 font-bold text-base">{t('سجل الآن')}</span>
             </button>
           </div>
         )}
@@ -545,7 +803,13 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-white"><Loader2 className="animate-spin text-slate-900" size={40} /></div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-white">
+          <Loader2 className="animate-spin text-slate-900" size={40} />
+        </div>
+      }
+    >
       <LoginForm />
     </Suspense>
   );

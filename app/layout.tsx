@@ -2,10 +2,10 @@
 
 console.log("Layout is Here !");
 import './style.css';
-import { LanguageProvider } from '@/components/language-switcher';
+import { LanguageProvider, useLanguage } from '@/components/language-switcher';
 import Providers from '@/components/Providers';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import Script from 'next/script'; 
 import { FirebaseProvider } from './firebase/provider'; 
@@ -30,6 +30,225 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { Capacitor } from '@capacitor/core';
 import { BackgroundLocationProvider } from '@/app/background-location/location-disclosure';
 
+const DEVICE_ID_STORAGE_KEY = 'lawyer_live_device_id_v1';
+const LEGACY_DEVICE_ID_KEY = 'deviceId';
+
+function ActiveDeviceGuardPrompt() {
+  const { t, language } = useLanguage();
+  const [pendingTransfer, setPendingTransfer] = useState<{
+    requestId: string;
+    requesterDeviceId: string;
+    requesterSource?: string;
+    requestedAt?: string;
+  } | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const getLocalDeviceId = useCallback(() => {
+    if (typeof window === 'undefined') return '';
+    return (
+      localStorage.getItem(DEVICE_ID_STORAGE_KEY) ||
+      localStorage.getItem(LEGACY_DEVICE_ID_KEY) ||
+      ''
+    );
+  }, []);
+
+  const syncTransferFromSnapshotData = useCallback(
+    (data: Record<string, any> | undefined) => {
+      const transfer = data?.pendingDeviceTransfer;
+      const localDeviceId = getLocalDeviceId();
+
+      if (
+        transfer?.status === 'pending' &&
+        transfer?.requestId &&
+        transfer?.requesterDeviceId &&
+        (!localDeviceId || transfer.requesterDeviceId !== localDeviceId)
+      ) {
+        setPendingTransfer({
+          requestId: transfer.requestId,
+          requesterDeviceId: transfer.requesterDeviceId,
+          requesterSource: transfer.requesterSource,
+          requestedAt: transfer.requestedAt,
+        });
+      } else {
+        setPendingTransfer(null);
+      }
+    },
+    [getLocalDeviceId]
+  );
+
+  useEffect(() => {
+    let unsubDoc: (() => void) | null = null;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+    let appStateSub: { remove: () => Promise<void> } | null = null;
+    let activeUid: string | null = null;
+
+    const runImmediateCheck = async (uid: string) => {
+      try {
+        const snap = await getDoc(doc(db, 'users', uid));
+        if (snap.exists()) {
+          syncTransferFromSnapshotData(snap.data());
+        }
+      } catch {
+        // تجاهل خطأ الشبكة المؤقت
+      }
+    };
+
+    const handleResumeSync = () => {
+      const uid = activeUid || auth.currentUser?.uid;
+      if (uid) {
+        void runImmediateCheck(uid);
+      }
+    };
+
+    const unsubAuth = onAuthStateChanged(auth, (currentUser) => {
+      if (unsubDoc) {
+        unsubDoc();
+        unsubDoc = null;
+      }
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+
+      activeUid = currentUser?.uid || null;
+
+      if (!currentUser) {
+        setPendingTransfer(null);
+        return;
+      }
+
+      const userRef = doc(db, 'users', currentUser.uid);
+      void runImmediateCheck(currentUser.uid);
+
+      unsubDoc = onSnapshot(userRef, (snap) => {
+        if (snap.exists()) {
+          syncTransferFromSnapshotData(snap.data());
+        }
+      });
+
+      pollTimer = setInterval(() => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+        void runImmediateCheck(currentUser.uid);
+      }, 3000);
+    });
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleResumeSync);
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', handleResumeSync);
+    }
+
+    App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) handleResumeSync();
+    })
+      .then((sub) => {
+        appStateSub = sub;
+      })
+      .catch(() => undefined);
+
+    return () => {
+      if (unsubDoc) unsubDoc();
+      if (pollTimer) clearInterval(pollTimer);
+      unsubAuth();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleResumeSync);
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', handleResumeSync);
+      }
+      if (appStateSub) {
+        void appStateSub.remove();
+      }
+    };
+  }, [syncTransferFromSnapshotData]);
+
+  const handleYesItIsMe = async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !pendingTransfer || isProcessing) return;
+
+    setIsProcessing(true);
+    try {
+      const nextVersion = Date.now();
+      await updateDoc(doc(db, 'users', currentUser.uid), {
+        activeDeviceId: pendingTransfer.requesterDeviceId,
+        activeTokenVersion: nextVersion,
+        pendingDeviceTransfer: {
+          ...pendingTransfer,
+          status: 'approved',
+          approvedAt: new Date().toISOString(),
+        },
+      });
+
+      setPendingTransfer(null);
+      localStorage.removeItem('tokenVersion');
+      localStorage.removeItem('lawyer_live_user_role');
+      localStorage.removeItem('lawyer_live_last_path');
+      await signOut(auth);
+    } catch (err) {
+      console.error('ActiveDeviceGuard approve error:', err);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleNotMe = async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !pendingTransfer || isProcessing) return;
+
+    setIsProcessing(true);
+    try {
+      await updateDoc(doc(db, 'users', currentUser.uid), {
+        pendingDeviceTransfer: {
+          ...pendingTransfer,
+          status: 'rejected',
+          rejectedAt: new Date().toISOString(),
+        },
+      });
+      setPendingTransfer(null);
+    } catch (err) {
+      console.error('ActiveDeviceGuard reject error:', err);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  if (!pendingTransfer) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[999] flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
+    >
+      <div className="bg-black text-white rounded-[2rem] shadow-2xl max-w-sm w-full p-6 space-y-4 border border-zinc-800 text-center">
+        <h3 className="text-base font-black text-white">
+          {t('محاولة تسجيل دخول من جهاز آخر')}
+        </h3>
+        <p className="text-xs font-bold text-zinc-200 leading-relaxed">
+          {t('تم رصد محاولة دخول لحسابك من جهاز آخر. هل هذا أنت؟')}
+        </p>
+        <div className="grid grid-cols-2 gap-3 pt-2">
+          <button
+            type="button"
+            onClick={handleYesItIsMe}
+            disabled={isProcessing}
+            className="h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm transition-colors disabled:opacity-60"
+          >
+            {t('أه أنا')}
+          </button>
+          <button
+            type="button"
+            onClick={handleNotMe}
+            disabled={isProcessing}
+            className="h-12 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-sm transition-colors disabled:opacity-60"
+          >
+            {t('لأ مش أنا')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
     const R = 6371; 
     const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -423,6 +642,7 @@ export default function RootLayout({
                     <Toaster />
                   </div>
                   <GlobalListener />
+                  <ActiveDeviceGuardPrompt />
                   
                   {/* Dialog مخصص لتأكيد تسجيل الخروج */}
                   <Dialog open={isLogoutDialogOpen} onOpenChange={setIsLogoutDialogOpen}>

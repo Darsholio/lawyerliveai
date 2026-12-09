@@ -135,7 +135,7 @@ const ProfilePage = () => {
     const StarRating = ({ avg }: { avg: number }) => (
         <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((s) => (
-                <Star key={s} className={`w-4 h-4 ${s <= Math.round(avg) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200'}`} />
+                <Star key={s} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${s <= Math.round(avg) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200'}`} />
             ))}
         </div>
     );
@@ -148,12 +148,12 @@ const ProfilePage = () => {
 
     return (
         <div
-            className="h-dvh w-full overflow-hidden flex flex-col justify-center bg-slate-50 px-3 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+64px)] sm:pt-20 pb-[max(0.75rem,env(safe-area-inset-bottom))] box-border"
+            className="h-dvh w-full overflow-hidden flex flex-col justify-center bg-slate-50 px-3 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+52px)] sm:pt-16 pb-[max(0.5rem,env(safe-area-inset-bottom))] box-border"
             dir={isRtl ? 'rtl' : 'ltr'}
         >
             <div className="container mx-auto max-w-2xl w-full overflow-hidden">
                 <Card className="rounded-[2rem] sm:rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-white">
-                    <CardHeader className="bg-slate-50 pb-5 pt-5 sm:pb-8 sm:pt-8 relative">
+                    <CardHeader className="bg-slate-50 pb-3.5 pt-3.5 sm:pb-6 sm:pt-6 relative">
                         {isRefreshing && (
                             <div className={`absolute top-3 ${isRtl ? 'left-4' : 'right-4'} text-blue-600`}>
                                 <Loader2 className="animate-spin w-4 h-4" />
@@ -163,20 +163,20 @@ const ProfilePage = () => {
                             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                                 {userProfile?.userType === 'lawyer' ? (
                                     <DialogTrigger asChild>
-                                        <div className="relative w-24 h-24 sm:w-28 sm:h-28 cursor-pointer group">
-                                            <Avatar className="w-24 h-24 sm:w-28 sm:h-28 border-4 border-white shadow-lg">
+                                        <div className="relative w-20 h-20 sm:w-24 sm:h-24 cursor-pointer group">
+                                            <Avatar className="w-20 h-20 sm:w-24 sm:h-24 border-4 border-white shadow-lg">
                                                 <AvatarImage src={userProfile?.photoURL || undefined} />
-                                                <AvatarFallback><UserIcon className="w-10 h-10 text-slate-300" /></AvatarFallback>
+                                                <AvatarFallback><UserIcon className="w-9 h-9 text-slate-300" /></AvatarFallback>
                                             </Avatar>
-                                            <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold">
+                                            <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[11px] font-bold">
                                                 {t('تغيير الصورة')}
                                             </div>
                                         </div>
                                     </DialogTrigger>
                                 ) : (
-                                    <Avatar className="w-24 h-24 sm:w-28 sm:h-28 border-4 border-white shadow-lg">
+                                    <Avatar className="w-20 h-20 sm:w-24 sm:h-24 border-4 border-white shadow-lg">
                                         <AvatarImage src={userProfile?.photoURL || undefined} />
-                                        <AvatarFallback><UserIcon className="w-10 h-10 text-slate-300" /></AvatarFallback>
+                                        <AvatarFallback><UserIcon className="w-9 h-9 text-slate-300" /></AvatarFallback>
                                     </Avatar>
                                 )}
 
@@ -220,40 +220,40 @@ const ProfilePage = () => {
                                 )}
                             </Dialog>
 
-                            <CardTitle className="text-xl sm:text-2xl font-black mt-3">{userProfile?.firstName} {userProfile?.lastName}</CardTitle>
+                            <CardTitle className="text-lg sm:text-2xl font-black mt-2">{userProfile?.firstName} {userProfile?.lastName}</CardTitle>
 
                             {/* تنبيه لو الصورة قيد المراجعة */}
                             {userProfile?.photoStatus === 'pending' && (
-                                <div className="mt-1.5 px-3 py-1 bg-amber-50 border border-amber-200 text-amber-700 rounded-full text-xs font-bold flex items-center gap-1.5">
-                                    <Clock size={14} />
+                                <div className="mt-1 px-3 py-0.5 bg-amber-50 border border-amber-200 text-amber-700 rounded-full text-[11px] font-bold flex items-center gap-1.5">
+                                    <Clock size={13} />
                                     <span>{t('صورتك قيد المراجعة من الأدمن')}</span>
                                 </div>
                             )}
                         </div>
                     </CardHeader>
 
-                    <CardContent className="p-5 sm:p-8 space-y-4 sm:space-y-6">
-                        <div className="space-y-2 sm:space-y-3">
-                            <div className="flex items-center text-sm py-0.5 truncate">
-                                <Mail className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-3' : 'mr-3'}`} />
+                    <CardContent className="p-4 sm:p-6 space-y-3 sm:space-y-4">
+                        <div className="space-y-1.5 sm:space-y-2.5">
+                            <div className="flex items-center text-xs sm:text-sm py-0.5 truncate">
+                                <Mail className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-2.5' : 'mr-2.5'}`} />
                                 <span className={`font-bold text-blue-600 shrink-0 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('البريد')}</span>
                                 <span className="truncate">{userProfile?.email}</span>
                             </div>
-                            <div className="flex items-center text-sm py-0.5 truncate">
-                                <Phone className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-3' : 'mr-3'}`} />
+                            <div className="flex items-center text-xs sm:text-sm py-0.5 truncate">
+                                <Phone className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-2.5' : 'mr-2.5'}`} />
                                 <span className={`font-bold text-blue-600 shrink-0 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('الهاتف')}</span>
                                 <span dir="ltr" className="truncate">{userProfile?.phoneNumber}</span>
                             </div>
 
                             {userProfile?.userType === 'lawyer' && (
                                 <>
-                                    <div className="flex items-center text-sm py-0.5 truncate">
-                                        <ShieldCheck className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-3' : 'mr-3'}`} />
+                                    <div className="flex items-center text-xs sm:text-sm py-0.5 truncate">
+                                        <ShieldCheck className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-2.5' : 'mr-2.5'}`} />
                                         <span className={`font-bold text-blue-600 shrink-0 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('التخصص')}</span>
                                         <span className="truncate">{userProfile?.specialization || t('غير محدد')}</span>
                                     </div>
-                                    <div className="flex items-center text-sm py-0.5 truncate">
-                                        <CheckCircle2 className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-3' : 'mr-3'}`} />
+                                    <div className="flex items-center text-xs sm:text-sm py-0.5 truncate">
+                                        <CheckCircle2 className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-2.5' : 'mr-2.5'}`} />
                                         <span className={`font-bold text-blue-600 shrink-0 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('رقم القيد')}</span>
                                         <span className="truncate">{userProfile?.barId || t('غير محدد')}</span>
                                     </div>
@@ -266,9 +266,9 @@ const ProfilePage = () => {
                             <Button
                                 type="button"
                                 onClick={() => router.push('/change-password')}
-                                className="px-6 py-3 rounded-2xl bg-[#0f172a] hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]"
+                                className="px-5 py-2.5 h-auto rounded-2xl bg-[#0f172a] hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]"
                             >
-                                <KeyRound className="w-4 h-4" />
+                                <KeyRound className="w-3.5 h-3.5" />
                                 <span>{t('تغيير كلمة السر')}</span>
                             </Button>
                         </div>
@@ -277,25 +277,25 @@ const ProfilePage = () => {
 
                         {/* قسم التقييمات يظهر فقط للمحامين */}
                         {userProfile?.userType === 'lawyer' && (
-                            <div className="space-y-3">
-                                <h3 className="text-xs sm:text-sm font-black text-slate-400 uppercase tracking-[0.2em] text-center">{t('التقييم')}</h3>
+                            <div className="space-y-2">
+                                <h3 className="text-[11px] sm:text-xs font-black text-slate-400 uppercase tracking-[0.2em] text-center">{t('التقييم')}</h3>
 
-                                <div className="p-3 sm:p-4 bg-indigo-50/50 rounded-[1.5rem] border border-indigo-100/50">
+                                <div className="p-2.5 sm:p-3.5 bg-indigo-50/50 rounded-[1.25rem] border border-indigo-100/50">
                                     <div className="flex items-center justify-between">
-                                        <span className="font-bold text-sm text-slate-600">{t('الزملاء')}</span>
-                                        <div className="flex items-center gap-2">
+                                        <span className="font-bold text-xs sm:text-sm text-slate-600">{t('الزملاء')}</span>
+                                        <div className="flex items-center gap-1.5">
                                             <StarRating avg={ratings.lawyerAvg} />
-                                            <span className="text-indigo-600 font-bold text-sm">{ratings.lawyerAvg.toFixed(1)}</span>
+                                            <span className="text-indigo-600 font-bold text-xs sm:text-sm">{ratings.lawyerAvg.toFixed(1)}</span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="p-3 sm:p-4 bg-emerald-50/50 rounded-[1.5rem] border border-emerald-100/50">
+                                <div className="p-2.5 sm:p-3.5 bg-emerald-50/50 rounded-[1.25rem] border border-emerald-100/50">
                                     <div className="flex items-center justify-between">
-                                        <span className="font-bold text-sm text-slate-600">{t('الموكلين')}</span>
-                                        <div className="flex items-center gap-2">
+                                        <span className="font-bold text-xs sm:text-sm text-slate-600">{t('الموكلين')}</span>
+                                        <div className="flex items-center gap-1.5">
                                             <StarRating avg={ratings.clientAvg} />
-                                            <span className="text-emerald-600 font-bold text-sm">{ratings.clientAvg.toFixed(1)}</span>
+                                            <span className="text-emerald-600 font-bold text-xs sm:text-sm">{ratings.clientAvg.toFixed(1)}</span>
                                         </div>
                                     </div>
                                 </div>
