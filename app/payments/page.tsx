@@ -544,7 +544,6 @@ export default function PaymentsPage() {
           <h2 className="text-4xl font-extrabold tracking-tight" dir="ltr">
             {walletBalance.toFixed(2)} $
           </h2>
-          <p className="text-xs text-blue-300 pt-1">{t('معاملات مالية آمنة ومشفرة لمنصة LawyerLiveAI')}</p>
         </div>
 
         <div className="flex items-center gap-3 mt-6 md:mt-0 z-20">
@@ -564,27 +563,27 @@ export default function PaymentsPage() {
                   onClick={() => { setSelectedType('card'); setIsDropdownOpen(false); }}
                   className={`w-full px-4 py-2 text-sm hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2.5 font-medium transition ${isRtl ? 'text-right flex-row' : 'text-left flex-row-reverse justify-end'}`}
                 >
-                  <span>{t('💳 بطاقة بنكية')}</span>
+                  <span>{t('بطاقة بنكية')}</span>
                 </button>
                 <button 
                   onClick={() => { setSelectedType('wallet'); setIsDropdownOpen(false); }}
                   className={`w-full px-4 py-2 text-sm hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2.5 font-medium transition ${isRtl ? 'text-right flex-row' : 'text-left flex-row-reverse justify-end'}`}
                 >
-                  <span>{t('📱 محفظة إلكترونية')}</span>
+                  <span>{t('محفظة إلكترونية')}</span>
                 </button>
 
-                <div className={`px-4 py-1.5 text-xs font-bold text-gray-400 border-b border-t my-1 ${isRtl ? 'text-right' : 'text-left'}`}>{t('العمليات والحساب')}</div>
+                <div className={`px-4 py-1.5 text-xs font-bold text-gray-400 border-b border-t my-1 ${isRtl ? 'text-right' : 'text-left'}`}>{t('العمليات')}</div>
                 <button 
                   onClick={() => { setTopUpError(""); setShowTopUpModal(true); setIsDropdownOpen(false); }}
                   className={`w-full px-4 py-2 text-sm hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2.5 font-medium transition ${isRtl ? 'text-right flex-row' : 'text-left flex-row-reverse justify-end'}`}
                 >
-                  <span>{t('⚡ شحن المحفظة')}</span>
+                  <span>{t('شحن المحفظة')}</span>
                 </button>
                 <button 
                   onClick={() => { setShowStatementModal(true); setIsDropdownOpen(false); }}
                   className={`w-full px-4 py-2 text-sm hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2.5 font-medium transition ${isRtl ? 'text-right flex-row' : 'text-left flex-row-reverse justify-end'}`}
                 >
-                  <span>{t('📄 كشف الحساب')}</span>
+                  <span>{t('كشف الحساب')}</span>
                 </button>
                 
                 {userRole !== 'client' && (
@@ -602,7 +601,7 @@ export default function PaymentsPage() {
                         : 'hover:bg-blue-50 hover:text-blue-600 text-gray-800'
                     } ${isRtl ? 'text-right flex-row' : 'text-left flex-row-reverse justify-end'}`}
                   >
-                    <span>{t('💸 سحب الأرباح')} {paymentMethods.length === 0 ? t('(أضف وسيلة دفع أولاً)') : ''}</span>
+                    <span>{t('سحب الأرباح')} {paymentMethods.length === 0 ? t('') : ''}</span>
                   </button>
                 )}
               </div>
@@ -703,7 +702,7 @@ export default function PaymentsPage() {
               disabled={isSubmitting}
               className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-medium hover:bg-blue-700 transition disabled:opacity-50 text-sm shadow-md"
             >
-              {isSubmitting ? t('جاري التحقق والحفظ...') : t('حفظ وسيلة الدفع بأمان')}
+              {isSubmitting ? t('جاري التحقق والحفظ') : t('حفظ وسيلة الدفع بأمان')}
             </button>
           </form>
         </div>
@@ -715,7 +714,7 @@ export default function PaymentsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {paymentMethods.length === 0 ? (
             <p className="text-gray-400 text-sm col-span-2 bg-white p-6 rounded-2xl border border-gray-100 text-center shadow-sm">
-              {t('لا توجد وسائل دفع مسجلة حالياً. استخدم القائمة بالأعلى لإضافة وسيلة دفع جديدة.')}
+              {t('لا توجد وسائل دفع مسجلة حالياً')}
             </p>
           ) : (
             paymentMethods.map((method: any) => (

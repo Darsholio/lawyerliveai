@@ -44,6 +44,25 @@ const ProfilePage = () => {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
+        const prevHtmlOverflow = document.documentElement.style.overflow;
+        const prevBodyOverflow = document.body.style.overflow;
+        const prevHtmlHeight = document.documentElement.style.height;
+        const prevBodyHeight = document.body.style.height;
+
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        document.documentElement.style.height = '100dvh';
+        document.body.style.height = '100dvh';
+
+        return () => {
+            document.documentElement.style.overflow = prevHtmlOverflow;
+            document.body.style.overflow = prevBodyOverflow;
+            document.documentElement.style.height = prevHtmlHeight;
+            document.body.style.height = prevBodyHeight;
+        };
+    }, []);
+
+    useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (u) => {
             if (!u) {
                 setUser(null);
@@ -133,7 +152,7 @@ const ProfilePage = () => {
     };
 
     const StarRating = ({ avg }: { avg: number }) => (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 sm:gap-1">
             {[1, 2, 3, 4, 5].map((s) => (
                 <Star key={s} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${s <= Math.round(avg) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-200'}`} />
             ))}
@@ -141,21 +160,21 @@ const ProfilePage = () => {
     );
 
     if (isLoading && !userProfile) return (
-        <div className="h-dvh w-full overflow-hidden flex items-center justify-center bg-slate-50">
+        <div className="fixed inset-0 sm:static sm:h-dvh w-full overflow-hidden flex items-center justify-center bg-white">
             <Loader2 className="animate-spin text-blue-600" size={32} />
         </div>
     );
 
     return (
         <div
-            className="h-dvh w-full overflow-hidden flex flex-col justify-center bg-slate-50 px-3 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+52px)] sm:pt-16 pb-[max(0.5rem,env(safe-area-inset-bottom))] box-border"
+            className="fixed inset-0 sm:static sm:h-dvh w-full overflow-hidden flex flex-col bg-white sm:bg-slate-50 px-0 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+56px)] sm:pt-20 pb-[env(safe-area-inset-bottom,0px)] sm:pb-6 box-border"
             dir={isRtl ? 'rtl' : 'ltr'}
         >
-            <div className="container mx-auto max-w-2xl w-full overflow-hidden">
-                <Card className="rounded-[2rem] sm:rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-white">
-                    <CardHeader className="bg-slate-50 pb-3.5 pt-3.5 sm:pb-6 sm:pt-6 relative">
+            <div className="w-full h-full sm:h-auto sm:container sm:mx-auto sm:max-w-2xl flex flex-col overflow-hidden">
+                <Card className="w-full h-full sm:h-auto rounded-none sm:rounded-[2.5rem] border-0 shadow-none sm:shadow-xl overflow-hidden bg-white flex flex-col justify-between sm:justify-start">
+                    <CardHeader className="bg-white sm:bg-slate-50 px-4 pt-3 pb-2 sm:pb-6 sm:pt-6 relative shrink-0">
                         {isRefreshing && (
-                            <div className={`absolute top-3 ${isRtl ? 'left-4' : 'right-4'} text-blue-600`}>
+                            <div className={`absolute top-2 ${isRtl ? 'left-4' : 'right-4'} text-blue-600`}>
                                 <Loader2 className="animate-spin w-4 h-4" />
                             </div>
                         )}
@@ -164,9 +183,9 @@ const ProfilePage = () => {
                                 {userProfile?.userType === 'lawyer' ? (
                                     <DialogTrigger asChild>
                                         <div className="relative w-20 h-20 sm:w-24 sm:h-24 cursor-pointer group">
-                                            <Avatar className="w-20 h-20 sm:w-24 sm:h-24 border-4 border-white shadow-lg">
+                                            <Avatar className="w-20 h-20 sm:w-24 sm:h-24 border-2 sm:border-4 border-slate-100 sm:border-white shadow-sm sm:shadow-md">
                                                 <AvatarImage src={userProfile?.photoURL || undefined} />
-                                                <AvatarFallback><UserIcon className="w-9 h-9 text-slate-300" /></AvatarFallback>
+                                                <AvatarFallback><UserIcon className="w-8 h-8 text-slate-300" /></AvatarFallback>
                                             </Avatar>
                                             <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[11px] font-bold">
                                                 {t('تغيير الصورة')}
@@ -174,9 +193,9 @@ const ProfilePage = () => {
                                         </div>
                                     </DialogTrigger>
                                 ) : (
-                                    <Avatar className="w-20 h-20 sm:w-24 sm:h-24 border-4 border-white shadow-lg">
+                                    <Avatar className="w-20 h-20 sm:w-24 sm:h-24 border-2 sm:border-4 border-slate-100 sm:border-white shadow-sm sm:shadow-md">
                                         <AvatarImage src={userProfile?.photoURL || undefined} />
-                                        <AvatarFallback><UserIcon className="w-9 h-9 text-slate-300" /></AvatarFallback>
+                                        <AvatarFallback><UserIcon className="w-8 h-8 text-slate-300" /></AvatarFallback>
                                     </Avatar>
                                 )}
 
@@ -224,16 +243,16 @@ const ProfilePage = () => {
 
                             {/* تنبيه لو الصورة قيد المراجعة */}
                             {userProfile?.photoStatus === 'pending' && (
-                                <div className="mt-1 px-3 py-0.5 bg-amber-50 border border-amber-200 text-amber-700 rounded-full text-[11px] font-bold flex items-center gap-1.5">
-                                    <Clock size={13} />
+                                <div className="mt-1 px-2.5 py-0.5 bg-amber-50 border border-amber-200 text-amber-700 rounded-full text-[10px] sm:text-xs font-bold flex items-center gap-1">
+                                    <Clock size={12} />
                                     <span>{t('صورتك قيد المراجعة من الأدمن')}</span>
                                 </div>
                             )}
                         </div>
                     </CardHeader>
 
-                    <CardContent className="p-4 sm:p-6 space-y-3 sm:space-y-4">
-                        <div className="space-y-1.5 sm:space-y-2.5">
+                    <CardContent className="px-5 py-3 sm:p-6 space-y-3 sm:space-y-4 flex-1 sm:flex-initial flex flex-col justify-evenly sm:block overflow-hidden">
+                        <div className="space-y-2 sm:space-y-2.5">
                             <div className="flex items-center text-xs sm:text-sm py-0.5 truncate">
                                 <Mail className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-2.5' : 'mr-2.5'}`} />
                                 <span className={`font-bold text-blue-600 shrink-0 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('البريد')}</span>
@@ -262,11 +281,11 @@ const ProfilePage = () => {
                         </div>
 
                         {/* زرار تغيير كلمة السر في المنتصف تحت رقم القيد وفوق التقييم */}
-                        <div className="flex justify-center pt-0.5">
+                        <div className="flex justify-center">
                             <Button
                                 type="button"
                                 onClick={() => router.push('/change-password')}
-                                className="px-5 py-2.5 h-auto rounded-2xl bg-[#0f172a] hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]"
+                                className="px-6 py-2.5 h-auto rounded-2xl bg-[#0f172a] hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]"
                             >
                                 <KeyRound className="w-3.5 h-3.5" />
                                 <span>{t('تغيير كلمة السر')}</span>
