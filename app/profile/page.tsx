@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { auth, db } from '@/lib/firebase';
 import { doc, getDoc, collection, query, where, getDocs, updateDoc } from 'firebase/firestore';
 import { getStorage, ref, uploadString, getDownloadURL } from 'firebase/storage';
@@ -35,26 +35,35 @@ const ProfilePage = () => {
     const { t, language } = useLanguage();
     const isRtl = language === 'ar';
 
-    const [user, setUser] = useState<FirebaseUser | null>(null);
+    const [user, setUser] = useState<FirebaseUser | null>(() => auth.currentUser);
     const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
     const [ratings, setRatings] = useState({ lawyerAvg: 0, clientAvg: 0 });
     const [isLoading, setIsLoading] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (u) => {
-            if (!u) router.push('/login');
-            else setUser(u);
+            if (!u) {
+                setUser(null);
+                router.replace('/login');
+            } else {
+                setUser((prev) => (prev?.uid === u.uid ? prev : u));
+            }
         });
         return () => unsubscribe();
     }, [router]);
 
-    const fetchProfileData = async () => {
-        if (!user) return;
-        setIsLoading(true);
+    const fetchProfileData = useCallback(async (currentUser: FirebaseUser, hasExistingData: boolean) => {
+        if (!hasExistingData) {
+            setIsLoading(true);
+        } else {
+            setIsRefreshing(true);
+        }
+
         try {
-            const userDocSnap = await getDoc(doc(db, 'users', user.uid));
+            const userDocSnap = await getDoc(doc(db, 'users', currentUser.uid));
             if (userDocSnap.exists()) {
                 const userData = { id: userDocSnap.id, ...userDocSnap.data() } as UserProfile;
                 setUserProfile(userData);
@@ -62,7 +71,7 @@ const ProfilePage = () => {
                 // جلب التقييمات من كولكشن ratings إذا كان المستخدم محامياً
                 if (userData.userType === 'lawyer') {
                     // 1. تزكيات الزملاء (حسب colleagueId)
-                    const colleagueQuery = query(collection(db, 'ratings'), where('colleagueId', '==', user.uid));
+                    const colleagueQuery = query(collection(db, 'ratings'), where('colleagueId', '==', currentUser.uid));
                     const colleagueSnap = await getDocs(colleagueQuery);
                     let lTotal = 0, lCount = 0;
                     colleagueSnap.forEach(d => {
@@ -71,7 +80,7 @@ const ProfilePage = () => {
                     });
 
                     // 2. تقييم الموكلين (حسب lawyerId)
-                    const clientQuery = query(collection(db, 'ratings'), where('lawyerId', '==', user.uid));
+                    const clientQuery = query(collection(db, 'ratings'), where('lawyerId', '==', currentUser.uid));
                     const clientSnap = await getDocs(clientQuery);
                     let cTotal = 0, cCount = 0;
                     clientSnap.forEach(d => {
@@ -79,20 +88,24 @@ const ProfilePage = () => {
                         cCount++;
                     });
 
-                    setRatings({ 
-                        lawyerAvg: lCount ? lTotal / lCount : 0, 
-                        clientAvg: cCount ? cTotal / cCount : 0 
+                    setRatings({
+                        lawyerAvg: lCount ? lTotal / lCount : 0,
+                        clientAvg: cCount ? cTotal / cCount : 0
                     });
                 }
             }
-        } catch (e) { 
-            console.error("Error fetching data:", e); 
-        } finally { 
-            setIsLoading(false); 
+        } catch (e) {
+            console.error("Error fetching data:", e);
+        } finally {
+            setIsLoading(false);
+            setIsRefreshing(false);
         }
-    };
+    }, []);
 
-    useEffect(() => { fetchProfileData(); }, [user]);
+    useEffect(() => {
+        if (!user) return;
+        fetchProfileData(user, Boolean(userProfile));
+    }, [user?.uid, fetchProfileData]);
 
     // رفع الصورة الجديدة مع المراجعة
     const handleSaveImage = async (dataUrl: string) => {
@@ -104,8 +117,8 @@ const ProfilePage = () => {
             const storageRef = ref(getStorage(), `pending-profile-pictures/${user.uid}`);
             await uploadString(storageRef, dataUrl, 'data_url');
             const url = await getDownloadURL(storageRef);
-            
-            await updateDoc(doc(db, 'users', user.uid), { 
+
+            await updateDoc(doc(db, 'users', user.uid), {
                 pendingPhotoURL: url,
                 photoStatus: 'pending',
                 updatedAt: new Date().toISOString()
@@ -114,8 +127,8 @@ const ProfilePage = () => {
             setUserProfile(prev => prev ? { ...prev, pendingPhotoURL: url, photoStatus: 'pending' } : null);
             setDialogOpen(false);
             toast({ title: t("تم إرسال الصورة للمراجعة! ✅"), description: t("سيتم تحديث صورتك الشخصية بعد اعتمادها من إدارة المنصة.") });
-        } catch (e) { 
-            toast({ variant: "destructive", title: t("خطأ في الرفع ⚠️") }); 
+        } catch (e) {
+            toast({ variant: "destructive", title: t("خطأ في الرفع ⚠️") });
         }
     };
 
@@ -127,159 +140,170 @@ const ProfilePage = () => {
         </div>
     );
 
-    if (isLoading) return (
-        <div className="h-screen flex items-center justify-center bg-slate-50">
+    if (isLoading && !userProfile) return (
+        <div className="h-dvh w-full overflow-hidden flex items-center justify-center bg-slate-50">
             <Loader2 className="animate-spin text-blue-600" size={32} />
         </div>
     );
 
     return (
-        <div className="container mx-auto p-4 pt-24 max-w-2xl" dir={isRtl ? 'rtl' : 'ltr'}>
-            <Card className="rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-white">
-                <CardHeader className="bg-slate-50 pb-10 pt-10 relative">
-                    <div className="flex flex-col items-center">
-                        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                            {userProfile?.userType === 'lawyer' ? (
-                                <DialogTrigger asChild>
-                                    <div className="relative w-28 h-28 cursor-pointer group">
-                                        <Avatar className="w-28 h-28 border-4 border-white shadow-lg">
-                                            <AvatarImage src={userProfile?.photoURL || undefined} />
-                                            <AvatarFallback><UserIcon className="w-10 h-10 text-slate-300" /></AvatarFallback>
-                                        </Avatar>
-                                        <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold">
-                                            {t('تغيير الصورة')}
+        <div
+            className="h-dvh w-full overflow-hidden flex flex-col justify-center bg-slate-50 px-3 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+64px)] sm:pt-20 pb-[max(0.75rem,env(safe-area-inset-bottom))] box-border"
+            dir={isRtl ? 'rtl' : 'ltr'}
+        >
+            <div className="container mx-auto max-w-2xl w-full overflow-hidden">
+                <Card className="rounded-[2rem] sm:rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-white">
+                    <CardHeader className="bg-slate-50 pb-5 pt-5 sm:pb-8 sm:pt-8 relative">
+                        {isRefreshing && (
+                            <div className={`absolute top-3 ${isRtl ? 'left-4' : 'right-4'} text-blue-600`}>
+                                <Loader2 className="animate-spin w-4 h-4" />
+                            </div>
+                        )}
+                        <div className="flex flex-col items-center">
+                            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                                {userProfile?.userType === 'lawyer' ? (
+                                    <DialogTrigger asChild>
+                                        <div className="relative w-24 h-24 sm:w-28 sm:h-28 cursor-pointer group">
+                                            <Avatar className="w-24 h-24 sm:w-28 sm:h-28 border-4 border-white shadow-lg">
+                                                <AvatarImage src={userProfile?.photoURL || undefined} />
+                                                <AvatarFallback><UserIcon className="w-10 h-10 text-slate-300" /></AvatarFallback>
+                                            </Avatar>
+                                            <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold">
+                                                {t('تغيير الصورة')}
+                                            </div>
                                         </div>
-                                    </div>
-                                </DialogTrigger>
-                            ) : (
-                                <Avatar className="w-28 h-28 border-4 border-white shadow-lg">
-                                    <AvatarImage src={userProfile?.photoURL || undefined} />
-                                    <AvatarFallback><UserIcon className="w-10 h-10 text-slate-300" /></AvatarFallback>
-                                </Avatar>
+                                    </DialogTrigger>
+                                ) : (
+                                    <Avatar className="w-24 h-24 sm:w-28 sm:h-28 border-4 border-white shadow-lg">
+                                        <AvatarImage src={userProfile?.photoURL || undefined} />
+                                        <AvatarFallback><UserIcon className="w-10 h-10 text-slate-300" /></AvatarFallback>
+                                    </Avatar>
+                                )}
+
+                                {userProfile?.userType === 'lawyer' && (
+                                    <DialogContent className="sm:max-w-sm rounded-[2rem] text-center p-6" dir={isRtl ? 'rtl' : 'ltr'}>
+                                        <div className="space-y-1.5 text-center">
+                                            <DialogTitle className="text-lg font-bold">
+                                                {t('الصورة الشخصية')}
+                                            </DialogTitle>
+                                            <p className="text-xs text-slate-500">
+                                                {t('سيتم مراجعة الصورة قبل نشرها')}
+                                            </p>
+                                        </div>
+
+                                        <div className="flex flex-col items-center justify-center pt-4">
+                                            <Button
+                                                variant="outline"
+                                                className="w-full h-14 font-bold flex items-center justify-center gap-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 border-blue-200 text-base"
+                                                onClick={() => fileInputRef.current?.click()}
+                                            >
+                                                <ImageIcon className="w-5 h-5 text-blue-600" />
+                                                <span>{t('اختيار من الجهاز')}</span>
+                                            </Button>
+
+                                            <input
+                                                type="file"
+                                                ref={fileInputRef}
+                                                accept="image/*"
+                                                className="hidden"
+                                                onChange={(e) => {
+                                                    const f = e.target.files?.[0];
+                                                    if (f) {
+                                                        const r = new FileReader();
+                                                        r.onload = (ev) => handleSaveImage(ev.target?.result as string);
+                                                        r.readAsDataURL(f);
+                                                    }
+                                                }}
+                                            />
+                                        </div>
+                                    </DialogContent>
+                                )}
+                            </Dialog>
+
+                            <CardTitle className="text-xl sm:text-2xl font-black mt-3">{userProfile?.firstName} {userProfile?.lastName}</CardTitle>
+
+                            {/* تنبيه لو الصورة قيد المراجعة */}
+                            {userProfile?.photoStatus === 'pending' && (
+                                <div className="mt-1.5 px-3 py-1 bg-amber-50 border border-amber-200 text-amber-700 rounded-full text-xs font-bold flex items-center gap-1.5">
+                                    <Clock size={14} />
+                                    <span>{t('صورتك قيد المراجعة من الأدمن')}</span>
+                                </div>
                             )}
+                        </div>
+                    </CardHeader>
+
+                    <CardContent className="p-5 sm:p-8 space-y-4 sm:space-y-6">
+                        <div className="space-y-2 sm:space-y-3">
+                            <div className="flex items-center text-sm py-0.5 truncate">
+                                <Mail className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-3' : 'mr-3'}`} />
+                                <span className={`font-bold text-blue-600 shrink-0 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('البريد')}</span>
+                                <span className="truncate">{userProfile?.email}</span>
+                            </div>
+                            <div className="flex items-center text-sm py-0.5 truncate">
+                                <Phone className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-3' : 'mr-3'}`} />
+                                <span className={`font-bold text-blue-600 shrink-0 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('الهاتف')}</span>
+                                <span dir="ltr" className="truncate">{userProfile?.phoneNumber}</span>
+                            </div>
 
                             {userProfile?.userType === 'lawyer' && (
-                               <DialogContent className="sm:max-w-sm rounded-[2rem] text-center p-6" dir={isRtl ? 'rtl' : 'ltr'}>
-                               <div className="space-y-1.5 text-center">
-                                 <h2 className="text-lg font-bold">
-                                   {t('الصورة الشخصية')}
-                                 </h2>
-                                 <p className="text-xs text-slate-500">
-                                   {t('سيتم مراجعة الصورة قبل نشرها')}
-                                 </p>
-                               </div>
-                             
-                               <div className="flex flex-col items-center justify-center pt-4">
-                                 <Button 
-                                   variant="outline" 
-                                   className="w-full h-14 font-bold flex items-center justify-center gap-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 border-blue-200 text-base" 
-                                   onClick={() => fileInputRef.current?.click()}
-                                 >
-                                   <ImageIcon className="w-5 h-5 text-blue-600" />
-                                   <span>{t('اختيار من الجهاز')}</span>
-                                 </Button>
-                                 
-                                 <input 
-                                   type="file" 
-                                   ref={fileInputRef} 
-                                   accept="image/*" 
-                                   className="hidden" 
-                                   onChange={(e) => { 
-                                     const f = e.target.files?.[0]; 
-                                     if(f) { 
-                                       const r = new FileReader(); 
-                                       r.onload = (ev) => handleSaveImage(ev.target?.result as string); 
-                                       r.readAsDataURL(f); 
-                                     } 
-                                   }} 
-                                 />
-                               </div>
-                             </DialogContent>
+                                <>
+                                    <div className="flex items-center text-sm py-0.5 truncate">
+                                        <ShieldCheck className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-3' : 'mr-3'}`} />
+                                        <span className={`font-bold text-blue-600 shrink-0 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('التخصص')}</span>
+                                        <span className="truncate">{userProfile?.specialization || t('غير محدد')}</span>
+                                    </div>
+                                    <div className="flex items-center text-sm py-0.5 truncate">
+                                        <CheckCircle2 className={`w-4 h-4 text-slate-400 shrink-0 ${isRtl ? 'ml-3' : 'mr-3'}`} />
+                                        <span className={`font-bold text-blue-600 shrink-0 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('رقم القيد')}</span>
+                                        <span className="truncate">{userProfile?.barId || t('غير محدد')}</span>
+                                    </div>
+                                </>
                             )}
-                        </Dialog>
-
-                        <CardTitle className="text-2xl font-black mt-4">{userProfile?.firstName} {userProfile?.lastName}</CardTitle>
-                        
-                        {/* تنبيه لو الصورة قيد المراجعة */}
-                        {userProfile?.photoStatus === 'pending' && (
-                            <div className="mt-2 px-3 py-1 bg-amber-50 border border-amber-200 text-amber-700 rounded-full text-xs font-bold flex items-center gap-1.5">
-                                <Clock size={14} />
-                                <span>{t('صورتك قيد المراجعة من الأدمن')}</span>
-                            </div>
-                        )}
-                    </div>
-                </CardHeader>
-
-                <CardContent className="p-8 space-y-6">
-                    <div className="space-y-3">
-                        <div className="flex items-center text-sm py-1">
-                            <Mail className={`w-4 h-4 text-slate-400 ${isRtl ? 'ml-3' : 'mr-3'}`} /> 
-                            <span className={`font-bold text-blue-600 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('البريد')}</span> 
-                            {userProfile?.email}
                         </div>
-                        <div className="flex items-center text-sm py-1">
-                            <Phone className={`w-4 h-4 text-slate-400 ${isRtl ? 'ml-3' : 'mr-3'}`} /> 
-                            <span className={`font-bold text-blue-600 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('الهاتف')}</span> 
-                            {userProfile?.phoneNumber}
+
+                        {/* زرار تغيير كلمة السر في المنتصف تحت رقم القيد وفوق التقييم */}
+                        <div className="flex justify-center pt-0.5">
+                            <Button
+                                type="button"
+                                onClick={() => router.push('/change-password')}
+                                className="px-6 py-3 rounded-2xl bg-[#0f172a] hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]"
+                            >
+                                <KeyRound className="w-4 h-4" />
+                                <span>{t('تغيير كلمة السر')}</span>
+                            </Button>
                         </div>
-                        
+
+                        <Separator />
+
+                        {/* قسم التقييمات يظهر فقط للمحامين */}
                         {userProfile?.userType === 'lawyer' && (
-                            <>
-                                <div className="flex items-center text-sm py-1">
-                                    <ShieldCheck className={`w-4 h-4 text-slate-400 ${isRtl ? 'ml-3' : 'mr-3'}`} /> 
-                                    <span className={`font-bold text-blue-600 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('التخصص')}</span> 
-                                    {userProfile?.specialization || t('غير محدد')}
+                            <div className="space-y-3">
+                                <h3 className="text-xs sm:text-sm font-black text-slate-400 uppercase tracking-[0.2em] text-center">{t('التقييم')}</h3>
+
+                                <div className="p-3 sm:p-4 bg-indigo-50/50 rounded-[1.5rem] border border-indigo-100/50">
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-bold text-sm text-slate-600">{t('الزملاء')}</span>
+                                        <div className="flex items-center gap-2">
+                                            <StarRating avg={ratings.lawyerAvg} />
+                                            <span className="text-indigo-600 font-bold text-sm">{ratings.lawyerAvg.toFixed(1)}</span>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="flex items-center text-sm py-1">
-                                    <CheckCircle2 className={`w-4 h-4 text-slate-400 ${isRtl ? 'ml-3' : 'mr-3'}`} /> 
-                                    <span className={`font-bold text-blue-600 ${isRtl ? 'ml-2' : 'mr-2'}`}>{t('رقم القيد')}</span> 
-                                    {userProfile?.barId || t('غير محدد')}
+
+                                <div className="p-3 sm:p-4 bg-emerald-50/50 rounded-[1.5rem] border border-emerald-100/50">
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-bold text-sm text-slate-600">{t('الموكلين')}</span>
+                                        <div className="flex items-center gap-2">
+                                            <StarRating avg={ratings.clientAvg} />
+                                            <span className="text-emerald-600 font-bold text-sm">{ratings.clientAvg.toFixed(1)}</span>
+                                        </div>
+                                    </div>
                                 </div>
-                            </>
+                            </div>
                         )}
-                    </div>
-
-                    {/* زرار تغيير كلمة السر في المنتصف تحت رقم القيد وفوق التقييم */}
-                    <div className="flex justify-center pt-1">
-                        <Button
-                            type="button"
-                            onClick={() => router.push('/change-password')}
-                            className="px-6 py-3 rounded-2xl bg-[#0f172a] hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]"
-                        >
-                            <KeyRound className="w-4 h-4" />
-                            <span>{t('تغيير كلمة السر')}</span>
-                        </Button>
-                    </div>
-                    
-                    <Separator />
-                    
-                    {/* قسم التقييمات يظهر فقط للمحامين */}
-                    {userProfile?.userType === 'lawyer' && (
-                        <div className="space-y-4">
-<h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em] text-center">{t('التقييم')}</h3>                            
-                            <div className="p-4 bg-indigo-50/50 rounded-[1.5rem] border border-indigo-100/50">
-                                 <div className="flex items-center justify-between">
-                                    <span className="font-bold text-slate-600">{t('الزملاء')}</span>
-                                    <div className="flex items-center gap-2">
-                                        <StarRating avg={ratings.lawyerAvg} />
-                                        <span className="text-indigo-600 font-bold">{ratings.lawyerAvg.toFixed(1)}</span>
-                                    </div>
-                                 </div>
-                            </div>
-
-                            <div className="p-4 bg-emerald-50/50 rounded-[1.5rem] border border-emerald-100/50">
-                                 <div className="flex items-center justify-between">
-                                    <span className="font-bold text-slate-600">{t('الموكلين')}</span>
-                                    <div className="flex items-center gap-2">
-                                        <StarRating avg={ratings.clientAvg} />
-                                        <span className="text-emerald-600 font-bold">{ratings.clientAvg.toFixed(1)}</span>
-                                    </div>
-                                 </div>
-                            </div>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     );
 };

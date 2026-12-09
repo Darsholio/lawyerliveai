@@ -1,8 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { auth, db } from '@/lib/firebase';
-import { sendPasswordResetEmail, updatePassword } from 'firebase/auth';
+import {
+  updatePassword,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  sendPasswordResetEmail,
+  type ConfirmationResult,
+} from 'firebase/auth';
 import {
   collection,
   query,
@@ -19,28 +25,54 @@ import { Card } from '@/components/ui/card';
 import {
   Loader2,
   ArrowRight,
-  CheckCircle2,
-  MailCheck,
   Lock,
   Eye,
   EyeOff,
-  Clock,
+  CheckCircle2,
+  MailCheck,
   ShieldCheck,
+  MessageSquare,
+  MessageCircle,
+  Mail,
+  Check,
+  RotateCcw,
+  UserCheck,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/components/language-switcher';
 
-type ChannelOption = 'email' | 'phone' | null;
+type OtpChannel = 'whatsapp' | 'sms' | 'email';
+
+interface FoundUserRecord {
+  id: string;
+  data: Record<string, any>;
+}
+
+const RESEND_COOLDOWN_SECONDS = 60;
 
 const maskPhoneNumber = (rawPhone: string): string => {
   const trimmed = (rawPhone || '').trim();
-  if (!trimmed) return '••••••••';
+  if (!trimmed) return '••••••••••';
   const digitsOnly = trimmed.replace(/\D/g, '');
   if (digitsOnly.length <= 4) return '••••';
-  const visibleEnd = digitsOnly.slice(-4);
+
   const prefix = trimmed.startsWith('+') ? '+' : '';
-  const maskedCount = Math.max(4, digitsOnly.length - 4);
-  return `${prefix}${'•'.repeat(maskedCount)} ${visibleEnd}`;
+  const visibleStart = digitsOnly.slice(0, 3);
+  const visibleEnd = digitsOnly.slice(-2);
+  const hiddenCount = Math.max(3, digitsOnly.length - (visibleStart.length + visibleEnd.length));
+
+  return `${prefix}${visibleStart}${'•'.repeat(hiddenCount)}${visibleEnd}`;
+};
+
+const maskEmailAddress = (rawEmail: string): string => {
+  const trimmed = (rawEmail || '').trim();
+  if (!trimmed || !trimmed.includes('@')) return '••••••@••••.com';
+  const [localPart, domainPart] = trimmed.split('@');
+  if (!localPart || !domainPart) return '••••••@••••.com';
+
+  const visibleStart = localPart.slice(0, 2);
+  const maskedLocal = `${visibleStart}${'•'.repeat(Math.max(3, localPart.length - visibleStart.length))}`;
+  return `${maskedLocal}@${domainPart}`;
 };
 
 const normalizeDigits = (val: string): string => (val || '').replace(/\D/g, '');
@@ -61,6 +93,10 @@ const formatToE164 = (rawPhone: string): string | null => {
     return `+20${digits.slice(1)}`;
   }
 
+  if (digits.length === 10 && digits.startsWith('1')) {
+    return `+20${digits}`;
+  }
+
   if (digits.length === 12 && digits.startsWith('20')) {
     return `+${digits}`;
   }
@@ -72,69 +108,130 @@ const formatToE164 = (rawPhone: string): string | null => {
   return null;
 };
 
-const getCycleDaysByRole = (role: unknown): number => {
-  return role === 'admin' ? 90 : 180;
+const resolveUserPhone = (data: Record<string, any> | undefined): string => {
+  if (!data) return '';
+  const candidates = [
+    data.fullPhoneE164,
+    data.phoneNumber,
+    data.phone,
+    data.mobile,
+  ];
+  for (const candidate of candidates) {
+    if (candidate === null || candidate === undefined) continue;
+    const str = String(candidate).trim();
+    if (str) return str;
+  }
+  return '';
 };
 
-export default function ForgotPassword() {
+const isAccountActive = (data: Record<string, any> | undefined): boolean => {
+  if (!data) return false;
+  const rawStatus = data.status ?? data.accountStatus ?? data.state ?? '';
+  const normalized = String(rawStatus).trim().toLowerCase();
+  return normalized === 'active' || normalized === 'نشط';
+};
+
+export default function ForgotPasswordPage() {
   const router = useRouter();
   const { t, language } = useLanguage();
 
-  // تبدأ بـ null حتى تكون الدوائر فاضية ويختار المستخدم بنفسه
-  const [selectedChannel, setSelectedChannel] = useState<ChannelOption>(null);
-  const [stage, setStage] = useState<'select' | 'email_sent' | 'otp' | 'new_password' | 'done'>('select');
+  const recaptchaContainerRef = useRef<HTMLDivElement | null>(null);
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
+  const smsConfirmationRef = useRef<ConfirmationResult | null>(null);
+  const recaptchaCounterRef = useRef<number>(0);
 
-  const [emailInput, setEmailInput] = useState('');
-  const [phoneMatchInput, setPhoneMatchInput] = useState('');
-  const [maskedPhone, setMaskedPhone] = useState('');
+  const [stage, setStage] = useState<'identify' | 'select' | 'otp_verify' | 'new_password' | 'email_sent' | 'done'>('identify');
+  const [identityInput, setIdentityInput] = useState('');
+
   const [targetUserId, setTargetUserId] = useState('');
-  const [targetUserRole, setTargetUserRole] = useState('client');
   const [resolvedEmail, setResolvedEmail] = useState('');
-  const [targetPhoneE164, setTargetPhoneE164] = useState('');
+  const [maskedEmail, setMaskedEmail] = useState('');
+  const [registeredPhone, setRegisteredPhone] = useState('');
+  const [maskedPhone, setMaskedPhone] = useState('');
 
+  const [otpChannel, setOtpChannel] = useState<OtpChannel | null>(null);
   const [otpInput, setOtpInput] = useState('');
+  const [targetPhoneE164, setTargetPhoneE164] = useState('');
+  const [emailResetSent, setEmailResetSent] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPw, setShowNewPw] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [error, setError] = useState('');
 
-  const findUserByEmail = async (rawEmail: string) => {
-    const cleanEmail = rawEmail.trim().toLowerCase();
-    const usersRef = collection(db, 'users');
-    const q = query(usersRef, where('email', '==', cleanEmail), limit(1));
-    const snap = await getDocs(q);
-    if (snap.empty) return null;
-    return { id: snap.docs[0].id, data: snap.docs[0].data() };
+  const clearRecaptchaVerifier = () => {
+    if (recaptchaVerifierRef.current) {
+      try {
+        recaptchaVerifierRef.current.clear();
+      } catch {
+        // تجاهل أخطاء التنظيف
+      }
+      recaptchaVerifierRef.current = null;
+    }
+    if (recaptchaContainerRef.current) {
+      recaptchaContainerRef.current.innerHTML = '';
+    }
   };
 
-  const findUserByPhone = async (rawInput: string) => {
-    const cleanInput = rawInput.trim();
-    const digitsInput = normalizeDigits(cleanInput);
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
+  useEffect(() => {
+    return () => {
+      clearRecaptchaVerifier();
+    };
+  }, []);
+
+  const findUserInDatabase = async (rawIdentity: string): Promise<FoundUserRecord | null> => {
+    const clean = rawIdentity.trim();
+    if (!clean) return null;
+
     const usersRef = collection(db, 'users');
 
-    const candidates = Array.from(
-      new Set([
-        cleanInput,
-        digitsInput,
-        digitsInput.startsWith('0') ? digitsInput.slice(1) : '',
-      ].filter(Boolean))
+    if (clean.includes('@')) {
+      const cleanEmail = clean.toLowerCase();
+      const qEmail = query(usersRef, where('email', '==', cleanEmail), limit(1));
+      const snapEmail = await getDocs(qEmail);
+      if (!snapEmail.empty) {
+        return { id: snapEmail.docs[0].id, data: snapEmail.docs[0].data() };
+      }
+    }
+
+    const digitsInput = normalizeDigits(clean);
+    const phoneCandidates = Array.from(
+      new Set(
+        [
+          clean,
+          formatToE164(clean) || '',
+          digitsInput,
+          digitsInput.startsWith('0') ? digitsInput.slice(1) : '',
+        ].filter(Boolean)
+      )
     );
 
-    for (const candidate of candidates) {
-      const q = query(usersRef, where('phoneNumber', '==', candidate), limit(1));
-      const snap = await getDocs(q);
-      if (!snap.empty) {
-        return { id: snap.docs[0].id, data: snap.docs[0].data() };
+    for (const field of ['fullPhoneE164', 'phoneNumber', 'phone', 'mobile']) {
+      for (const candidate of phoneCandidates) {
+        const qPhone = query(usersRef, where(field, '==', candidate), limit(1));
+        const snapPhone = await getDocs(qPhone);
+        if (!snapPhone.empty) {
+          return { id: snapPhone.docs[0].id, data: snapPhone.docs[0].data() };
+        }
       }
     }
 
     if (digitsInput.length >= 8) {
-      const allSnap = await getDocs(query(usersRef, limit(200)));
+      const allSnap = await getDocs(query(usersRef, limit(250)));
       const matched = allSnap.docs.find((d) => {
-        const storedDigits = normalizeDigits(String(d.data()?.phoneNumber || ''));
+        const storedDigits = normalizeDigits(resolveUserPhone(d.data()));
         return (
           storedDigits &&
           (storedDigits === digitsInput ||
@@ -143,129 +240,274 @@ export default function ForgotPassword() {
               storedDigits.endsWith(digitsInput.slice(-9))))
         );
       });
-      if (matched) return { id: matched.id, data: matched.data() };
+      if (matched) {
+        return { id: matched.id, data: matched.data() };
+      }
     }
 
     return null;
   };
 
-  const handleChooseChannel = (channel: 'email' | 'phone') => {
-    setSelectedChannel(channel);
-    setError('');
-    setTargetPhoneE164('');
-    if (channel === 'phone' && phoneMatchInput.trim()) {
-      findUserByPhone(phoneMatchInput).then((found) => {
-        if (found?.data?.phoneNumber) {
-          setMaskedPhone(maskPhoneNumber(String(found.data.phoneNumber)));
-        }
-      });
-    }
-  };
-
-  const handleContinue = async (e: React.FormEvent) => {
+  const handleIdentifyUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    if (!selectedChannel) {
-      setError(t('اختر أولاً طريقة الاستعادة: البريد الإلكتروني أم رقم الهاتف'));
+    if (!identityInput.trim()) {
+      setError(t('يرجى إدخال البريد الإلكتروني أو رقم الهاتف المسجل'));
       return;
     }
 
     setIsLoading(true);
     try {
-      // 1. حالة البريد الإلكتروني: يبعت لينك إعادة التعيين
-      if (selectedChannel === 'email') {
-        const cleanEmail = emailInput.trim().toLowerCase();
-        const found = await findUserByEmail(cleanEmail);
-        if (!found) {
-          setError(t('عذراً هذا البريد غير مسجل'));
-          setIsLoading(false);
-          return;
-        }
-
-        const actionCodeSettings =
-          typeof window !== 'undefined'
-            ? {
-                url: `${window.location.origin}/login`,
-                handleCodeInApp: false,
-              }
-            : undefined;
-
-        await sendPasswordResetEmail(auth, cleanEmail, actionCodeSettings);
-        setResolvedEmail(cleanEmail);
-        setStage('email_sent');
+      const found = await findUserInDatabase(identityInput);
+      if (!found) {
+        setError(t('هذا الحساب غير مسجل في قاعدة البيانات'));
         return;
       }
 
-      // 2. حالة رقم الهاتف: يطابق الرقم ويبعت كود التحقق OTP عبر واتساب
-      const found = await findUserByPhone(phoneMatchInput);
-      if (!found || !found.data?.phoneNumber) {
-        setError(t('الرقم المدخل غير مطابق للرقم المسجل في حسابك'));
-        setIsLoading(false);
+      if (!isAccountActive(found.data)) {
+        setError(t('لا يمكن الآن حاول لاحقاً'));
         return;
       }
 
-      const rawStoredPhone = String(found.data.phoneNumber).trim();
-      const enteredDigits = normalizeDigits(phoneMatchInput);
-      const storedDigits = normalizeDigits(rawStoredPhone);
-      const isMatched =
-        enteredDigits.length >= 8 &&
-        (storedDigits === enteredDigits ||
-          (storedDigits.length >= 9 &&
-            enteredDigits.length >= 9 &&
-            storedDigits.endsWith(enteredDigits.slice(-9))));
+      const emailVal = String(found.data?.email || '').trim().toLowerCase();
+      const phoneVal = resolveUserPhone(found.data);
 
-      if (!isMatched) {
-        setError(t('الرقم المدخل غير مطابق للرقم المسجل في حسابك'));
-        setIsLoading(false);
-        return;
-      }
-
-      const e164Phone = formatToE164(rawStoredPhone);
-      if (!e164Phone) {
-        setError(t('صيغة رقم الهاتف المسجل غير صالحة لإرسال رمز التحقق'));
-        setIsLoading(false);
-        return;
-      }
-
-      const res = await fetch('/api/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: e164Phone,
-          uid: found.id,
-          purpose: 'forgot_password',
-          language,
-        }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.ok) {
-        setError(data?.message ? t(data.message) : t('تعذر إتمام الطلب، حاول مرة أخرى'));
-        return;
-      }
-
-      setTargetPhoneE164(e164Phone);
       setTargetUserId(found.id);
-      setTargetUserRole(String(found.data?.userType || found.data?.role || 'client'));
-      setMaskedPhone(maskPhoneNumber(rawStoredPhone));
-      setResolvedEmail(String(found.data?.email || '').trim().toLowerCase());
-      setStage('otp');
-    } catch (err: any) {
-      console.error('ForgotPassword Error:', err?.code || err);
-      setError(t('تعذر إتمام الطلب، حاول مرة أخرى'));
+      setResolvedEmail(emailVal);
+      setMaskedEmail(emailVal ? maskEmailAddress(emailVal) : '••••••@••••.com');
+      setRegisteredPhone(phoneVal);
+      setMaskedPhone(phoneVal ? maskPhoneNumber(phoneVal) : '••••••••••');
+      setOtpChannel(null);
+      setOtpInput('');
+      setEmailResetSent(false);
+      setStage('select');
+    } catch (err) {
+      console.error('ForgotPassword Identify Error:', err);
+      setError(t('لا يمكن الآن حاول لاحقاً'));
     } finally {
       setIsLoading(false);
     }
   };
 
+  const createFreshRecaptchaVerifier = (): RecaptchaVerifier => {
+    clearRecaptchaVerifier();
+
+    const hostEl = recaptchaContainerRef.current;
+    if (!hostEl) {
+      throw new Error('RECAPTCHA_CONTAINER_MISSING');
+    }
+
+    recaptchaCounterRef.current += 1;
+    const childEl = document.createElement('div');
+    childEl.id = `recaptcha-forgot-slot-${recaptchaCounterRef.current}-${Date.now()}`;
+    hostEl.appendChild(childEl);
+
+    const verifier = new RecaptchaVerifier(auth, childEl, {
+      size: 'invisible',
+    });
+
+    recaptchaVerifierRef.current = verifier;
+    return verifier;
+  };
+
+  const verifyTargetUserActive = async (): Promise<boolean> => {
+    if (!targetUserId) {
+      setError(t('يرجى تحديد الحساب أولاً'));
+      setStage('identify');
+      return false;
+    }
+
+    const found = await findUserInDatabase(resolvedEmail || registeredPhone || identityInput);
+    if (!found || found.id !== targetUserId) {
+      setError(t('هذا الحساب غير مسجل في قاعدة البيانات'));
+      setStage('identify');
+      return false;
+    }
+
+    if (!isAccountActive(found.data)) {
+      setError(t('لا يمكن الآن حاول لاحقاً'));
+      return false;
+    }
+
+    return true;
+  };
+
+  const dispatchOtpToChannel = async (channel: OtpChannel) => {
+    const activeOk = await verifyTargetUserActive();
+    if (!activeOk) {
+      throw new Error('ACCOUNT_NOT_ACTIVE_OR_MISSING');
+    }
+
+    if (channel === 'email') {
+      if (!resolvedEmail) {
+        throw new Error(t('لا يوجد بريد إلكتروني مسجل لهذا الحساب'));
+      }
+      const actionCodeSettings =
+        typeof window !== 'undefined'
+          ? {
+              url: `${window.location.origin}/login`,
+              handleCodeInApp: false,
+            }
+          : undefined;
+
+      await sendPasswordResetEmail(auth, resolvedEmail, actionCodeSettings);
+      setEmailResetSent(true);
+      return;
+    }
+
+    if (!registeredPhone) {
+      throw new Error(t('لا يوجد رقم هاتف مسجل لهذا الحساب'));
+    }
+
+    const e164Phone = formatToE164(registeredPhone);
+    if (!e164Phone) {
+      throw new Error(t('صيغة رقم الهاتف المسجل غير صالحة لإرسال رمز التحقق'));
+    }
+
+    if (channel === 'sms') {
+      const appVerifier = createFreshRecaptchaVerifier();
+      const confirmation = await signInWithPhoneNumber(auth, e164Phone, appVerifier);
+      smsConfirmationRef.current = confirmation;
+      setTargetPhoneE164(e164Phone);
+      setEmailResetSent(false);
+      return;
+    }
+
+    const res = await fetch('/api/otp/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phone: e164Phone,
+        uid: targetUserId,
+        purpose: 'forgot_password',
+        channel: 'whatsapp',
+        language,
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.ok) {
+      if (res.status === 504) {
+        throw new Error(
+          t('انتهت مهلة الاتصال بالخادم أثناء إرسال الرمز، جرّب القناة الأخرى أو أعد المحاولة')
+        );
+      }
+      throw new Error(data?.message ? t(data.message) : t('تعذر إرسال رمز التحقق'));
+    }
+
+    setTargetPhoneE164(e164Phone);
+    setEmailResetSent(false);
+  };
+
+  const handleOtpDispatchError = (err: any, channel: OtpChannel) => {
+    if (err?.message === 'ACCOUNT_NOT_ACTIVE_OR_MISSING') return;
+    console.error('ForgotPassword Dispatch Error:', err);
+
+    if (channel === 'email') {
+      const errCode = err?.code || '';
+      if (errCode === 'auth/too-many-requests') {
+        setError(t('تم إيقاف إرسال رسائل البريد مؤقتاً بسبب كثرة المحاولات؛ يُرجى المحاولة بعد عدة دقائق'));
+      } else {
+        setError(err?.message ? t(err.message) : t('تعذر إرسال رابط إعادة التعيين إلى البريد الإلكتروني'));
+      }
+      return;
+    }
+
+    if (channel === 'sms') {
+      clearRecaptchaVerifier();
+      const errCode = err?.code || '';
+      if (errCode === 'auth/too-many-requests') {
+        setError(
+          t(
+            'تم إيقاف إرسال الرسائل النصية مؤقتاً بسبب كثرة المحاولات؛ يُرجى المحاولة بعد عدة دقائق أو اختيار واتساب أو البريد الإلكتروني الآن'
+          )
+        );
+      } else if (errCode === 'auth/internal-error-encountered') {
+        setError(t('تعذر إرسال الرسالة النصية حالياً، جرّب واتساب أو البريد الإلكتروني أو أعد المحاولة'));
+      } else {
+        setError(err?.message ? t(err.message) : t('تعذر إرسال رمز التحقق عبر الرسالة النصية'));
+      }
+      return;
+    }
+
+    setError(err?.message ? t(err.message) : t('تعذر إرسال رمز التحقق'));
+  };
+
+  const handleSendChannel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (!otpChannel) {
+      setError(t('يرجى اختيار وسيلة استلام رمز التحقق أولاً'));
+      return;
+    }
+
+    if (resendCooldown > 0) {
+      setError(`${t('يرجى الانتظار')} ${resendCooldown} ${t('ثانية قبل طلب رمز جديد')}`);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await dispatchOtpToChannel(otpChannel);
+      setOtpInput('');
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      if (otpChannel === 'email') {
+        setStage('email_sent');
+      } else {
+        setStage('otp_verify');
+      }
+    } catch (err: any) {
+      handleOtpDispatchError(err, otpChannel);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setError('');
+    if (!otpChannel || resendCooldown > 0 || isResending) return;
+
+    setIsResending(true);
+    try {
+      await dispatchOtpToChannel(otpChannel);
+      setOtpInput('');
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    } catch (err: any) {
+      handleOtpDispatchError(err, otpChannel);
+    } finally {
+      setIsResending(false);
+    }
+  };
+
   const handleConfirmOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!targetPhoneE164) return;
+    if (!otpChannel || otpChannel === 'email') return;
+
     setIsLoading(true);
     setError('');
 
     try {
+      const activeOk = await verifyTargetUserActive();
+      if (!activeOk) return;
+
+      if (!targetPhoneE164) {
+        setError(t('انتهت جلسة رمز التحقق، يرجى إعادة إرسال الرمز'));
+        return;
+      }
+
+      if (otpChannel === 'sms') {
+        const confirmation = smsConfirmationRef.current;
+        if (!confirmation) {
+          setError(t('انتهت جلسة رمز التحقق، يرجى إعادة إرسال الرمز'));
+          return;
+        }
+        await confirmation.confirm(otpInput.trim());
+        setStage('new_password');
+        return;
+      }
+
       const res = await fetch('/api/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -273,6 +515,7 @@ export default function ForgotPassword() {
           phone: targetPhoneE164,
           code: otpInput.trim(),
           uid: targetUserId || null,
+          channel: 'whatsapp',
           purpose: 'forgot_password',
         }),
       });
@@ -284,8 +527,8 @@ export default function ForgotPassword() {
       }
 
       setStage('new_password');
-    } catch (err: any) {
-      console.error('OTP Confirm Error:', err?.code || err);
+    } catch (err) {
+      console.error('ForgotPassword OTP Confirm Error:', err);
       setError(t('رمز التحقق غير صحيح أو منتهي الصلاحية'));
     } finally {
       setIsLoading(false);
@@ -308,8 +551,8 @@ export default function ForgotPassword() {
 
     setIsLoading(true);
     try {
-      const nextCycleDays = getCycleDaysByRole(targetUserRole);
-      const nextDueDate = new Date(Date.now() + nextCycleDays * 24 * 60 * 60 * 1000);
+      const activeOk = await verifyTargetUserActive();
+      if (!activeOk) return;
 
       if (auth.currentUser) {
         await updatePassword(auth.currentUser, newPassword);
@@ -318,9 +561,7 @@ export default function ForgotPassword() {
       if (targetUserId) {
         await updateDoc(doc(db, 'users', targetUserId), {
           lastPasswordChangeAt: serverTimestamp(),
-          passwordCycleDays: nextCycleDays,
-          nextPasswordChangeDueAt: nextDueDate,
-          passwordVerifiedChannel: 'whatsapp',
+          passwordVerifiedChannel: otpChannel || 'whatsapp',
           passwordVerifiedAt: serverTimestamp(),
         });
       }
@@ -329,189 +570,255 @@ export default function ForgotPassword() {
       setConfirmPassword('');
       setStage('done');
     } catch (err: any) {
-      console.error('Save Password Error:', err?.code || err);
+      console.error('ForgotPassword Save Error:', err?.code || err);
       if (err?.code === 'auth/requires-recent-login') {
-        setError(t('لأسباب أمنية، يرجى تسجيل الدخول ثم استخدام تغيير كلمة السر من الحساب'));
+        setError(t('لأسباب أمنية، يرجى استخدام رابط البريد الإلكتروني أو تسجيل الدخول أولاً'));
       } else if (err?.code === 'auth/weak-password') {
         setError(t('كلمة المرور الجديدة ضعيفة، اختر كلمة أقوى'));
       } else {
-        setError(t('تعذر تحديث كلمة المرور، حاول مرة أخرى'));
+        setError(t('لا يمكن الآن حاول لاحقاً'));
       }
     } finally {
       setIsLoading(false);
     }
   };
 
-  const activeCycleDays = getCycleDaysByRole(targetUserRole);
+  const channelOptions: Array<{
+    id: OtpChannel;
+    title: string;
+    maskedValue: string;
+    icon: React.ReactNode;
+    activeClass: string;
+    badgeClass: string;
+  }> = [
+    {
+      id: 'whatsapp',
+      title: t('واتساب'),
+      maskedValue: maskedPhone,
+      icon: <MessageCircle size={18} className="shrink-0" />,
+      activeClass: 'border-emerald-600 bg-emerald-50/80 text-slate-900',
+      badgeClass: 'bg-emerald-600 border-emerald-600 text-white',
+    },
+    {
+      id: 'sms',
+      title: t('رسالة نصية'),
+      maskedValue: maskedPhone,
+      icon: <MessageSquare size={18} className="shrink-0" />,
+      activeClass: 'border-indigo-600 bg-indigo-50/80 text-slate-900',
+      badgeClass: 'bg-indigo-600 border-indigo-600 text-white',
+    },
+    {
+      id: 'email',
+      title: t('البريد الإلكتروني'),
+      maskedValue: maskedEmail,
+      icon: <Mail size={18} className="shrink-0" />,
+      activeClass: 'border-slate-900 bg-slate-100/90 text-slate-900',
+      badgeClass: 'bg-slate-900 border-slate-900 text-white',
+    },
+  ];
+
+  const isSendReady = Boolean(otpChannel) && !isLoading && resendCooldown <= 0;
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-slate-50 p-4"
       dir={language === 'ar' ? 'rtl' : 'ltr'}
+      className="fixed inset-0 h-dvh w-screen overflow-hidden flex items-center justify-center bg-slate-50 px-4 sm:px-6 pb-4 sm:pb-6 pt-[calc(env(safe-area-inset-top,0px)+84px)] sm:pt-24 box-border"
     >
-      <Card className="p-8 sm:p-10 rounded-[2.5rem] border-none shadow-2xl max-w-md w-full bg-white text-right">
+      <div ref={recaptchaContainerRef} className="hidden" />
+
+      <Card className="p-5 sm:p-8 rounded-[2.25rem] border-none shadow-2xl max-w-md w-full max-h-full overflow-hidden bg-white text-start transition-all flex flex-col justify-between gap-3.5">
         {stage === 'email_sent' ? (
           <div className="text-center space-y-5 py-4">
-            <div className="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto border border-emerald-100">
-              <MailCheck size={42} />
+            <div className="w-18 h-18 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto border border-emerald-100">
+              <MailCheck size={38} />
             </div>
-            <h2 className="text-2xl font-black text-slate-900">{t('افحص بريدك')}</h2>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900">{t('افحص بريدك')}</h2>
             <p className="text-slate-500 font-bold text-xs leading-relaxed px-2">
               {t('لقد أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني')}
-              <span className="text-slate-900 font-black block mt-1 font-mono" dir="ltr">
-                {resolvedEmail}
+              <span className="text-slate-900 font-black block mt-1.5 font-mono" dir="ltr">
+                {maskedEmail || resolvedEmail}
               </span>
             </p>
             <Button
               onClick={() => router.push('/login')}
-              className="w-full py-6 rounded-2xl bg-[#0f172a] text-white font-black hover:bg-black transition-all"
+              className="w-full py-5.5 rounded-2xl bg-[#0f172a] text-white font-black hover:bg-black transition-all"
             >
               {t('العودة لتسجيل الدخول')}
             </Button>
           </div>
         ) : stage === 'done' ? (
-          <div className="text-center space-y-5 py-6">
-            <div className="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto border border-emerald-100">
-              <CheckCircle2 size={42} />
+          <div className="text-center space-y-5 py-4">
+            <div className="w-18 h-18 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto border border-emerald-100">
+              <CheckCircle2 size={38} />
             </div>
-            <h2 className="text-2xl font-black text-slate-900">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900">
               {t('تم تحديث كلمة السر بنجاح')}
             </h2>
-            <p className="text-slate-500 font-bold text-xs leading-relaxed px-2 flex items-center justify-center gap-1.5">
-              <Clock size={14} className="text-indigo-600 shrink-0" />
-              <span>
-                {t('تم بدء دورة أمان جديدة لمدة')} {activeCycleDays} {t('يوم')}
-              </span>
-            </p>
             <Button
               onClick={() => router.push('/login')}
-              className="w-full py-6 rounded-2xl bg-[#0f172a] text-white font-black hover:bg-black transition-all"
+              className="w-full py-5.5 rounded-2xl bg-[#0f172a] text-white font-black hover:bg-black transition-all"
             >
               {t('العودة لتسجيل الدخول')}
             </Button>
           </div>
         ) : (
           <>
-            <div className="text-center mb-6 space-y-1.5">
-              <div className="w-14 h-14 bg-[#0f172a] text-white rounded-2xl flex items-center justify-center mx-auto mb-2 shadow-lg">
-                <Lock size={26} />
+            <div className="text-center space-y-1">
+              <div className="w-12 h-12 sm:w-13 sm:h-13 bg-[#0f172a] text-white rounded-2xl flex items-center justify-center mx-auto mb-1 shadow-xl">
+                <Lock size={23} />
               </div>
-              <h1 className="text-2xl font-black text-slate-900">{t('نسيت كلمة السر؟')}</h1>
-              <p className="text-slate-400 font-bold text-xs">
-                {t('اختر طريقة الاستعادة للمتابعة')}
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
+                {t('نسيت كلمة السر؟')}
+              </h1>
+              <p className="text-slate-500 font-bold text-xs leading-relaxed">
+                {stage === 'identify'
+                  ? t('أدخل بريدك الإلكتروني أو رقم هاتفك المسجل لنعرف حسابك')
+                  : t('اختر وسيلة استلام رمز التحقق')}
               </p>
             </div>
 
             {error && (
-              <div className="bg-red-50 text-red-600 p-3.5 rounded-2xl text-xs font-bold mb-5 text-center border border-red-100">
+              <div
+                dir={language === 'ar' ? 'rtl' : 'ltr'}
+                className="bg-red-50 text-red-600 p-3 rounded-2xl text-xs font-bold border border-red-100 text-start leading-relaxed"
+              >
                 {error}
               </div>
             )}
 
-            {stage === 'select' && (
-              <form onSubmit={handleContinue} className="space-y-4">
-                <div className="space-y-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleChooseChannel('email')}
-                    className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border text-xs font-black transition-all ${
-                      selectedChannel === 'email'
-                        ? 'border-[#0f172a] bg-slate-50 text-slate-900'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span>{t('إرسال رابط استعادة إلى البريد الإلكتروني')}</span>
-                    <span
-                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                        selectedChannel === 'email' ? 'border-[#0f172a]' : 'border-slate-300'
-                      }`}
-                    >
-                      {selectedChannel === 'email' && (
-                        <span className="w-2 h-2 rounded-full bg-[#0f172a]" />
-                      )}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleChooseChannel('phone')}
-                    className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border text-xs font-black transition-all ${
-                      selectedChannel === 'phone'
-                        ? 'border-[#0f172a] bg-slate-50 text-slate-900'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span>{t('إرسال كود تحقق OTP إلى رقم الهاتف')}</span>
-                    <span
-                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                        selectedChannel === 'phone' ? 'border-[#0f172a]' : 'border-slate-300'
-                      }`}
-                    >
-                      {selectedChannel === 'phone' && (
-                        <span className="w-2 h-2 rounded-full bg-[#0f172a]" />
-                      )}
-                    </span>
-                  </button>
+            {stage === 'identify' && (
+              <form onSubmit={handleIdentifyUser} className="space-y-3.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-700 bg-slate-50 px-3.5 py-2.5 rounded-2xl border border-slate-100 leading-relaxed">
+                  <UserCheck size={16} className="text-indigo-600 shrink-0" />
+                  <span>{t('مين حضرتك')}</span>
                 </div>
 
-                {selectedChannel === 'email' && (
-                  <Input
-                    type="email"
-                    placeholder={t('البريد الالكتروني')}
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                    className="rounded-2xl py-6 border-slate-200 bg-slate-50 text-center font-bold text-slate-900"
-                    required
-                  />
-                )}
+                <Input
+                  type="text"
+                  placeholder={t('البريد الإلكتروني أو رقم الهاتف')}
+                  value={identityInput}
+                  onChange={(e) => setIdentityInput(e.target.value)}
+                  className="rounded-2xl py-5.5 border-slate-200 bg-slate-50 text-center text-sm font-bold text-slate-900"
+                  dir="ltr"
+                  required
+                />
 
-                {selectedChannel === 'phone' && (
-                  <div className="space-y-2.5">
-                    {maskedPhone && (
-                      <div className="text-center text-xs font-bold text-slate-500">
-                        {t('الرقم المسجل')}:{' '}
-                        <span className="font-mono text-slate-800" dir="ltr">
-                          {maskedPhone}
-                        </span>
-                      </div>
-                    )}
-                    <Input
-                      type="tel"
-                      placeholder={t('أدخل رقم الهاتف المطابق للرقم المسجل')}
-                      value={phoneMatchInput}
-                      onChange={(e) => setPhoneMatchInput(e.target.value)}
-                      className="rounded-2xl py-6 border-slate-200 bg-slate-50 text-center font-mono text-sm font-bold text-slate-900"
-                      dir="ltr"
-                      required
-                    />
-                  </div>
-                )}
-
-                {selectedChannel && (
-                  <Button
-                    type="submit"
-                    disabled={isLoading}
-                    className="w-full py-6 rounded-2xl bg-[#0f172a] font-black text-sm text-white hover:bg-black transition-all"
-                  >
-                    {isLoading ? (
-                      <Loader2 className="animate-spin mx-auto" />
-                    ) : selectedChannel === 'email' ? (
-                      t('إرسال الرابط')
-                    ) : (
-                      t('إرسال رمز التحقق')
-                    )}
-                  </Button>
-                )}
+                <Button
+                  type="submit"
+                  disabled={isLoading || !identityInput.trim()}
+                  className={`w-full py-5.5 rounded-2xl font-black text-base transition-all mt-1 ${
+                    identityInput.trim() && !isLoading
+                      ? 'bg-[#0f172a] text-white hover:bg-black shadow-lg'
+                      : 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
+                  }`}
+                >
+                  {isLoading ? <Loader2 className="animate-spin mx-auto" /> : t('متابعة')}
+                </Button>
               </form>
             )}
 
-            {stage === 'otp' && (
-              <form onSubmit={handleConfirmOtp} className="space-y-4">
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-center space-y-1">
-                  <p className="text-xs font-bold text-slate-500">
-                    {t('تم إرسال رمز التحقق إلى رقم الهاتف')}
+            {stage === 'select' && (
+              <form onSubmit={handleSendChannel} className="space-y-3.5">
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs font-bold">
+                  <span className="text-slate-500">{t('الحساب المحدد')}:</span>
+                  <span className="font-mono font-black text-slate-800 truncate" dir="ltr">
+                    {maskedEmail || maskedPhone}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStage('identify');
+                      setOtpChannel(null);
+                      setError('');
+                      clearRecaptchaVerifier();
+                    }}
+                    className="text-indigo-600 hover:underline font-black shrink-0"
+                  >
+                    {t('تغيير')}
+                  </button>
+                </div>
+
+                <div className="space-y-2.5">
+                  {channelOptions.map((option) => {
+                    const isSelected = otpChannel === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => {
+                          setOtpChannel(option.id);
+                          setError('');
+                          clearRecaptchaVerifier();
+                        }}
+                        className={`w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border transition-all text-start ${
+                          isSelected
+                            ? `${option.activeClass} shadow-xs`
+                            : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100/70'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                              isSelected
+                                ? option.badgeClass
+                                : 'border-slate-300 bg-white text-transparent'
+                            }`}
+                          >
+                            <Check size={12} strokeWidth={3} />
+                          </span>
+                          <span className="text-slate-600 shrink-0">{option.icon}</span>
+                          <span className="text-xs sm:text-sm font-black leading-snug">
+                            {option.title}
+                          </span>
+                        </div>
+
+                        <span
+                          dir="ltr"
+                          className="font-mono text-xs font-bold text-slate-600 shrink-0"
+                        >
+                          {option.maskedValue}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {resendCooldown > 0 && (
+                  <p className="text-center text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl py-2 px-3 leading-relaxed">
+                    {t('يرجى الانتظار')} <span className="font-mono font-black">{resendCooldown}</span>{' '}
+                    {t('ثانية قبل طلب رمز جديد')}
                   </p>
-                  <p className="text-xs font-black font-mono text-slate-900" dir="ltr">
+                )}
+
+                <Button
+                  type="submit"
+                  disabled={!isSendReady}
+                  className={`w-full py-5.5 rounded-2xl font-black text-base transition-all mt-1 ${
+                    isSendReady
+                      ? 'bg-[#0f172a] text-white hover:bg-black shadow-lg'
+                      : 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
+                  }`}
+                >
+                  {isLoading ? (
+                    <Loader2 className="animate-spin mx-auto" />
+                  ) : resendCooldown > 0 ? (
+                    `${t('إعادة الإرسال بعد')} ${resendCooldown}s`
+                  ) : (
+                    t('إرسال')
+                  )}
+                </Button>
+              </form>
+            )}
+
+            {stage === 'otp_verify' && (
+              <form onSubmit={handleConfirmOtp} className="space-y-3.5">
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-center space-y-1">
+                  <p className="text-xs font-bold text-slate-500 leading-relaxed">
+                    {otpChannel === 'whatsapp'
+                      ? t('تم إرسال رمز التحقق عبر واتساب إلى الرقم المسجل')
+                      : t('تم إرسال رمز التحقق عبر رسالة نصية إلى الرقم المسجل')}
+                  </p>
+                  <p className="text-xs sm:text-sm font-black font-mono text-slate-900" dir="ltr">
                     {maskedPhone}
                   </p>
                 </div>
@@ -522,17 +829,41 @@ export default function ForgotPassword() {
                   placeholder={t('أدخل رمز التحقق')}
                   value={otpInput}
                   onChange={(e) => setOtpInput(e.target.value)}
-                  className="rounded-2xl py-6 border-slate-200 bg-slate-50 text-center font-mono text-lg font-bold tracking-widest text-slate-900"
+                  className="rounded-2xl py-5.5 border-slate-100 bg-slate-50 text-center font-mono text-lg font-bold tracking-widest text-slate-900"
                   required
                 />
 
                 <Button
                   type="submit"
-                  disabled={isLoading}
-                  className="w-full py-6 rounded-2xl bg-[#0f172a] font-black text-sm text-white hover:bg-black transition-all"
+                  disabled={isLoading || isResending}
+                  className="w-full py-5.5 rounded-2xl bg-indigo-600 font-black text-base text-white hover:bg-indigo-700 transition-all shadow-lg"
                 >
                   {isLoading ? <Loader2 className="animate-spin mx-auto" /> : t('تأكيد الرمز')}
                 </Button>
+
+                <div className="flex items-center justify-center pt-0.5">
+                  {resendCooldown > 0 ? (
+                    <p className="text-center text-xs font-bold text-slate-500 leading-relaxed">
+                      {t('إعادة الإرسال متاحة بعد')}{' '}
+                      <span className="font-mono font-black text-indigo-600">{resendCooldown}</span>{' '}
+                      {t('ثانية')}
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleResendOtp}
+                      disabled={isResending || isLoading}
+                      className="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-black text-indigo-600 hover:text-indigo-800 transition-colors disabled:opacity-60"
+                    >
+                      {isResending ? (
+                        <Loader2 className="animate-spin" size={15} />
+                      ) : (
+                        <RotateCcw size={15} />
+                      )}
+                      <span>{t('إعادة إرسال رمز التحقق')}</span>
+                    </button>
+                  )}
+                </div>
 
                 <button
                   type="button"
@@ -540,19 +871,20 @@ export default function ForgotPassword() {
                     setStage('select');
                     setOtpInput('');
                     setError('');
+                    clearRecaptchaVerifier();
                   }}
-                  className="w-full text-center text-xs font-bold text-slate-400 hover:text-slate-800 pt-1"
+                  className="w-full text-center text-xs font-bold text-slate-400 hover:text-slate-800 transition-colors"
                 >
-                  {t('تغيير طريقة أو بيانات التحقق')}
+                  {t('تغيير وسيلة الإرسال')}
                 </button>
               </form>
             )}
 
             {stage === 'new_password' && (
-              <form onSubmit={handleSaveNewPassword} className="space-y-4">
-                <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 px-3.5 py-2.5 rounded-2xl border border-emerald-200">
+              <form onSubmit={handleSaveNewPassword} className="space-y-3.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 px-3.5 py-2.5 rounded-2xl border border-emerald-200 leading-relaxed">
                   <ShieldCheck size={16} className="shrink-0" />
-                  <span>{t('تم التحقق بنجاح، أدخل كلمة المرور الجديدة')}</span>
+                  <span>{t('تم التحقق يمكنك الآن تعيين كلمة المرور الجديدة')}</span>
                 </div>
 
                 <div className="relative">
@@ -561,7 +893,7 @@ export default function ForgotPassword() {
                     placeholder={t('كلمة المرور الجديدة')}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className={`rounded-2xl py-6 border-slate-200 bg-slate-50 font-bold text-slate-900 ${
+                    className={`rounded-2xl py-5.5 border-slate-100 bg-slate-50 font-bold text-slate-900 ${
                       language === 'ar' ? 'text-right pr-4 pl-11' : 'text-left pl-4 pr-11'
                     }`}
                     required
@@ -582,7 +914,7 @@ export default function ForgotPassword() {
                   placeholder={t('تأكيد كلمة المرور الجديدة')}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className={`rounded-2xl py-6 border-slate-200 bg-slate-50 font-bold text-slate-900 ${
+                  className={`rounded-2xl py-5.5 border-slate-100 bg-slate-50 font-bold text-slate-900 ${
                     language === 'ar' ? 'text-right' : 'text-left'
                   }`}
                   required
@@ -591,7 +923,7 @@ export default function ForgotPassword() {
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-6 rounded-2xl bg-[#0f172a] font-black text-sm text-white hover:bg-black transition-all"
+                  className="w-full py-5.5 rounded-2xl bg-[#0f172a] font-black text-base text-white hover:bg-black transition-all shadow-lg mt-1"
                 >
                   {isLoading ? <Loader2 className="animate-spin mx-auto" /> : t('حفظ كلمة المرور الجديدة')}
                 </Button>
@@ -601,7 +933,7 @@ export default function ForgotPassword() {
             <button
               type="button"
               onClick={() => router.push('/login')}
-              className="w-full flex items-center justify-center gap-2 text-slate-400 font-bold text-xs hover:text-slate-900 transition-colors pt-5"
+              className="w-full flex items-center justify-center gap-2 text-slate-400 font-bold text-xs hover:text-slate-900 transition-colors pt-1.5"
             >
               <span className="text-blue-600 font-bold">{t('العودة لتسجيل الدخول')}</span>
               <ArrowRight size={14} />

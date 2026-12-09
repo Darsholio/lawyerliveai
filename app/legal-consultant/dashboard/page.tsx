@@ -46,7 +46,7 @@ export default function ConsultantDashboard() {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState<boolean>(false);
   const [isSavingLocation, setIsSavingLocation] = useState<boolean>(false);
 
-  // الاستماع لإعداد تفعيل أو إيقاف تحقق واتساب في التسجيل
+  // الاستماع لإعداد تفعيل أو إيقاف التحقق في التسجيل
   useEffect(() => {
     if (!db) return;
     const unsubscribe = onSnapshot(doc(db, 'settings', 'global_config'), (snap) => {
@@ -148,8 +148,8 @@ export default function ConsultantDashboard() {
       toast({
         title: t("تم حفظ الإعدادات ✅"),
         description: nextValue
-          ? t("تم تشغيل تحقق واتساب عند التسجيل")
-          : t("تم إيقاف تحقق واتساب عند التسجيل"),
+          ? t("تم تشغيل التحقق عند التسجيل")
+          : t("تم إيقاف التحقق عند التسجيل"),
       });
     } catch (err) {
       console.error("Error toggling whatsappOtpEnabled:", err);
@@ -195,7 +195,7 @@ export default function ConsultantDashboard() {
 
   if (isUserLoading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-dvh flex items-center justify-center bg-slate-50">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-black"></div>
       </div>
     );
@@ -234,46 +234,53 @@ export default function ConsultantDashboard() {
     }
   };
 
+  const tileCardClass =
+    'p-2 w-28 h-24 sm:w-32 sm:h-24 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 transition-transform shrink-0';
+  const tileIconBoxClass = 'p-1.5 rounded-xl flex items-center justify-center';
+
   return (
-    <div className="min-h-screen bg-[#f8fafc] p-6 pt-24" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-      <div className="max-w-4xl mx-auto space-y-6">
+    <div
+      className="min-h-dvh w-full overflow-y-auto overflow-x-hidden bg-[#f8fafc] px-3 sm:px-6 pb-8 pt-[calc(env(safe-area-inset-top,0px)+28px)] sm:pt-8 box-border"
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
+    >
+      <div className="max-w-4xl mx-auto space-y-4">
         
-        <div className={`mb-6 flex justify-between items-center px-2 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
+        <div className={`mb-3 flex justify-between items-center px-1 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
           <div>
-            <p className="text-slate-500 font-bold">{t('أهلاً درش الدنيا كلها تحت رجلك')}</p>
+            <p className="text-slate-500 font-bold text-sm sm:text-base">{t('أهلاً درش الدنيا كلها تحت رجلك')}</p>
           </div>
           {isOwner && (
-            <div className="flex items-center gap-2 text-red-600 bg-amber-50 px-4 py-2 rounded-2xl border border-red-100">
+            <div className="flex items-center gap-2 text-red-600 bg-amber-50 px-3 py-1.5 rounded-2xl border border-red-100 shrink-0">
               <span className="text-xs font-black">{t('وضع المالك')}</span>
             </div>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
           {sections.map((section) => (
             <Card 
               key={section.path}
               onClick={() => router.push(section.path)}
-              className="p-2 w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 transition-transform"
+              className={tileCardClass}
             >
-              <div className={`${section.color} p-2 rounded-xl flex items-center justify-center`}>
+              <div className={`${section.color} ${tileIconBoxClass}`}>
                 {typeof section.icon === 'string' ? (
-                  <img src={section.icon} alt={section.title} className="w-[22px] h-[22px] object-contain" />
+                  <img src={section.icon} alt={section.title} className="w-[19px] h-[19px] object-contain" />
                 ) : (
-                  <section.icon size={22} strokeWidth={2.5} />
+                  <section.icon size={19} strokeWidth={2.5} />
                 )}
               </div>
-              <span className="font-semibold text-slate-700 text-xs text-center w-full truncate">{section.title}</span>
+              <span className="font-semibold text-slate-700 text-[11px] text-center w-full truncate">{section.title}</span>
             </Card>
           ))}
 
-          {/* زرار تحكم تحقق واتساب عند التسجيل (ON / OFF) */}
+          {/* زرار تحكم التحقق عند التسجيل (ON / OFF) */}
           <Card
             onClick={handleToggleWhatsappOtp}
-            className="p-2 w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 transition-transform"
+            className={tileCardClass}
           >
             <span
-              className={`absolute top-2 left-2 px-2 py-0.5 rounded-full font-black text-[10px] shadow-sm ${
+              className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full font-black text-[9px] shadow-sm ${
                 whatsappOtpEnabled
                   ? 'bg-emerald-600 text-white'
                   : 'bg-slate-200 text-slate-700'
@@ -281,82 +288,82 @@ export default function ConsultantDashboard() {
             >
               {isTogglingWhatsappOtp ? '...' : whatsappOtpEnabled ? 'ON' : 'OFF'}
             </span>
-            <div className={`p-2 rounded-xl flex items-center justify-center ${
+            <div className={`${tileIconBoxClass} ${
               whatsappOtpEnabled ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'
             }`}>
-              <MessageSquare size={22} strokeWidth={2.5} />
+              <MessageSquare size={19} strokeWidth={2.5} />
             </div>
-            <span className="font-semibold text-slate-700 text-xs text-center w-full truncate">
-              {t('تحقق واتساب')}
+            <span className="font-semibold text-slate-700 text-[11px] text-center w-full truncate">
+              {t('تحقق')}
             </span>
           </Card>
 
           {/* زرار أخطاء النظام الجديد مع العداد */}
           <Card 
             onClick={() => router.push('/legal-consultant/system-errors')}
-            className="p-2 w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 transition-transform"
+            className={tileCardClass}
           >
             {unreadErrorsCount > 0 && (
-              <span className="absolute -top-2 left-2 px-2 py-0.5 rounded-full bg-rose-500 text-white font-black text-[10px] shadow-sm animate-bounce">
+              <span className="absolute -top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-black text-[9px] shadow-sm animate-bounce">
                 {unreadErrorsCount}
               </span>
             )}
-            <div className="bg-rose-50 text-rose-600 p-2 rounded-xl flex items-center justify-center">
-              <Bug size={22} strokeWidth={2.5} />
+            <div className={`bg-rose-50 text-rose-600 ${tileIconBoxClass}`}>
+              <Bug size={19} strokeWidth={2.5} />
             </div>
-            <span className="font-semibold text-slate-700 text-xs text-center w-full truncate">{t('أخطاء النظام')}</span>
+            <span className="font-semibold text-slate-700 text-[11px] text-center w-full truncate">{t('أخطاء النظام')}</span>
           </Card>
 
           {/* 1. كارت طلبات المستخدمين (Live Monitoring) */}
           <Card 
             onClick={() => router.push('/admin/users-management')}
-            className="p-2 w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 transition-transform"
+            className={tileCardClass}
           >
-            <div className="bg-purple-50 text-purple-600 p-2 rounded-xl flex items-center justify-center">
-              <Handshake size={22} strokeWidth={2.5} />
+            <div className={`bg-purple-50 text-purple-600 ${tileIconBoxClass}`}>
+              <Handshake size={19} strokeWidth={2.5} />
             </div>
-            <span className="font-semibold text-slate-700 text-xs text-center w-full truncate">{t('طلبات المستخدمين')}</span>
+            <span className="font-semibold text-slate-700 text-[11px] text-center w-full truncate">{t('طلبات المستخدمين')}</span>
           </Card>
 
           {/* 2. كارت طلبات سحب الأرباح */}
           <Card 
             onClick={() => router.push('/admin/payouts')}
-            className="p-2 w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 transition-transform"
+            className={tileCardClass}
           >
             {pendingPayoutsCount > 0 && (
-              <span className="absolute -top-2 left-2 px-2 py-0.5 rounded-full bg-rose-500 text-white font-black text-[10px] shadow-sm animate-bounce">
+              <span className="absolute -top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-black text-[9px] shadow-sm animate-bounce">
                 {pendingPayoutsCount}
               </span>
             )}
-            <div className="bg-amber-50 text-amber-600 p-2 rounded-xl flex items-center justify-center text-lg">
+            <div className={`bg-amber-50 text-amber-600 ${tileIconBoxClass} text-base leading-none`}>
               💸
             </div>
-            <span className="font-semibold text-slate-700 text-xs text-center w-full truncate">{t('طلبات سحب الأرباح')}</span>
+            <span className="font-semibold text-slate-700 text-[11px] text-center w-full truncate">{t('طلبات سحب الأرباح')}</span>
           </Card>
 
           {/* 3. كارت مراجعة الصور */}
           <Card 
             onClick={() => router.push('/admin/pending-photos')}
-            className="p-2 w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 transition-transform"
+            className={tileCardClass}
           >
             {pendingPhotosCount > 0 && (
-              <span className="absolute -top-2 left-2 px-2 py-0.5 rounded-full bg-rose-500 text-white font-black text-[10px] shadow-sm animate-bounce">
+              <span className="absolute -top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-black text-[9px] shadow-sm animate-bounce">
                 {pendingPhotosCount}
               </span>
             )}
-            <div className="bg-amber-50 text-amber-600 p-2 rounded-xl flex items-center justify-center">
-              <Camera size={22} strokeWidth={2.5} />
+            <div className={`bg-amber-50 text-amber-600 ${tileIconBoxClass}`}>
+              <Camera size={19} strokeWidth={2.5} />
             </div>
-            <span className="font-semibold text-slate-700 text-xs text-center w-full truncate">{t('فحص الصور')}</span>
+            <span className="font-semibold text-slate-700 text-[11px] text-center w-full truncate">{t('فحص الصور')}</span>
           </Card>
 
           <Dialog open={isLocationModalOpen} onOpenChange={setIsLocationModalOpen}>
             <DialogTrigger asChild>
-              <Card className="p-2 w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 transition-transform">
-                <div className="bg-sky-50 text-sky-600 p-2 rounded-xl flex items-center justify-center">
-                  <Clock size={22} strokeWidth={2.5} />
+              <Card className={tileCardClass}>
+                <div className={`bg-sky-50 text-sky-600 ${tileIconBoxClass}`}>
+                  <Clock size={19} strokeWidth={2.5} />
                 </div>
-                <span className="font-semibold text-slate-700 text-xs text-center w-full truncate">{t('تحديث الموقع')}</span>
+                <span className="font-semibold text-slate-700 text-[11px] text-center w-full truncate">{t('تحديث الموقع')}</span>
               </Card>
             </DialogTrigger>
             <DialogContent className="rounded-[2.5rem] p-6 max-w-md border-none" dir={language === 'ar' ? 'rtl' : 'ltr'}>
@@ -424,34 +431,34 @@ export default function ConsultantDashboard() {
             </DialogContent>
           </Dialog>
 
-          <div className="my-6">
+          <div className="p-2 w-28 h-24 sm:w-32 sm:h-24 rounded-2xl bg-white shadow-sm flex items-center justify-center overflow-hidden hover:scale-105 transition-transform shrink-0 [&_div]:!m-0 [&_div]:!p-0 [&_div]:!w-full [&_div]:!h-full [&_div]:!rounded-none [&_div]:!shadow-none [&_div]:!gap-1 [&_button]:!m-0 [&_button]:!p-0 [&_button]:!w-full [&_button]:!h-full [&_button]:!rounded-none [&_button]:!shadow-none [&_button]:!gap-1 [&_svg]:!w-[19px] [&_svg]:!h-[19px] [&_span]:!text-[11px] [&_span]:!font-semibold [&_span]:!leading-tight [&_span]:!truncate [&_span]:!max-w-full">
             <PlatformSyncButton />
           </div>
 
           <Card 
             onClick={() => router.push('/legal-consultant/admin-accounts-review')}
-            className="p-2 w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 transition-transform"
+            className={tileCardClass}
           >
             {pendingAdminsCount > 0 && (
-              <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-red-600 text-white font-black text-[10px] shadow-sm animate-pulse">
+              <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-red-600 text-white font-black text-[9px] shadow-sm animate-pulse">
                 {pendingAdminsCount}
               </span>
             )}
-            <div className="bg-amber-50 text-amber-600 p-2 rounded-xl flex items-center justify-center">
-              <ShieldCheck size={22} strokeWidth={2.5} />
+            <div className={`bg-amber-50 text-amber-600 ${tileIconBoxClass}`}>
+              <ShieldCheck size={19} strokeWidth={2.5} />
             </div>
-            <span className="font-semibold text-slate-700 text-xs text-center w-full truncate">{t('مراجعة حسابات المديرين')}</span>
+            <span className="font-semibold text-slate-700 text-[11px] text-center w-full truncate">{t('مراجعة حسابات المديرين')}</span>
           </Card>
 
           {isOwner && (
             <Card 
               onClick={handleSwitchToLawyer}
-              className="p-2 w-36 h-28 rounded-2xl bg-indigo-50 border-2 border-indigo-100 shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 hover:bg-indigo-600 hover:text-white transition-all group"
+              className="p-2 w-28 h-24 sm:w-32 sm:h-24 rounded-2xl bg-indigo-50 border-2 border-indigo-100 shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 hover:bg-indigo-600 hover:text-white transition-all group shrink-0"
             >
-              <div className="bg-white p-2 rounded-xl text-indigo-600 group-hover:rotate-180 transition-transform duration-700 shadow-sm">
-                <RefreshCw size={22} strokeWidth={2.5} />
+              <div className="bg-white p-1.5 rounded-xl text-indigo-600 group-hover:rotate-180 transition-transform duration-700 shadow-sm">
+                <RefreshCw size={19} strokeWidth={2.5} />
               </div>
-              <span className="font-semibold text-slate-700 text-xs text-center w-full group-hover:text-white truncate">{t('تبديل لنظام المحامي')}</span>
+              <span className="font-semibold text-slate-700 text-[11px] text-center w-full group-hover:text-white truncate">{t('تبديل لنظام المحامي')}</span>
             </Card>
           )}
         </div>

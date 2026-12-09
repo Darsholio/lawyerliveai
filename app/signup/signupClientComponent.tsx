@@ -1,12 +1,19 @@
 'use client';
 
-import React, { useState, Suspense, useEffect } from 'react';
+import React, { useState, Suspense, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { auth, db } from '@/lib/firebase';
-import { createUserWithEmailAndPassword, updateProfile, signOut } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  updateProfile,
+  signOut,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  type ConfirmationResult,
+} from 'firebase/auth';
 import {
   doc,
   setDoc,
@@ -21,8 +28,20 @@ import {
 } from 'firebase/firestore';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
-import { Loader2, ShieldCheck, Phone, Eye, EyeOff } from 'lucide-react';
+import {
+  Loader2,
+  ShieldCheck,
+  Phone,
+  Eye,
+  EyeOff,
+  MessageCircle,
+  MessageSquare,
+} from 'lucide-react';
 import { useLanguage } from '@/components/language-switcher';
+
+type VerificationMethod = 'whatsapp' | 'sms';
+
+const ATTORNEY_DEV_LOGO_SRC = '/Attorney-Developer-logo-black&white.png';
 
 const maskPhoneNumber = (rawPhone: string): string => {
   const trimmed = (rawPhone || '').trim();
@@ -77,7 +96,17 @@ function SignupForm() {
   const { t, language, setLanguage } = useLanguage();
   const isRtl = language === 'ar';
 
+  const recaptchaContainerRef = useRef<HTMLDivElement | null>(null);
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
+  const smsConfirmationRef = useRef<ConfirmationResult | null>(null);
+  const recaptchaCounterRef = useRef<number>(0);
+
   const [selectedRole, setSelectedRole] = useState<string>(initialRole);
+
+  // إعداد تفعيل التحقق من لوحة المستشار + اختيار فاضي افتراضياً بين واتساب ورسالة نصية
+  const [verificationEnabled, setVerificationEnabled] = useState<boolean>(true);
+  const [selectedVerificationMethod, setSelectedVerificationMethod] =
+    useState<VerificationMethod | null>(null);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -102,7 +131,34 @@ function SignupForm() {
   const [otpSent, setOtpSent] = useState(false);
   const [otpInput, setOtpInput] = useState('');
 
+  const clearRecaptchaVerifier = () => {
+    if (recaptchaVerifierRef.current) {
+      try {
+        recaptchaVerifierRef.current.clear();
+      } catch {
+        // تجاهل أخطاء التنظيف
+      }
+      recaptchaVerifierRef.current = null;
+    }
+    if (recaptchaContainerRef.current) {
+      recaptchaContainerRef.current.innerHTML = '';
+    }
+  };
+
   useEffect(() => {
+    let active = true;
+    const loadVerificationConfig = async () => {
+      try {
+        const configSnap = await getDoc(doc(db, 'settings', 'global_config'));
+        if (active && configSnap.exists()) {
+          setVerificationEnabled(configSnap.data()?.whatsappOtpEnabled !== false);
+        }
+      } catch {
+        // الافتراضي مفعّل
+      }
+    };
+    loadVerificationConfig();
+
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(async (pos) => {
         try {
@@ -119,7 +175,30 @@ function SignupForm() {
         }
       });
     }
+
+    return () => {
+      active = false;
+      clearRecaptchaVerifier();
+    };
   }, []);
+
+  const createFreshRecaptchaVerifier = (): RecaptchaVerifier => {
+    clearRecaptchaVerifier();
+    const hostEl = recaptchaContainerRef.current;
+    if (!hostEl) {
+      throw new Error('RECAPTCHA_CONTAINER_MISSING');
+    }
+    recaptchaCounterRef.current += 1;
+    const childEl = document.createElement('div');
+    childEl.id = `recaptcha-signup-slot-${recaptchaCounterRef.current}-${Date.now()}`;
+    hostEl.appendChild(childEl);
+
+    const verifier = new RecaptchaVerifier(auth, childEl, {
+      size: 'invisible',
+    });
+    recaptchaVerifierRef.current = verifier;
+    return verifier;
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -133,10 +212,23 @@ function SignupForm() {
     setFormData({ ...formData, [name]: value });
   };
 
-  const sendOtpToRegisteredPhone = async (e164Phone: string, uid?: string | null) => {
+  const sendOtpToRegisteredPhone = async (
+    e164Phone: string,
+    uid?: string | null,
+    methodOverride?: VerificationMethod | null
+  ) => {
+    const method = methodOverride ?? selectedVerificationMethod ?? 'whatsapp';
     setIsLoading(true);
     setError('');
     try {
+      if (method === 'sms') {
+        const appVerifier = createFreshRecaptchaVerifier();
+        const confirmation = await signInWithPhoneNumber(auth, e164Phone, appVerifier);
+        smsConfirmationRef.current = confirmation;
+        setOtpSent(true);
+        return;
+      }
+
       const res = await fetch('/api/otp/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -144,6 +236,7 @@ function SignupForm() {
           phone: e164Phone,
           uid: uid ?? createdUserUid ?? null,
           purpose: 'signup',
+          channel: 'whatsapp',
           language,
         }),
       });
@@ -155,9 +248,18 @@ function SignupForm() {
       }
 
       setOtpSent(true);
-    } catch (err) {
-      console.error('Signup WhatsApp OTP Error:', err);
-      setError(t('تعذر إرسال رمز التحقق للرقم المسجل'));
+    } catch (err: any) {
+      console.error('Signup OTP Error:', err);
+      if (method === 'sms') {
+        clearRecaptchaVerifier();
+        if (err?.code === 'auth/too-many-requests') {
+          setError(t('تم تجاوز الحد المسموح لطلبات الرسائل النصية، يرجى الانتظار قليلاً'));
+        } else {
+          setError(t('تعذر إرسال رمز التحقق للرقم المسجل'));
+        }
+      } else {
+        setError(t('تعذر إرسال رمز التحقق للرقم المسجل'));
+      }
     } finally {
       setIsLoading(false);
     }
@@ -168,6 +270,23 @@ function SignupForm() {
 
     if (!selectedRole) {
       setError(t('يرجى اختيار نوع الحساب أولاً'));
+      return;
+    }
+
+    // --- التحقق من إعداد التحقق من لوحة المستشار ---
+    let whatsappOtpEnabled = verificationEnabled;
+    try {
+      const configSnap = await getDoc(doc(db, 'settings', 'global_config'));
+      if (configSnap.exists()) {
+        whatsappOtpEnabled = configSnap.data()?.whatsappOtpEnabled !== false;
+        setVerificationEnabled(whatsappOtpEnabled);
+      }
+    } catch (cfgErr) {
+      console.error('Error reading whatsappOtpEnabled config:', cfgErr);
+    }
+
+    if (whatsappOtpEnabled && !selectedVerificationMethod) {
+      setError(t('يرجى اختيار وسيلة التحقق: واتساب أو رسالة نصية'));
       return;
     }
 
@@ -290,17 +409,6 @@ function SignupForm() {
         });
       }
 
-      // --- التحقق من إعداد مفتاح واتساب (ON / OFF) من لوحة المستشار ---
-      let whatsappOtpEnabled = true;
-      try {
-        const configSnap = await getDoc(doc(db, 'settings', 'global_config'));
-        if (configSnap.exists()) {
-          whatsappOtpEnabled = configSnap.data()?.whatsappOtpEnabled !== false;
-        }
-      } catch (cfgErr) {
-        console.error('Error reading whatsappOtpEnabled config:', cfgErr);
-      }
-
       if (!whatsappOtpEnabled) {
         const nextStatus = selectedRole === 'admin' ? 'pending' : 'active';
         await updateDoc(doc(db, 'users', user.uid), {
@@ -318,10 +426,10 @@ function SignupForm() {
         return;
       }
 
-      // --- الانتقال داخل نفس الصفحة لخطوة التحقق من رقم التليفون وإرسال الكود عبر واتساب ---
+      // --- الانتقال داخل نفس الصفحة لخطوة التحقق من رقم التليفون وإرسال الكود حسب الاختيار ---
       setCreatedUserUid(user.uid);
       setFullPhoneDisplay(e164Phone);
-      await sendOtpToRegisteredPhone(e164Phone, user.uid);
+      await sendOtpToRegisteredPhone(e164Phone, user.uid, selectedVerificationMethod);
     } catch (err: any) {
       if (err.code === 'auth/email-already-in-use') {
         setError(t('هذا البريد الإلكتروني مسجل بالفعل'));
@@ -339,21 +447,30 @@ function SignupForm() {
     setIsLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/otp/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: fullPhoneDisplay,
-          code: otpInput.trim(),
-          uid: createdUserUid,
-          purpose: 'signup',
-        }),
-      });
+      if (selectedVerificationMethod === 'sms') {
+        const confirmation = smsConfirmationRef.current;
+        if (!confirmation) {
+          setError(t('انتهت جلسة رمز التحقق، يرجى إعادة إرسال الرمز'));
+          return;
+        }
+        await confirmation.confirm(otpInput.trim());
+      } else {
+        const res = await fetch('/api/otp/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phone: fullPhoneDisplay,
+            code: otpInput.trim(),
+            uid: createdUserUid,
+            purpose: 'signup',
+          }),
+        });
 
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.ok) {
-        setError(data?.message ? t(data.message) : t('رمز التحقق غير صحيح أو منتهي الصلاحية'));
-        return;
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.ok) {
+          setError(data?.message ? t(data.message) : t('رمز التحقق غير صحيح أو منتهي الصلاحية'));
+          return;
+        }
       }
 
       const nextStatus = selectedRole === 'admin' ? 'pending' : 'active';
@@ -378,16 +495,29 @@ function SignupForm() {
     }
   };
 
+  const canSubmitSignup =
+    Boolean(selectedRole) &&
+    agreed &&
+    (!verificationEnabled || Boolean(selectedVerificationMethod)) &&
+    !isLoading;
+
   return (
     <div
-      className="min-h-screen flex items-center justify-center bg-slate-50 p-4 py-20 relative"
+      className="min-h-dvh w-full overflow-y-auto flex items-center justify-center bg-slate-50 px-4 sm:px-6 pb-8 pt-[calc(env(safe-area-inset-top,0px)+28px)] sm:pt-[6rem] relative box-border"
       dir={isRtl ? 'rtl' : 'ltr'}
     >
+      <div ref={recaptchaContainerRef} className="hidden" />
+
       {/* 🌐 زر تغيير اللغة المحدد أعلى الصفحة */}
-      <div className={`absolute top-6 ${isRtl ? 'left-6 md:left-12' : 'right-6 md:right-12'} z-50`}>
+      <div
+        className={`fixed top-[calc(env(safe-area-inset-top,0px)+10px)] sm:top-4 ${
+          isRtl ? 'left-4 sm:left-10' : 'right-4 sm:right-10'
+        } z-40`}
+      >
         <button
+          type="button"
           onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-          className="flex items-center gap-1 px-2.5 py-1 text-xs sm:text-sm font-medium rounded-lg border border-border bg-background hover:bg-accent transition-colors text-slate-700 flex-shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 bg-white hover:bg-slate-100 transition-colors text-slate-700 shadow-xs shrink-0"
           title="تغيير اللغة / Change Language"
         >
           <span>🌐</span>
@@ -396,14 +526,19 @@ function SignupForm() {
       </div>
 
       <div
-        className={`bg-white p-8 md:p-10 rounded-[2.5rem] shadow-xl max-w-md w-full space-y-6 ${
+        className={`bg-white px-6 sm:px-9 pb-6 sm:pb-9 pt-4 sm:pt-6 rounded-[2.5rem] shadow-xl max-w-md w-full space-y-5 my-auto ${
           isRtl ? 'text-right' : 'text-left'
         }`}
         dir={isRtl ? 'rtl' : 'ltr'}
       >
-        <div className="text-center space-y-2">
+        <div className="text-center space-y-1.5">
+          <img
+            src={ATTORNEY_DEV_LOGO_SRC}
+            alt="Attorney Developer"
+            className="h-16 sm:h-20 w-auto max-w-[180px] object-contain mx-auto mb-0.5"
+          />
           <h2 className="text-2xl font-black text-slate-800 tracking-tight">{t('محامي لايڤ AI')}</h2>
-          <p className="text-slate-500 font-bold text-xs">
+          <p className="text-slate-500 font-bold text-xs leading-relaxed">
             {createdUserUid
               ? t('التحقق من رقم الهاتف لتفعيل الحساب')
               : selectedRole === 'lawyer'
@@ -417,7 +552,7 @@ function SignupForm() {
         </div>
 
         {error && (
-          <div className="bg-red-50 text-red-600 p-3 rounded-xl text-[10px] font-bold text-center">
+          <div className="bg-red-50 text-red-600 p-3 rounded-xl text-xs font-bold text-center leading-relaxed">
             {error}
           </div>
         )}
@@ -438,14 +573,14 @@ function SignupForm() {
               <Button
                 type="button"
                 disabled={isLoading}
-                onClick={() => sendOtpToRegisteredPhone(fullPhoneDisplay)}
-                className="w-full py-7 rounded-2xl bg-slate-900 text-white font-black text-sm hover:bg-black"
+                onClick={() => sendOtpToRegisteredPhone(fullPhoneDisplay, createdUserUid)}
+                className="w-full py-6 rounded-2xl bg-slate-900 text-white font-black text-sm hover:bg-black"
               >
                 {isLoading ? <Loader2 className="animate-spin mx-auto" /> : t('التحقق الآن')}
               </Button>
             ) : (
               <form onSubmit={handleConfirmSignupOtp} className="space-y-4">
-                <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 px-3.5 py-2.5 rounded-2xl border border-emerald-200">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 px-3.5 py-2.5 rounded-2xl border border-emerald-200 leading-relaxed">
                   <ShieldCheck size={16} className="shrink-0" />
                   <span>{t('تم إرسال رمز التحقق إلى رقم هاتفك')}</span>
                 </div>
@@ -463,7 +598,7 @@ function SignupForm() {
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-7 rounded-2xl bg-indigo-600 font-black text-sm text-white hover:bg-indigo-700 transition-all shadow-lg"
+                  className="w-full py-6 rounded-2xl bg-indigo-600 font-black text-sm text-white hover:bg-indigo-700 transition-all shadow-lg"
                 >
                   {isLoading ? <Loader2 className="animate-spin mx-auto" /> : t('تأكيد الرمز')}
                 </Button>
@@ -471,7 +606,7 @@ function SignupForm() {
                 <button
                   type="button"
                   disabled={isLoading}
-                  onClick={() => sendOtpToRegisteredPhone(fullPhoneDisplay)}
+                  onClick={() => sendOtpToRegisteredPhone(fullPhoneDisplay, createdUserUid)}
                   className="w-full text-center text-xs font-bold text-slate-400 hover:text-slate-800 transition-colors"
                 >
                   {t('إعادة إرسال الرمز')}
@@ -678,17 +813,59 @@ function SignupForm() {
                 </button>
               </div>
 
-              <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-100 mt-2">
+              {/* اختياران مبسطان عند تفعيل التحقق (اختيار افتراضي فاضي) */}
+              {verificationEnabled && (
+                <div className="space-y-2 pt-1">
+                  <span className="block text-xs font-bold text-slate-700">
+                    {t('اختر وسيلة التحقق')} <span className="text-red-500">*</span>
+                  </span>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedVerificationMethod('whatsapp');
+                        setError('');
+                      }}
+                      className={`flex items-center justify-center gap-2 py-3 px-3 rounded-xl border text-xs font-bold transition-all ${
+                        selectedVerificationMethod === 'whatsapp'
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <MessageCircle size={15} className="shrink-0" />
+                      <span>{t('واتساب')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedVerificationMethod('sms');
+                        setError('');
+                      }}
+                      className={`flex items-center justify-center gap-2 py-3 px-3 rounded-xl border text-xs font-bold transition-all ${
+                        selectedVerificationMethod === 'sms'
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <MessageSquare size={15} className="shrink-0" />
+                      <span>{t('رسالة نصية')}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-start gap-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-100 mt-2">
                 <input
                   type="checkbox"
                   id="agreement"
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-1 w-5 h-5 rounded border-slate-300 text-slate-900 cursor-pointer"
+                  className="mt-1 w-5 h-5 rounded border-slate-300 text-slate-900 cursor-pointer shrink-0"
                 />
                 <label
                   htmlFor="agreement"
-                  className={`text-[11px] font-medium text-slate-500 leading-relaxed cursor-pointer select-none ${
+                  className={`text-xs font-medium text-slate-600 leading-relaxed cursor-pointer select-none ${
                     isRtl ? 'text-right' : 'text-left'
                   }`}
                 >
@@ -700,11 +877,11 @@ function SignupForm() {
 
               <Button
                 type="submit"
-                disabled={isLoading || !agreed || !selectedRole}
-                className={`w-full py-7 rounded-2xl font-black text-lg transition-all mt-4 ${
-                  agreed && selectedRole
-                    ? 'bg-slate-900 text-white hover:bg-indigo-600'
-                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                disabled={!canSubmitSignup}
+                className={`w-full py-6 rounded-2xl font-black text-base sm:text-lg transition-all mt-3 ${
+                  canSubmitSignup
+                    ? 'bg-slate-900 text-white hover:bg-indigo-600 shadow-lg'
+                    : 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
                 }`}
               >
                 {isLoading ? t('جاري إنشاء الحساب') : t('إنشاء حساب')}
@@ -721,7 +898,7 @@ export default function SignupClientComponent() {
   return (
     <Suspense
       fallback={
-        <div className="h-screen flex items-center justify-center bg-slate-50">
+        <div className="min-h-dvh flex items-center justify-center bg-slate-50">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-black"></div>
         </div>
       }
