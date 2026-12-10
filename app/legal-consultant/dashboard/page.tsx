@@ -16,11 +16,14 @@ import {
   Handshake,
   Camera ,
   Bug,
-  MessageSquare
+  MessageSquare,
+  Search,
+  MapPin,
+  X
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore } from '@/app/firebase/provider';
-import { doc, updateDoc, collection, query, where, onSnapshot, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, collection, query, where, onSnapshot, getDoc, getDocs, orderBy, setDoc, serverTimestamp } from 'firebase/firestore';
 import PlatformSyncButton from '@/Lawyer_live_ai_sync/PlatformSyncButton';
 import { useToast } from '@/app/hooks/use-toast';
 import { useLanguage } from '@/components/language-switcher';
@@ -45,6 +48,20 @@ export default function ConsultantDashboard() {
   const [customMinutes, setCustomMinutes] = useState<string>('15');
   const [isLocationModalOpen, setIsLocationModalOpen] = useState<boolean>(false);
   const [isSavingLocation, setIsSavingLocation] = useState<boolean>(false);
+
+  // حالات مودال رصد طلبات المستخدمين (Live Monitoring)
+  const [isRequestsModalOpen, setIsRequestsModalOpen] = useState<boolean>(false);
+  const [tableData, setTableData] = useState<any[]>([]);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+
+  const [selectedUser, setSelectedUser] = useState<{id: string, name: string, role: string} | null>(null);
+  const [userDetailsModalOpen, setUserDetailsModalOpen] = useState<boolean>(false);
+  const [userDetailsData, setUserDetailsData] = useState<any>(null);
+  const [loadingUserDetails, setLoadingUserDetails] = useState<boolean>(false);
+
+  const [chatHistory, setChatHistory] = useState<any[]>([]);
+  const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
+  const [loadingChat, setLoadingChat] = useState<boolean>(false);
 
   // الاستماع لإعداد تفعيل أو إيقاف التحقق في التسجيل
   useEffect(() => {
@@ -133,6 +150,82 @@ export default function ConsultantDashboard() {
     };
     fetchLocationSettings();
   }, [db, isLocationModalOpen]);
+
+  // الاستماع اللحظي لطلبات المستخدمين عند فتح المودال
+  useEffect(() => {
+    if (!db || !isRequestsModalOpen || !user) return;
+
+    let colData: any[] = [];
+    let conData: any[] = [];
+    let emeData: any[] = [];
+
+    const updateAllRequests = () => {
+      setTableData([...colData, ...conData, ...emeData]);
+    };
+
+    const unsub1 = onSnapshot(query(collection(db, 'colleague_requests')), (snap) => {
+      colData = snap.docs.map(d => ({ id: d.id, sourceCol: 'colleague_requests', ...d.data() }));
+      updateAllRequests();
+    });
+
+    const unsub2 = onSnapshot(query(collection(db, 'consultation_requests')), (snap) => {
+      conData = snap.docs.map(d => ({ id: d.id, sourceCol: 'consultation_requests', ...d.data() }));
+      updateAllRequests();
+    });
+
+    const unsub3 = onSnapshot(query(collection(db, 'emergency_lawyer')), (snap) => {
+      emeData = snap.docs.map(d => ({ id: d.id, sourceCol: 'emergency_lawyer', ...d.data() }));
+      updateAllRequests();
+    });
+
+    return () => {
+      unsub1();
+      unsub2();
+      unsub3();
+    };
+  }, [db, isRequestsModalOpen, user]);
+
+  const handleUserClick = async (id: string, name: string, role: string) => {
+    if (!db || !id) return;
+    setSelectedUser({ id, name, role });
+    setUserDetailsModalOpen(true);
+    setLoadingUserDetails(true);
+    try {
+      const userDocRef = doc(db, 'users', id);
+      const userSnap = await getDoc(userDocRef);
+      setUserDetailsData(userSnap.exists() ? userSnap.data() : null);
+    } catch (e) {
+      console.error("Error fetching user details:", e);
+      setUserDetailsData(null);
+    } finally {
+      setLoadingUserDetails(false);
+    }
+  };
+
+  const openFullChat = async (item: any) => {
+    if (!db || !item.sourceCol) return;
+    setLoadingChat(true);
+    setIsChatOpen(true);
+    try {
+      let messagesRef;
+      if (item.sourceCol === 'consultation_requests') {
+        messagesRef = collection(db, 'consultation_requests', item.id, "chat", "chat", "Talk");
+      } else if (item.sourceCol === 'emergency_lawyer') {
+        messagesRef = collection(db, 'emergency_lawyer', item.id, "chat", "chat", "Talk");
+      } else {
+        messagesRef = collection(db, 'colleague_requests', item.id, "messages");
+      }
+
+      const q = query(messagesRef, orderBy("createdAt", "asc"));
+      const snap = await getDocs(q);
+      setChatHistory(snap.docs.map(d => d.data()));
+    } catch (e) {
+      console.error("Chat Error:", e);
+      setChatHistory([]);
+    } finally {
+      setLoadingChat(false);
+    }
+  };
 
   const handleToggleWhatsappOtp = async () => {
     if (!db || isTogglingWhatsappOtp) return;
@@ -234,6 +327,101 @@ export default function ConsultantDashboard() {
     }
   };
 
+  const filteredData = tableData.filter(item =>
+    JSON.stringify(item).toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const UserLink = ({ id, name, role }: { id: string, name: string, role: string }) => (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); handleUserClick(id, name, role); }}
+      className="text-blue-600 hover:text-blue-800 font-black decoration-dotted underline underline-offset-4 mx-1 outline-none"
+    >
+      {name || t("مستخدم")}
+    </button>
+  );
+
+  const renderHumanReadableData = (item: any) => {
+    const isColleague = item.sourceCol === 'colleague_requests';
+    const isEmergency = item.sourceCol === 'emergency_lawyer';
+
+    const firstPartyName = item.requesterName || item.clientName || t("غير معروف");
+    const firstPartyId = item.requesterId || item.clientId;
+    const isAssigned = item.status === 'assigned' || item.status === 'active' || !!item.assignedTo || item.status === 'completed' || !!item.lawyerId;
+    const assignedLawyerName = item.acceptedOffer?.bidderName || item.assignedLawyerName || item.lawyerName || t("محامي");
+    const assignedLawyerId = item.assignedTo || item.acceptedOffer?.bidderId || item.lawyerId;
+    const finalPrice = item.acceptedOffer?.price || item.assignedLawyerFee || item.price || item.amount || t("غير محدد");
+
+    const rawAddress = item.location?.address || item.clientLocation || (item.location?.lat ? `${t('خط عرض')}: ${item.location.lat.toFixed(4)}, ${t('خط طول')}: ${item.location.lng.toFixed(4)}` : null);
+    const rawDate = item.createdAt || item.timestamp || item.date;
+    const formattedDate = rawDate
+      ? new Date(rawDate?.toDate ? rawDate.toDate() : rawDate).toLocaleString('ar-EG', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        })
+      : t('تاريخ غير متوفر');
+
+    let serviceTypeLabel = t("طلب استشارة قانونية");
+    if (isColleague) serviceTypeLabel = `${t('خدمة من زميل')} ${item.courtName ? `${t('في')} "${item.courtName}"` : item.location?.address ? `${t('في')} "${item.location.address}"` : ''}`;
+    if (isEmergency) serviceTypeLabel = t("طلب محامي طوارئ");
+
+    return (
+      <div className="space-y-4">
+        <div className="bg-white p-5 rounded-3xl border-r-4 border-blue-600 shadow-sm space-y-3">
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <span className="text-[11px] font-bold px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full">
+              {isColleague ? `🤝 ${t('خدمة من زميل')}` : isEmergency ? `🚨 ${t('محامي طوارئ')}` : `⚖️ ${t('استشارة قانونية')}`}
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold px-3 py-1 bg-slate-100 text-slate-600 rounded-full flex items-center gap-1.5">
+                <Clock size={12} className="text-slate-400" />
+                <span>{formattedDate}</span>
+              </span>
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${item.status === 'completed' ? 'bg-emerald-50 text-emerald-600' : isAssigned ? 'bg-blue-50 text-blue-600' : 'bg-amber-50 text-amber-600'}`}>
+                {item.status === 'completed' ? t('مكتمل') : isAssigned ? t('مُسند ') : t('قيد الانتظار')}
+              </span>
+            </div>
+          </div>
+
+          <p className="text-sm leading-relaxed text-slate-700 pt-1">
+            {t('المستخدم')} <UserLink id={firstPartyId} name={firstPartyName} role="requester" />
+            {t('طلب')} <span className="font-black text-slate-900">{serviceTypeLabel}</span>
+            {rawAddress && (
+              <span className="flex items-center gap-1.5 text-xs text-slate-500 mt-1.5 bg-slate-50 p-2 rounded-xl w-fit">
+                <MapPin size={14} className="text-rose-500 flex-shrink-0" />
+                <span>{t('العنوان/المكان')}: {rawAddress}</span>
+              </span>
+            )}
+
+            {isAssigned ? (
+              <span className="block mt-2">
+                {t('وقبل بالعرض المقدم من المحامي')} <UserLink id={assignedLawyerId} name={assignedLawyerName} role="lawyer" />
+                {t('بمبلغ')} <span className="font-black text-emerald-600">{finalPrice}$</span>
+              </span>
+            ) : (
+              <span className="text-amber-600 font-bold block mt-2 bg-amber-50 p-2.5 rounded-xl border border-amber-100 w-fit">⏳ الطلب قيد انتظار قبول العروض من المحامين حالياً.</span>
+            )}
+          </p>
+
+          {isAssigned && (
+            <button
+              type="button"
+              onClick={() => openFullChat(item)}
+              className="w-full text-right bg-blue-50/70 hover:bg-blue-100/80 p-3.5 rounded-2xl border border-blue-100 transition-all group shadow-sm flex flex-col gap-1 mt-2"
+            >
+              <div className="flex items-center gap-2 text-[11px] font-black text-blue-700">
+                <MessageSquare size={14}/> ✓ {t('والدردشة بينهما مفتوحة الآن للتواصل (اضغط لعرض الشات):')}
+              </div>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   const tileCardClass =
     'p-2 w-28 h-24 sm:w-32 sm:h-24 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 transition-transform shrink-0';
   const tileIconBoxClass = 'p-1.5 rounded-xl flex items-center justify-center';
@@ -316,7 +504,7 @@ export default function ConsultantDashboard() {
 
           {/* 1. كارت طلبات المستخدمين (Live Monitoring) */}
           <Card 
-            onClick={() => router.push('/admin/users-management')}
+            onClick={() => setIsRequestsModalOpen(true)}
             className={tileCardClass}
           >
             <div className={`bg-purple-50 text-purple-600 ${tileIconBoxClass}`}>
@@ -431,7 +619,7 @@ export default function ConsultantDashboard() {
             </DialogContent>
           </Dialog>
 
-          <div className="p-2 w-28 h-24 sm:w-32 sm:h-24 rounded-2xl bg-white shadow-sm flex items-center justify-center overflow-hidden hover:scale-105 transition-transform shrink-0 [&_div]:!m-0 [&_div]:!p-0 [&_div]:!w-full [&_div]:!h-full [&_div]:!rounded-none [&_div]:!shadow-none [&_div]:!gap-1 [&_button]:!m-0 [&_button]:!p-0 [&_button]:!w-full [&_button]:!h-full [&_button]:!rounded-none [&_button]:!shadow-none [&_button]:!gap-1 [&_svg]:!w-[19px] [&_svg]:!h-[19px] [&_span]:!text-[11px] [&_span]:!font-semibold [&_span]:!leading-tight [&_span]:!truncate [&_span]:!max-w-full">
+          <div className="p-2 w-28 h-24 sm:w-32 sm:h-24 rounded-2xl bg-white shadow-sm flex items-center justify-center hover:scale-105 transition-transform shrink-0 [&_div]:!m-0 [&_div]:!p-0 [&_div]:!rounded-none [&_div]:!shadow-none [&_button]:!m-0 [&_button]:!p-2 [&_button]:!rounded-2xl [&_button]:!shadow-none [&_button]:!flex [&_button]:!flex-col [&_button]:!items-center [&_button]:!justify-center [&_button]:!gap-1.5 [&_svg]:!w-[19px] [&_svg]:!h-[19px] [&_span]:!text-[11px] [&_span]:!font-semibold [&_span]:!leading-tight [&_span]:!truncate [&_span]:!max-w-full">
             <PlatformSyncButton />
           </div>
 
@@ -463,6 +651,157 @@ export default function ConsultantDashboard() {
           )}
         </div>
       </div>
+
+      {/* مودال رصد طلبات المستخدمين (Live Monitoring) */}
+      {isRequestsModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-2 sm:p-6">
+          <div 
+            dir={language === 'ar' ? 'rtl' : 'ltr'} 
+            className="bg-slate-50 rounded-[2.5rem] w-full max-w-4xl h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in duration-200 text-right"
+          >
+            <div className="bg-white px-6 py-5 border-b flex justify-between items-center shadow-sm">
+              <div className="space-y-1">
+                <h3 className="font-black text-xl text-slate-900">{t('رصد طلبات المستخدمين')} (Live Monitoring)</h3>                  
+                <p className="text-xs text-slate-500 font-bold">{t('متابعة الاستشارات، خدمات الزملاء، ومحامي الطوارئ لحظياً')}</p>
+              </div>
+              <button type="button" onClick={() => setIsRequestsModalOpen(false)} className="p-2.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 rounded-full text-slate-500 transition-colors">
+                <X size={22} />
+              </button>
+            </div>
+
+            <div className="p-4 bg-white border-b flex items-center gap-3 px-6">
+              <Search size={18} className="text-slate-400" />
+              <Input 
+                value={searchTerm} 
+                onChange={(e) => setSearchTerm(e.target.value)} 
+                placeholder={t('بحث')}
+                className="border-none bg-slate-50 focus-visible:ring-1 focus-visible:ring-blue-500 rounded-2xl h-11 text-sm font-bold"
+              />
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+              {filteredData.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 space-y-3">
+                  <Loader2 className="animate-spin text-blue-600" size={36} />
+                  <p className="text-slate-400 font-bold text-sm">{t('جاري جلب الطلبات لحظياً أو لا توجد نتائج مطابقة')}</p>
+                </div>
+              ) : (
+                filteredData.map((item, index) => (
+                  <div key={item.id || index} className="bg-white rounded-3xl p-2 shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+                    {renderHumanReadableData(item)}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* مودال بيانات المستخدم/المحامي */}
+      {userDetailsModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+          <div 
+            dir={language === 'ar' ? 'rtl' : 'ltr'} 
+            className="bg-white rounded-[2.5rem] w-full max-w-md p-6 shadow-2xl relative space-y-6 animate-in fade-in zoom-in duration-200"
+          >
+            <button type="button" onClick={() => setUserDetailsModalOpen(false)} className="absolute top-6 left-6 p-2 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 rounded-full text-slate-500 transition-colors">
+              <X size={20} />
+            </button>
+            
+            <div className="text-center space-y-2 pt-2">
+              <div className="w-14 h-14 bg-blue-50 rounded-full flex items-center justify-center mx-auto text-blue-600 border border-blue-100 shadow-sm">
+                <Users size={26} />
+              </div>
+              <h3 className="text-lg font-black text-slate-900">{t('بيانات المستخدم/المحامي')}</h3>
+              <p className="text-xs text-slate-500 font-bold">{t('معلومات الملف الشخصي المسجلة بالنظام')}</p>
+            </div>
+
+            {loadingUserDetails ? (
+              <div className="flex justify-center items-center py-10">
+                <Loader2 className="animate-spin text-blue-600" size={32} />
+              </div>
+            ) : (
+              <div className="bg-slate-50 p-4 rounded-2xl space-y-3 border border-slate-100 text-sm">
+                <div className="flex justify-between items-center pb-2 border-b border-slate-200/60">
+                  <span className="text-slate-400 font-bold text-xs">{t('الاسم')}:</span>
+                  <span className="font-black text-slate-900">
+                    {userDetailsData ? `${userDetailsData.firstName || ''} ${userDetailsData.lastName || ''}`.trim() || userDetailsData.name || selectedUser?.name : selectedUser?.name || t('غير متوفر')}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center pb-2 border-b border-slate-200/60">
+                  <span className="text-slate-400 font-bold text-xs">User ID:</span>
+                  <span className="font-mono text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-lg">
+                    {selectedUser?.id || t('غير متوفر')}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center pb-2 border-b border-slate-200/60">
+                  <span className="text-slate-400 font-bold text-xs">{t('الرقم القومي')} </span>
+                  <span className="font-mono text-xs font-black text-slate-800">
+                    {userDetailsData?.nationalId || userDetailsData?.NationalId || t('غير مسجل')}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-400 font-bold text-xs">{t('رقم التليفون')}:</span>
+                  <span className="font-mono text-xs font-black text-emerald-600" dir="ltr">
+                    {userDetailsData?.phoneNumber || userDetailsData?.phone || t('غير مسجل')}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <Button onClick={() => setUserDetailsModalOpen(false)} className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-2xl h-12 font-black shadow-md">
+              {t('إغلاق')}   
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* مودال سجل مراسلات الدردشة */}
+      {isChatOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white rounded-[2.5rem] w-full max-w-xl h-[80vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100 animate-in fade-in zoom-in duration-200">
+            <div className="px-6 py-5 border-b flex justify-between items-center bg-slate-50">
+              <div>
+                <h3 className="text-base font-black text-slate-900">{t('سجل مراسلات الدردشة')} (Monitoring)</h3>
+                <p className="text-[11px] text-slate-500 font-bold">رصد كامل لحوار الطرفين للفصل في النزاعات</p>
+              </div>
+              <button type="button" onClick={() => setIsChatOpen(false)} className="p-2 hover:bg-slate-200 rounded-full text-slate-500 transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/50">
+              {loadingChat ? (
+                <div className="flex justify-center items-center h-full"><Loader2 className="animate-spin text-blue-600" size={36} /></div>
+              ) : chatHistory.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-slate-400 text-xs font-bold space-y-2">
+                  <MessageSquare size={32} className="text-slate-300" />
+                  <p>{t('لا توجد رسائل مسجلة في شات هذا الطلب حتى الآن')}</p>
+                </div>
+              ) : (
+                chatHistory.map((msg, idx) => (
+                  <div key={idx} className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm space-y-1">
+                    <div className="flex justify-between text-[10px] text-slate-400 font-bold">
+                      <span className="text-indigo-600">{msg.senderName || msg.senderId}</span>
+                      <span>{msg.createdAt ? new Date(msg.createdAt?.toDate ? msg.createdAt.toDate() : msg.createdAt).toLocaleTimeString('ar-EG') : ''}</span>
+                    </div>
+                    <p className="font-bold text-slate-800 text-xs leading-relaxed">{msg.message || msg.text || t('محتوى رسالة')}</p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="p-4 bg-white border-t">
+              <Button onClick={() => setIsChatOpen(false)} className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-2xl h-12 font-black">
+                {t('إغلاق')}   
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
