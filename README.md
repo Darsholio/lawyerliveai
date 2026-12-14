@@ -1,32 +1,41 @@
-# LawyerLiveAI — محامي لايڤ AI
+# LawyerLiveAI
 
-منصة قانونية وتقنية متكاملة تربط **الموكلين** و**المحامين** و**الإدارة** في دورة عمل رقمية مترابطة، تجمع بين الخبرة القانونية العملية وتقنيات الويب الحديثة وتطبيقات الهواتف الذكية والذكاء الاصطناعي.
-
-An end-to-end Legal-Tech platform connecting **Clients**, **Lawyers**, and **Admins** through a structured digital workflow powered by Next.js, TypeScript, Firebase, Google Cloud Run, and Capacitor.
+An end-to-end Legal-Tech platform connecting **Clients**, **Lawyers**, and **Admins** through a structured digital workflow designed from the ground up with domain-specific legal logic, bilingual (`AR` / `EN` with `RTL` / `LTR`) architecture, and cross-platform delivery.
 
 ---
 
-## أبرز المميزات ودورة العمل | Key Workflow & Features
+## Core Workflow & Features
 
-* **الاستشارات وطلبات المحامين:** يطلب العميل استشارة قانونية فتصل للمحامين القريبين، ويقدم كل محامٍ عرض السعر المناسب ليختار العميل العرض الأنسب ويبدأ التواصل الفوري.
-* **خدمات وتعاون الزملاء (Colleague Requests):** يمكن للمحامي طلب مساندة زميل في مهمة محددة (مثل حضور جلسة أو إجراء في موقع آخر) بتحديد الموعد والتفاصيل، وتُطرح العروض ليتم اعتماد العرض المناسب وفتح قناة تواصل.
-* **التنبيهات والمتابعة الإدارية:** إشعارات فورية وتنبيهات للمستخدمين، ومسار واضح للإبلاغ عن المشكلات (`Report a Problem`) ومتابعتها من قِبل الإدارة.
-* **واجهة ثنائية اللغة وتجربة تطبيق أصلية:** دعم كامل للغتين العربية والإنجليزية (`RTL` / `LTR`) مع تجربة تشغيل عبر الويب وتطبيق أندرويد وiOS عبر Capacitor.
-
----
-
-## البنية التقنية | Tech Stack
-
-* **Frontend & Framework:** Next.js, TypeScript, Tailwind CSS
-* **Backend & Database:** Firebase (Authentication, Firestore, Cloud Functions / Admin SDK)
-* **Cloud Hosting:** Google Cloud Run
-* **Mobile Wrapper:** Capacitor (Android & iOS)
+- **Location-Aware Consultations & Bidding:** Clients submit legal consultation requests routed to nearby lawyers, who review the brief and submit price proposals. Once the client accepts an offer, an interactive workspace opens with real-time audio and visual notifications.
+- **Colleague Legal Requests:** Lawyers can delegate specific legal tasks or procedural appearances (such as attending hearings or handling actions in another jurisdiction) with defined schedules and requirements, collect offers from peers, approve a proposal, and open a dedicated coordination thread.
+- **Issue Escalation & Administrative Oversight:** Built-in `Report a Problem` reporting routes user issues directly to administrators, backed by real-time alerts, moderation tools, and operational controls.
+- **Bilingual Experience & Cross-Platform Reach:** Full Arabic and English localization with automatic direction mirroring (`RTL` / `LTR`), delivered across web and mobile via Capacitor.
 
 ---
 
-## الروابط والتواصل | Links & Contact
+## Engineering & Legal Capabilities
 
-* **الموقع المباشر | Live App:** [https://lawyerliveai.com](https://lawyerliveai.com)
-* **تطبيق أندرويد | Google Play:** [com.LawyerliveAI.app](https://play.google.com/store/apps/details?id=com.LawyerliveAI.app)
-* **المطور والمؤسس | Creator:** Attorney & Legal Consultant — Mostafa Nagi (`@Darsholio`)
-  Email: contact@lawyerliveai.com
+Built and maintained by **Mostafa Nagi** (`@Darsholio`), an appellate attorney and legal advisor with 16+ years of legal practice and full-stack software engineering experience:
+
+- **Legal Domain Architecture:** Translates real-world legal workflows—including consultation routing, peer legal delegation, dispute escalation, escrow-style clearing flows, and bilingual legal documentation—into deterministic software state machines and clear operational rules.
+- **Full-Stack Web & Mobile Engineering:** Architecting and shipping production applications with Next.js, React, TypeScript, and Tailwind CSS, wrapped into native mobile builds with Capacitor (`com.LawyerliveAI.app`) and tuned for responsive mobile UI, client-side caching, and forced-update controls.
+- **Cloud Backend, Auth & Payments:** Implementing Firebase Authentication (including custom domain verification), Firestore data modeling and queries, Google Maps integration, payment gateway and webhook handling, and containerized deployments on Google Cloud Run (`us-central1`).
+- **AI & Operational Tooling:** Designing AI-assisted legal workflows, multi-collection lookup and administrative utilities, and production release pipelines across web, cloud, and app stores.
+
+---
+
+## Tech Stack
+
+- **Frontend & Framework:** Next.js, React, TypeScript, Tailwind CSS
+- **Backend & Database:** Firebase (Authentication, Firestore, Cloud Functions / Admin SDK)
+- **Cloud Hosting:** Google Cloud Run
+- **Mobile Wrapper:** Capacitor (Android & iOS)
+
+---
+
+## Links & Contact
+
+- **Live Web App:** [https://lawyerliveai.com](https://lawyerliveai.com)
+- **Google Play:** [com.LawyerliveAI.app](https://play.google.com/store/apps/details?id=com.LawyerliveAI.app)
+- **Founder & Architect:** Mostafa Nagi (`@Darsholio`) — Appellate Lawyer, Legal Advisor & Full-Stack Developer
+- **Email:** [contact@lawyerliveai.com](mailto:contact@lawyerliveai.com)
