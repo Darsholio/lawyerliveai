@@ -29,4 +29,4 @@ An end-to-end Legal-Tech platform connecting **Clients**, **Lawyers**, and **Adm
 * **الموقع المباشر | Live App:** [https://lawyerliveai.com](https://lawyerliveai.com)
 * **تطبيق أندرويد | Google Play:** [com.LawyerliveAI.app](https://play.google.com/store/apps/details?id=com.LawyerliveAI.app)
 * **المطور والمؤسس | Creator:** Attorney & Legal Consultant — Mostafa Nagi (`@Darsholio`)
-  Email: darsholio@outlook.com
+  Email: contact@lawyerliveai.com

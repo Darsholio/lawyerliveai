@@ -222,10 +222,10 @@ export default function LandingPage() {
               <p>
                 
                 <a 
-                  href="mailto:darsholio@outlook.com" 
+                  href="mailto:contact@lawyerliveai.com" 
                   className="text-indigo-600 hover:underline inline-block font-mono"
                 >
-                  darsholio@outlook.com
+                  contact@lawyerliveai.com
                 </a>
               </p>
             </div>

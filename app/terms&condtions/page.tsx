@@ -152,10 +152,10 @@ export default function TermsOfServicePage() {
                 <p className="text-right">
                   تخضع معالجة البيانات الشخصية وحمايتها لسياسة الخصوصية الخاصة بـ <strong>LawyerLiveAI</strong>. يمكنك طلب حذف حسابك والبيانات المرتبطة به عبر إرسال طلب من البريد الإلكتروني المسجل لحسابك إلى{" "}
                   <a
-                    href="mailto:darsholio@outlook.com"
+                    href="mailto:contact@lawyerliveai.com"
                     className="text-blue-600 underline font-medium"
                   >
-                    darsholio@outlook.com
+                    contact@lawyerliveai.com
                   </a>{" "}
                   مع توضيح بيانات الحساب المطلوب حذفه، وذلك مع مراعاة الالتزامات القانونية وفترات حفظ السجلات النظامية.
                 </p>
@@ -171,10 +171,10 @@ export default function TermsOfServicePage() {
                 <p className="text-right">
                   لأي استفسارات أو بلاغات أو طلبات تتعلق بالشروط والأحكام أو حذف الحساب، يرجى التواصل عبر البريد الإلكتروني{" "}
                   <a
-                    href="mailto:darsholio@outlook.com"
+                    href="mailto:contact@lawyerliveai.com"
                     className="text-blue-600 underline font-medium"
                   >
-                    darsholio@outlook.com
+                    contact@lawyerliveai.com
                   </a>{" "}
                   أو عبر قنوات الدعم المعتمدة داخل التطبيق.
                 </p>
@@ -254,10 +254,10 @@ export default function TermsOfServicePage() {
                 <p className="text-left">
                   Personal data handling and protection are governed by the <strong>LawyerLiveAI</strong> Privacy Policy. You may request deletion of your account and associated data by sending an email from your registered account email address to{" "}
                   <a
-                    href="mailto:darsholio@outlook.com"
+                    href="mailto:contact@lawyerliveai.com"
                     className="text-blue-600 underline font-medium"
                   >
-                    darsholio@outlook.com
+                    contact@lawyerliveai.com
                   </a>{" "}
                   specifying the account details to be deleted, subject to legal obligations and statutory record-retention requirements.
                 </p>
@@ -273,10 +273,10 @@ export default function TermsOfServicePage() {
                 <p className="text-left">
                   For questions, issue reports, or requests regarding these Terms of Service or account deletion, please contact us at{" "}
                   <a
-                    href="mailto:darsholio@outlook.com"
+                    href="mailto:contact@lawyerliveai.com"
                     className="text-blue-600 underline font-medium"
                   >
-                    darsholio@outlook.com
+                    contact@lawyerliveai.com
                   </a>{" "}
                   or through official in-app support channels.
                 </p>

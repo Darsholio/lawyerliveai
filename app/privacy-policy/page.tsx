@@ -189,8 +189,8 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p className={`text-neutral-300 leading-relaxed ${alignClass}`}>
             {tx(
-              "يحق لك مراجعة وتحديث بيانات حسابك من خلال ملفك الشخصي، والتحكم في أذونات الموقع الجغرافي والإشعارات من إعدادات جهازك، كما يمكنك طلب الوصول إلى بياناتك الشخصية أو تصحيحها أو حذف حسابك والبيانات المرتبطة به عن طريق إرسال بريد إلكتروني من البريد الإلكتروني المسجل لحسابك إلى darsholio@outlook.com مع توضيح بيانات الحساب المطلوب حذفه، وذلك مع مراعاة الالتزامات القانونية ومتطلبات أمان المعاملات والفترات اللازمة لحفظ السجلات الواجبة نظاماً.",
-              "You may review or update certain account details within your profile, manage location and notification permissions from your device settings, and request access to, correction of, or deletion of your account and associated personal data by sending an email from your registered account email address to darsholio@outlook.com with your account identification details, subject to legal retention obligations, platform safety requirements, and statutory record-keeping periods."
+              "يحق لك مراجعة وتحديث بيانات حسابك من خلال ملفك الشخصي، والتحكم في أذونات الموقع الجغرافي والإشعارات من إعدادات جهازك، كما يمكنك طلب الوصول إلى بياناتك الشخصية أو تصحيحها أو حذف حسابك والبيانات المرتبطة به عن طريق إرسال بريد إلكتروني من البريد الإلكتروني المسجل لحسابك إلى contact@lawyerliveai.com مع توضيح بيانات الحساب المطلوب حذفه، وذلك مع مراعاة الالتزامات القانونية ومتطلبات أمان المعاملات والفترات اللازمة لحفظ السجلات الواجبة نظاماً.",
+              "You may review or update certain account details within your profile, manage location and notification permissions from your device settings, and request access to, correction of, or deletion of your account and associated personal data by sending an email from your registered account email address to contact@lawyerliveai.com with your account identification details, subject to legal retention obligations, platform safety requirements, and statutory record-keeping periods."
             )}
           </p>
         </section>
@@ -216,8 +216,8 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p className={`text-neutral-300 leading-relaxed ${alignClass}`}>
             {tx(
-              "إذا كانت لديك أي استفسارات حول سياسة الخصوصية هذه أو رغبت في تقديم طلب متعلق ببياناتك الشخصية أو حذف الحساب في منصة محامي لايڤ AI، يرجى إرسال رسالة من بريدك الإلكتروني المسجل إلى darsholio@outlook.com أو التواصل معنا عبر قنوات الدعم الرسمية داخل المنصة أو الموقع الإلكتروني.",
-              "If you have questions about this Privacy Policy or wish to submit a privacy or account deletion request regarding LawyerLiveAI, please send an email from your registered email address to darsholio@outlook.com or contact us through our official platform channels or website."
+              "إذا كانت لديك أي استفسارات حول سياسة الخصوصية هذه أو رغبت في تقديم طلب متعلق ببياناتك الشخصية أو حذف الحساب في منصة محامي لايڤ AI، يرجى إرسال رسالة من بريدك الإلكتروني المسجل إلى contact@lawyerliveai.com أو التواصل معنا عبر قنوات الدعم الرسمية داخل المنصة أو الموقع الإلكتروني.",
+              "If you have questions about this Privacy Policy or wish to submit a privacy or account deletion request regarding LawyerLiveAI, please send an email from your registered email address to contact@lawyerliveai.com or contact us through our official platform channels or website."
             )}
           </p>
         </section>
