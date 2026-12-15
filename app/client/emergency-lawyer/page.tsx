@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -45,6 +45,8 @@ export default function EmergencyLawyerPage() {
   const { t, language } = useLanguage();
   
   const [hoverRating, setHoverRating] = useState(0);
+  const [isSubmittingRating, setIsSubmittingRating] = useState(false);
+  const ratingLockRef = useRef(false);
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [clientData, setClientData] = useState<{ name: string; phone: string }>({ name: 'عميل', phone: '' });
   const [accountStatus, setAccountStatus] = useState<string>('active');
@@ -54,15 +56,18 @@ export default function EmergencyLawyerPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   const [selectedTask, setSelectedTask] = useState<any | null>(null);
   const [isOffersOpen, setIsOffersOpen] = useState(false);
   const [acceptingOfferId, setAcceptingOfferId] = useState<string | null>(null);
+  const acceptLockRef = useRef(false);
   const [lawyerDataMap, setLawyerDataMap] = useState<{ [key: string]: any }>({});
   const [pendingAcceptOffer, setPendingAcceptOffer] = useState<any | null>(null);
   const [is10PercentModalOpen, setIs10PercentModalOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<any | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const deleteLockRef = useRef(false);
   
   const searchParams = useSearchParams();
   const openId = searchParams.get('openId');
@@ -201,12 +206,14 @@ export default function EmergencyLawyerPage() {
   };
 
   const onSubmit: SubmitHandler<EmergencyRequestFormInputs> = async (data) => {
+    if (submitLockRef.current || isSubmitting) return;
     if (!user) return;
     if (accountStatus === 'pending') {
       toast({ variant: 'destructive', title: 'عذراً', description: 'حسابك معلق.' });
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
     try {
       const coords = await getCurrentLocation();
@@ -275,11 +282,13 @@ export default function EmergencyLawyerPage() {
         description: t('حاول مجدداً') 
       });
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   const handleInitiateAcceptOffer = (offer: any) => {
+    if (acceptLockRef.current || Boolean(acceptingOfferId)) return;
     setIsOffersOpen(false);
     setPendingAcceptOffer(offer);
     
@@ -289,6 +298,7 @@ export default function EmergencyLawyerPage() {
   };
 
   const handleConfirmAcceptOffer10Percent = async () => {
+    if (acceptLockRef.current || Boolean(acceptingOfferId)) return;
     if (!selectedTask || !user || !pendingAcceptOffer) return;
     
     const offer = pendingAcceptOffer;
@@ -297,6 +307,7 @@ export default function EmergencyLawyerPage() {
     const fullOfferPrice = Number(offer.offer || offer.price || offer.fee || 0);
     const requiredDeposit = fullOfferPrice * 0.10;
 
+    acceptLockRef.current = true;
     setAcceptingOfferId(lId);
     setIs10PercentModalOpen(false);
 
@@ -391,12 +402,15 @@ export default function EmergencyLawyerPage() {
         description: e.message || t('تعذر إتمام عملية الدفع أو قبول العرض') 
       });
     } finally {
+      acceptLockRef.current = false;
       setAcceptingOfferId(null);
     }
   };
 
   const confirmAndDeleteTask = async () => {
+    if (deleteLockRef.current || isDeleting) return;
     if (!taskToDelete || !user) return;
+    deleteLockRef.current = true;
     setIsDeleting(true);
     try {
       await deleteDoc(doc(db, 'emergency_lawyer', taskToDelete.id));
@@ -414,6 +428,7 @@ export default function EmergencyLawyerPage() {
         description: t('تعذر حذف الطلب.') 
       });
     } finally {
+      deleteLockRef.current = false;
       setIsDeleting(false);
     }
   };
@@ -453,6 +468,8 @@ export default function EmergencyLawyerPage() {
           </div>
 
           <Button 
+            type="button"
+            disabled={isSubmitting}
             onClick={() => setIsFormOpen(true)}
             title={t('طلب طوارئ جديد')}
             aria-label={t('طلب طوارئ جديد')}
@@ -497,7 +514,10 @@ export default function EmergencyLawyerPage() {
                   setSelectedTask(t);
                   setIsOffersOpen(true);
                 }} 
-                onDeleteClick={(t: any) => setTaskToDelete(t)}
+                onDeleteClick={(t: any) => {
+                  if (isDeleting || deleteLockRef.current) return;
+                  setTaskToDelete(t);
+                }}
               />
             ))
           )}
@@ -505,7 +525,7 @@ export default function EmergencyLawyerPage() {
       </div>
 
       {/* نافذة طلب الطوارئ الجديد */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+      <Dialog open={isFormOpen} onOpenChange={(val) => { if (isSubmitting || submitLockRef.current) return; setIsFormOpen(val); }}>
         <DialogContent className="sm:max-w-xl w-[95vw] rounded-[2.5rem] p-6 bg-white" dir={language === 'ar' ? 'rtl' : 'ltr'}>
           <DialogHeader className="text-center space-y-2">
             <div className="mx-auto bg-red-600 p-3 rounded-full w-fit text-white shadow-lg">
@@ -532,6 +552,7 @@ export default function EmergencyLawyerPage() {
                     <FormLabel className="font-bold text-slate-800 block text-center">{t('وصف الموقف الحالي')}</FormLabel>
                     <FormControl>
                       <Textarea
+                        disabled={isSubmitting}
                         placeholder={t('مثال: أنا في قسم شرطة و محتاج محامي حالاً')}
                         className="min-h-[140px] bg-slate-50 rounded-2xl border-slate-200 focus:border-red-500 resize-none text-sm sm:text-base"
                         {...field}
@@ -556,7 +577,7 @@ export default function EmergencyLawyerPage() {
       </Dialog>
 
       {/* نافذة تفاصيل العروض والمحامين */}
-      <Dialog open={isOffersOpen} onOpenChange={setIsOffersOpen}>
+      <Dialog open={isOffersOpen} onOpenChange={(val) => { if (Boolean(acceptingOfferId) || acceptLockRef.current) return; setIsOffersOpen(val); }}>
         <DialogContent className="sm:max-w-xl w-[95vw] rounded-[2.5rem] p-4 sm:p-6 bg-slate-50 max-h-[85vh] overflow-y-auto" dir={language === 'ar' ? 'rtl' : 'ltr'}>
           <DialogHeader>
             <DialogTitle className="text-center text-slate-800 font-black text-lg sm:text-xl mb-2">
@@ -599,9 +620,13 @@ export default function EmergencyLawyerPage() {
                           <button
                             key={star}
                             type="button"
+                            disabled={isSubmittingRating}
                             onMouseEnter={() => setHoverRating(star)}
                             onMouseLeave={() => setHoverRating(0)}
                             onClick={async () => {
+                              if (ratingLockRef.current || isSubmittingRating) return;
+                              ratingLockRef.current = true;
+                              setIsSubmittingRating(true);
                               try {
                                 await addDoc(collection(db, 'ratings'), {
                                   consultationId: selectedTask.id,
@@ -633,9 +658,12 @@ export default function EmergencyLawyerPage() {
                               } catch (err) {
                                 console.error("Error submitting rating:", err);
                                 toast({ title: t('حدث خطأ أثناء حفظ التقييم'), variant: "destructive" });
+                              } finally {
+                                ratingLockRef.current = false;
+                                setIsSubmittingRating(false);
                               }
                             }}
-                            className="p-1 transition-transform hover:scale-110 focus:outline-none"
+                            className="p-1 transition-transform hover:scale-110 focus:outline-none disabled:opacity-50"
                           >
                             <Star
                               size={22}
@@ -681,7 +709,7 @@ export default function EmergencyLawyerPage() {
       </Dialog>
 
       {/* دايالوج تأكيد حذف/إلغاء الطلب */}
-      <Dialog open={!!taskToDelete} onOpenChange={(open) => !open && setTaskToDelete(null)}>
+      <Dialog open={!!taskToDelete} onOpenChange={(open) => { if (isDeleting || deleteLockRef.current) return; if (!open) setTaskToDelete(null); }}>
         <DialogContent className="sm:max-w-md w-[95vw] rounded-[2rem] p-6 bg-white" dir={language === 'ar' ? 'rtl' : 'ltr'}>
           <DialogHeader className="text-center space-y-2">
             <div className="mx-auto bg-red-100 p-3 rounded-full w-fit text-red-600 shadow-sm">
@@ -713,7 +741,7 @@ export default function EmergencyLawyerPage() {
         </DialogContent>
       </Dialog>
       
-      <Dialog open={is10PercentModalOpen} onOpenChange={setIs10PercentModalOpen}>
+      <Dialog open={is10PercentModalOpen} onOpenChange={(val) => { if (Boolean(acceptingOfferId) || acceptLockRef.current) return; setIs10PercentModalOpen(val); }}>
         <DialogContent aria-describedby={undefined} className="sm:max-w-md w-[95vw] rounded-[2.5rem] p-6 bg-white" dir={language === 'ar' ? 'rtl' : 'ltr'}>
           <DialogHeader className="text-center space-y-2">
             <div className="mx-auto bg-amber-100 p-3 rounded-full w-fit text-amber-600 shadow-sm">
@@ -878,6 +906,7 @@ function OfferCardItem({ offer, selectedTask, acceptingOfferId, handleAcceptOffe
   const lId = offer.bidderId || offer.lawyerId || offer.uid;
   const lName = offer.lawyerName || offer.bidderName || 'محامي';
   const isAccepting = acceptingOfferId === lId;
+  const anyOfferAccepting = Boolean(acceptingOfferId);
 
   const [lawyerRatingInfo, setLawyerRatingInfo] = useState({ avg: 0, count: 0 });
 
@@ -957,7 +986,7 @@ function OfferCardItem({ offer, selectedTask, acceptingOfferId, handleAcceptOffe
               handleAcceptOffer(offer);
             }
           }}
-          disabled={Boolean(isAccepting)}
+          disabled={anyOfferAccepting}
           className="rounded-xl font-bold bg-red-600 hover:bg-red-700 text-white h-9 px-4 transition-all shadow-sm text-xs flex items-center justify-center gap-1.5 cursor-pointer relative z-10"
         >
           {isAccepting ? <Loader2 className="animate-spin" size={16} /> : t('قبول العرض')}

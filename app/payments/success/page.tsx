@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -8,7 +8,7 @@ import { Loader2, CheckCircle2, AlertCircle, ArrowLeft, ArrowRight } from 'lucid
 import { useLanguage } from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 
-export default function PaymentSuccessPage() {
+function PaymentSuccessContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const orderId = searchParams.get('orderId');
@@ -50,7 +50,8 @@ export default function PaymentSuccessPage() {
     if (collectionName === 'wallet_topups') {
       let isMounted = true;
       let unsubOrder: (() => void) | undefined;
-      let unsubNotif: (() => void) | undefined;
+      let unsubNotifTarget: (() => void) | undefined;
+      let unsubNotifUser: (() => void) | undefined;
       let redirectTimer: ReturnType<typeof setTimeout> | undefined;
 
       const finishTopUpSuccess = (details?: any) => {
@@ -66,6 +67,18 @@ export default function PaymentSuccessPage() {
               router.push('/payments');
             }
           }, 1500);
+        }
+      };
+
+      const checkReceiptSnapshot = (snapshot: any) => {
+        if (!isMounted) return;
+        const docs = snapshot.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+        const matchedReceipt: any = docs.find((item: any) => {
+          const isReceiptDoc = item.isReceipt === true || item.type === 'payment_success' || Boolean(item.receiptDetails);
+          return isReceiptDoc && String(item.receiptDetails?.orderId || '') === String(orderId);
+        });
+        if (matchedReceipt) {
+          finishTopUpSuccess(matchedReceipt.receiptDetails || null);
         }
       };
 
@@ -89,30 +102,38 @@ export default function PaymentSuccessPage() {
       });
 
       const unsubAuth = onAuthStateChanged(auth, (user) => {
+        if (unsubNotifTarget) {
+          unsubNotifTarget();
+          unsubNotifTarget = undefined;
+        }
+        if (unsubNotifUser) {
+          unsubNotifUser();
+          unsubNotifUser = undefined;
+        }
         if (!isMounted || !user) return;
-        const notifQuery = query(
+
+        const targetQuery = query(
           collection(db, 'notifications'),
           where('targetUserId', '==', user.uid)
         );
-        unsubNotif = onSnapshot(notifQuery, (snapshot) => {
-          if (!isMounted) return;
-          const docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-          const matchedReceipt: any = docs.find((item: any) => {
-            const isReceiptDoc = item.isReceipt === true || item.type === 'payment_success' || Boolean(item.receiptDetails);
-            return isReceiptDoc && String(item.receiptDetails?.orderId || '') === String(orderId);
-          });
-          if (matchedReceipt) {
-            finishTopUpSuccess(matchedReceipt.receiptDetails || null);
-          }
-        }, (err) => {
-          console.error("Error watching receipt notification:", err);
+        unsubNotifTarget = onSnapshot(targetQuery, checkReceiptSnapshot, (err) => {
+          console.error("Error watching receipt notification (targetUserId):", err);
+        });
+
+        const userQuery = query(
+          collection(db, 'notifications'),
+          where('userId', '==', user.uid)
+        );
+        unsubNotifUser = onSnapshot(userQuery, checkReceiptSnapshot, (err) => {
+          console.error("Error watching receipt notification (userId):", err);
         });
       });
 
       return () => {
         isMounted = false;
         if (unsubOrder) unsubOrder();
-        if (unsubNotif) unsubNotif();
+        if (unsubNotifTarget) unsubNotifTarget();
+        if (unsubNotifUser) unsubNotifUser();
         if (redirectTimer) clearTimeout(redirectTimer);
         unsubAuth();
       };
@@ -215,7 +236,7 @@ export default function PaymentSuccessPage() {
           <p className="text-xs text-slate-500 font-medium">{t(statusKey)}</p>
 
           {receiptDetails && (
-            <div className="w-full text-xs text-slate-700 bg-slate-50 rounded-2xl p-3 border border-slate-100 space-y-1 text-right" dir={isRtl ? 'rtl' : 'ltr'}>
+            <div className={`w-full text-xs text-slate-700 bg-slate-50 rounded-2xl p-3 border border-slate-100 space-y-1 ${isRtl ? 'text-right' : 'text-left'}`} dir={isRtl ? 'rtl' : 'ltr'}>
               {receiptDetails.orderId && (
                 <div><span className="font-bold">{t('رقم العملية / الطلب')}:</span> <span className="font-mono">{receiptDetails.orderId}</span></div>
               )}
@@ -246,5 +267,19 @@ export default function PaymentSuccessPage() {
 
       </div>
     </div>
+  );
+}
+
+export default function PaymentSuccessPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
+          <Loader2 className="animate-spin text-indigo-600" size={28} />
+        </div>
+      }
+    >
+      <PaymentSuccessContent />
+    </Suspense>
   );
 }

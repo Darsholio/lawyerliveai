@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { db, auth } from "@/lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
@@ -20,8 +20,46 @@ const KASHIER_CHECKOUT_ENDPOINT = "/api/create-kashier-payment";
 function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t, language } = useLanguage();
-  const isRtl = language === "ar";
+  const languageContext = useLanguage() as any;
+  const { t, language } = languageContext;
+
+  const langParam = searchParams.get("lang") || searchParams.get("language");
+  const [resolvedLang, setResolvedLang] = useState<"ar" | "en">(
+    langParam === "en" || langParam === "ar"
+      ? langParam
+      : language === "en"
+      ? "en"
+      : "ar"
+  );
+
+  useEffect(() => {
+    const queryLang = searchParams.get("lang") || searchParams.get("language");
+    const storedLang =
+      typeof window !== "undefined"
+        ? localStorage.getItem("language") || localStorage.getItem("lang")
+        : null;
+
+    const nextLang: "ar" | "en" =
+      queryLang === "en" || queryLang === "ar"
+        ? queryLang
+        : storedLang === "en" || storedLang === "ar"
+        ? storedLang
+        : language === "en"
+        ? "en"
+        : "ar";
+
+    setResolvedLang(nextLang);
+    if (
+      typeof languageContext?.setLanguage === "function" &&
+      language !== nextLang
+    ) {
+      languageContext.setLanguage(nextLang);
+    }
+  }, [searchParams, language, languageContext]);
+
+  const activeLanguage =
+    langParam === "en" || langParam === "ar" ? langParam : resolvedLang;
+  const isRtl = activeLanguage === "ar";
 
   const amountParam = searchParams.get("amount") || "";
   const orderIdParam = searchParams.get("orderId") || "";
@@ -36,6 +74,7 @@ function CheckoutContent() {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const submitLockRef = useRef(false);
 
   const numericAmount = Number(amountParam);
   const validAmount = !isNaN(numericAmount) && numericAmount > 0 ? numericAmount : 0;
@@ -52,7 +91,18 @@ function CheckoutContent() {
           const userRef = doc(db, "users", user.uid);
           const snap = await getDoc(userRef);
           if (snap.exists()) {
-            setWalletBalance(Number(snap.data().walletBalance ?? 0));
+            const uData = snap.data();
+            setWalletBalance(Number(uData.walletBalance ?? 0));
+            const dbLang = uData.language || uData.lang;
+            if (!langParam && (dbLang === "en" || dbLang === "ar")) {
+              setResolvedLang(dbLang);
+              if (
+                typeof languageContext?.setLanguage === "function" &&
+                language !== dbLang
+              ) {
+                languageContext.setLanguage(dbLang);
+              }
+            }
           }
           unsubUser = onSnapshot(userRef, (docSnap) => {
             if (docSnap.exists()) {
@@ -75,7 +125,7 @@ function CheckoutContent() {
       unsubAuth();
       if (unsubUser) unsubUser();
     };
-  }, []);
+  }, [langParam, language, languageContext]);
 
   useEffect(() => {
     if (!currentUser?.uid) return;
@@ -101,6 +151,7 @@ function CheckoutContent() {
 
   const handleProceedPayment = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting) return;
     setErrorMessage("");
 
     if (!currentUser?.uid) {
@@ -113,6 +164,7 @@ function CheckoutContent() {
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -130,7 +182,8 @@ function CheckoutContent() {
           requestId: requestIdParam || targetOrderId,
           collectionName: collectionParam,
           paymentMethodId: selectedMethodId || null,
-          language: language,
+          language: activeLanguage,
+          displayLang: activeLanguage,
         }),
       });
 
@@ -140,11 +193,19 @@ function CheckoutContent() {
         throw new Error(data?.error || t("تعذر إنشاء جلسة الدفع عبر Kashier ❌"));
       }
 
-      window.location.href = data.paymentUrl;
+      const redirectUrl = new URL(data.paymentUrl, window.location.origin);
+      if (!redirectUrl.searchParams.has("lang")) {
+        redirectUrl.searchParams.set("lang", activeLanguage);
+      }
+      if (!redirectUrl.searchParams.has("displayLang")) {
+        redirectUrl.searchParams.set("displayLang", activeLanguage);
+      }
+
+      window.location.href = redirectUrl.toString();
     } catch (err: any) {
       console.error("Checkout initiation error:", err);
       setErrorMessage(err?.message || t("حدث خطأ أثناء بدء عملية الدفع ❌"));
-    } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -183,8 +244,9 @@ function CheckoutContent() {
 
           <button
             type="button"
-            onClick={() => router.back()}
-            className="text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition"
+            disabled={isSubmitting}
+            onClick={() => !isSubmitting && router.back()}
+            className="text-xs font-bold text-slate-600 hover:text-slate-900 disabled:opacity-50 disabled:pointer-events-none bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition"
           >
             {t("رجوع")}
           </button>

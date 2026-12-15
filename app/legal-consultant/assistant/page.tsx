@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Loader2, Send, Sparkles, ShieldCheck, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -48,6 +48,9 @@ export default function AssistantPage() {
     const [input, setInput] = useState('');
     const [userPhotoUrl, setUserPhotoUrl] = useState<string>('');
     const [isPending, startTransition] = useTransition();
+    const [isClosing, setIsClosing] = useState(false);
+    const submitLockRef = useRef(false);
+    const navLockRef = useRef(false);
     const chatContainerRef = useRef<HTMLDivElement>(null);
 
     const isSuperAdmin = user?.uid === SUPER_ADMIN_UID;
@@ -109,6 +112,7 @@ export default function AssistantPage() {
     }, [conversation, cacheStorageKey]);
 
     const handleClearChat = () => {
+        if (submitLockRef.current || isPending || isClosing) return;
         setConversation([]);
         setInput('');
         try {
@@ -122,9 +126,28 @@ export default function AssistantPage() {
         });
     };
 
+    const handleClose = () => {
+        if (navLockRef.current || isClosing) return;
+        navLockRef.current = true;
+        setIsClosing(true);
+        router.back();
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!input.trim() || isPending) return;
+        if (submitLockRef.current || isPending || isClosing) return;
+        if (!input.trim() || !user?.uid) return;
+
+        if (!isSuperAdmin) {
+            toast({
+                variant: 'destructive',
+                title: t('غير مصرح'),
+                description: t('هذه الواجهة مخصصة للسوبر أدمن فقط.'),
+            });
+            return;
+        }
+
+        submitLockRef.current = true;
 
         const userMessage: Message = { role: 'user', content: input };
         const updatedConversation = [...conversation, userMessage];
@@ -145,14 +168,10 @@ export default function AssistantPage() {
                     ? `[LAST_FOCUSED_ENTITY_FROM_CACHE: ${lastEntityHint}] `
                     : '';
 
-                const superAdminDirective = isSuperAdmin
-                    ? `[SUPER_ADMIN_CHAT_ACTIVE: FULL_DB_READ_WRITE_AUTHORIZED_BY_SUPER_ADMIN] ${entityContext}[PROTOCOL_CONFIRM_FIRST: قبل تنفيذ أي عملية قراءة/تعديل/حذف أو كتابة على قاعدة البيانات، اعرض أولاً ملخصاً/برومبتاً واضحاً ومفصلاً بما فهمته وما ستنفذه بالضبط لكي يتأكد المستشار من صحة الفهم ويؤكد التنفيذ، وإذا أكد المستشار أو طلب إجراءً مباشراً نفّذ فوراً واعرض النتيجة]. `
-                    : entityContext;
-
                 const response = await consultantAssistantFlow({
-                    prompt: `${superAdminDirective}[نظام الإدارة العليا - هويتي: مستشار قانوني]: ${currentInput}`,
-                    userId: user?.uid || 'anonymous_admin',
-                    userName: user?.displayName || 'Mostafa Nagi',
+                    prompt: `${entityContext}${currentInput}`,
+                    userId: user.uid,
+                    userName: user.displayName || 'Mostafa Nagi',
                     history: historyPayload,
                     language: language === 'en' ? 'en' : 'ar',
                 });
@@ -172,6 +191,8 @@ export default function AssistantPage() {
                     title: t('خطأ في المصادقة'),
                     description: t('لم يتمكن المساعد من التعرف على صلاحياتك الإدارية.'),
                 });
+            } finally {
+                submitLockRef.current = false;
             }
         });
     };
@@ -195,7 +216,6 @@ export default function AssistantPage() {
                                 <CardTitle className="font-black text-sm sm:text-lg tracking-tight leading-snug">
                                     {t('أمين سر')}
                                 </CardTitle>
-                                
                             </div>
                         </div>
 
@@ -204,7 +224,7 @@ export default function AssistantPage() {
                                 type="button"
                                 variant="destructive"
                                 onClick={handleClearChat}
-                                disabled={conversation.length === 0 && !input}
+                                disabled={(conversation.length === 0 && !input) || isPending || isClosing}
                                 className="h-8 sm:h-9 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold gap-1"
                             >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -214,7 +234,8 @@ export default function AssistantPage() {
                             <Button
                                 type="button"
                                 variant="secondary"
-                                onClick={() => router.back()}
+                                onClick={handleClose}
+                                disabled={isClosing}
                                 className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold"
                             >
                                 {t('إغلاق')}
@@ -236,10 +257,9 @@ export default function AssistantPage() {
                                 <Sparkles className="absolute -top-1 -right-1 text-indigo-500 w-5 h-5 sm:w-6 sm:h-6 animate-pulse" />
                             </div>
                             <div className="text-center">
-                            <p className="font-semibold text-base sm:text-lg text-slate-400/90 italic">
+                                <p className="font-semibold text-base sm:text-lg text-slate-400/90 italic">
                                     {t('بانتظار أوامرك يا مستشار')}
                                 </p>
-                               
                             </div>
                         </div>
                     ) : (
@@ -314,15 +334,15 @@ export default function AssistantPage() {
                             onChange={(e) => setInput(e.target.value)}
                             placeholder={t('اكتب هنا')}
                             className="flex-1 h-11 sm:h-12 rounded-xl border-slate-200 focus:ring-2 focus:ring-indigo-500 text-xs sm:text-sm font-bold placeholder:font-medium transition-all"
-                            disabled={isPending}
+                            disabled={isPending || isClosing || !user?.uid}
                         />
                         <Button
                             type="submit"
-                            disabled={!input.trim() || isPending}
+                            disabled={!input.trim() || isPending || isClosing || !user?.uid}
                             aria-label={t('إرسال')}
                             className="w-11 h-11 sm:w-12 sm:h-12 p-0 rounded-xl bg-slate-900 hover:bg-black text-white font-bold transition-all active:scale-95 flex items-center justify-center shrink-0"
                         >
-                            <Send className="h-4 w-4 sm:h-5 sm:w-5" />
+                            {isPending ? <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" /> : <Send className="h-4 w-4 sm:h-5 sm:w-5" />}
                         </Button>
                     </form>
                     <p className="text-[10px] text-center text-slate-400 mt-2 sm:mt-2.5 font-semibold tracking-wider uppercase">

@@ -68,6 +68,12 @@ export default function ColleaguesPage() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [biddingReqId, setBiddingReqId] = useState<string | null>(null);
+  const [decliningId, setDecliningId] = useState<string | null>(null);
+  const [submittingCommentId, setSubmittingCommentId] = useState<string | null>(null);
+  const [acceptingBidKey, setAcceptingBidKey] = useState<string | null>(null);
+  const [ratingReqId, setRatingReqId] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
   const [comment, setComment] = useState('');
@@ -88,8 +94,9 @@ export default function ColleaguesPage() {
   }, []);
   
   const handleCannotHelp = async (reqId: string) => {
-    if (!auth.currentUser) return;
+    if (!auth.currentUser || decliningId === reqId) return;
     try {
+      setDecliningId(reqId);
       setIsSubmitting(true);
       const reqRef = doc(db, "colleague_requests", reqId);
       await updateDoc(reqRef, {
@@ -108,6 +115,7 @@ export default function ColleaguesPage() {
         variant: "destructive"
       });
     } finally {
+      setDecliningId(null);
       setIsSubmitting(false);
     }
   };
@@ -272,11 +280,12 @@ export default function ColleaguesPage() {
   };
 
   const handleSubmitComment = async (reqId: string, text: string) => {
-    if (!text.trim()) return;
+    if (!text.trim() || submittingCommentId === reqId) return;
     const req = requests.find((item: any) => item.id === reqId);
     if (!req) return;
   
     try {
+      setSubmittingCommentId(reqId);
       await updateDoc(doc(db, 'colleague_requests', reqId), {
         lawyerComment: text,
         commentTimestamp: serverTimestamp(),
@@ -294,11 +303,13 @@ export default function ColleaguesPage() {
       });
     } catch (e) {
       console.error("Error updating comment:", e);
+    } finally {
+      setSubmittingCommentId(null);
     }
   };
 
   const handleCompleteTask = async (req: any) => {
-    if (req.status === 'completed') return;
+    if (req.status === 'completed' || completingId === req.id) return;
 
     try {
       setCompletingId(req.id);
@@ -349,7 +360,7 @@ export default function ColleaguesPage() {
   };
 
   const handleColleagueBetrayed = async (req: any) => {
-    if (req.status === 'completed' || req.betrayedTrust) return;
+    if (req.status === 'completed' || req.betrayedTrust || betrayalId === req.id) return;
 
     try {
       setBetrayalId(req.id);
@@ -406,9 +417,10 @@ export default function ColleaguesPage() {
   const handleRatingSubmit = async (reqId: string, lawyerId: string, ratingValue: number, evaluatorName: string, colleagueName: string) => {
     const auth = getAuth();
     const user = auth.currentUser;
-    if (!user || ratingValue === 0) return;
+    if (!user || ratingValue === 0 || ratingReqId === reqId) return;
   
     try {
+      setRatingReqId(reqId);
       const userDocRef = doc(db, 'users', user.uid);
       const userSnap = await getDoc(userDocRef);
       
@@ -460,6 +472,8 @@ export default function ColleaguesPage() {
         description: t("حدث خطأ أثناء حفظ التقييم."),
         variant: "destructive"
       });
+    } finally {
+      setRatingReqId(null);
     }
   };
 
@@ -494,7 +508,10 @@ export default function ColleaguesPage() {
   });
 
   const handleAcceptBid = async (req: any, bid: any) => {
+    const bidActionKey = `${req.id}_${bid?.lawyerId || ''}`;
+    if (acceptingBidKey === bidActionKey || isSubmitting) return;
     try {
+      setAcceptingBidKey(bidActionKey);
       setIsSubmitting(true);
       
       const res = await fetch('/api/create-kashier-payment', {
@@ -531,8 +548,7 @@ export default function ColleaguesPage() {
         description: error.message || t("حدث خطأ أثناء الاتصال ببوابة الدفع كاشير"),
         variant: "destructive"
       });
-
-    } finally {
+      setAcceptingBidKey(null);
       setIsSubmitting(false);
     }
   };
@@ -546,11 +562,13 @@ export default function ColleaguesPage() {
   };
 
   const handlePublish = async () => {
+    if (isPublishing || isSuccess) return;
     setError(""); 
     if (!formData.location?.address || !formData.description || !formData.date) {
       setError(t("جميع الحقول مطلوبة"));
       return;
     }
+    setIsPublishing(true);
     const nameToSave = auth.currentUser?.displayName || userData?.fullName || t("محامي");
     const typeLabel = serviceType === 'session' ? t('جلسة') : t('خدمة آخري');
     const addressLabel = formData.court || formData.location?.address || t("موقع المهمة");
@@ -615,59 +633,66 @@ export default function ColleaguesPage() {
       setIsSuccess(true);
       setTimeout(() => {
         setOpen(false);      
-        setIsSuccess(false); 
+        setIsSuccess(false);
+        setIsPublishing(false);
       }, 1500);
     } catch (error) { 
       console.error("Error publishing request:", error);
-      setError(t('خطأ')); 
+      setError(t('خطأ'));
+      setIsPublishing(false);
     }
   };
 
   const handleBid = async (reqId: string) => {
-    if (!comment || !userData) return;
+    if (!comment || !userData || biddingReqId === reqId) return;
+    setBiddingReqId(reqId);
     setIsSubmitting(true);
-    const nameToSave = auth.currentUser?.displayName || userData.fullName || t("زميل");
-    const lawyerPhoto = userData.photoURL || userData.profileImage || "";
-    
-    const reqSnap = await getDoc(doc(db, 'colleague_requests', reqId));
-    const reqData = reqSnap.data();
+    try {
+      const nameToSave = auth.currentUser?.displayName || userData.fullName || t("زميل");
+      const lawyerPhoto = userData.photoURL || userData.profileImage || "";
+      
+      const reqSnap = await getDoc(doc(db, 'colleague_requests', reqId));
+      const reqData = reqSnap.data();
 
-    await updateDoc(doc(db, 'colleague_requests', reqId), {
-      bidders: arrayUnion({ 
-        lawyerId: auth.currentUser?.uid, 
-        lawyerName: nameToSave, 
-        lawyerPhoto: lawyerPhoto, 
-        offer: Number(comment), 
-        timestamp: new Date().toISOString() 
-      })
-    });
-    
-    const lawyerName = nameToSave;
-    const bidOffer = Number(comment);
-    const clientName = reqData?.clientName || t("العميل");
-    
-    if (reqData && reqData.requesterId && reqData.requesterId !== auth.currentUser?.uid) {
-      await addDoc(collection(db, 'notifications'), {
-        userId: auth.currentUser?.uid,
-        targetUserId : reqData.requesterId,
-        type: 'new_offer_from_colleague',
-        title: t("عرض جديد على مهمتك 💼"),
-        imageUrl: "https://firebasestorage.googleapis.com/v0/b/studio-4874747706-60478.firebasestorage.app/o/Notification%20icons%2F1789238945154%20(2).png?alt=media&token=d2e545c4-5b64-453c-ac00-fb4ccf8e93f9",
-        description: `${t('الزميل')} (${nameToSave}) ${t('قد قدم عرض')}`,
-        message: `${t('الزميل')} ${lawyerName} ${t('قد قدم عرض')} ${bidOffer} $ ${t('على مهمة الموكل')} ${clientName}.`,
-        requestId: reqId,
-        read: false,
-        createdAt: serverTimestamp()
+      await updateDoc(doc(db, 'colleague_requests', reqId), {
+        bidders: arrayUnion({ 
+          lawyerId: auth.currentUser?.uid, 
+          lawyerName: nameToSave, 
+          lawyerPhoto: lawyerPhoto, 
+          offer: Number(comment), 
+          timestamp: new Date().toISOString() 
+        })
       });
+      
+      const lawyerName = nameToSave;
+      const bidOffer = Number(comment);
+      const clientName = reqData?.clientName || t("العميل");
+      
+      if (reqData && reqData.requesterId && reqData.requesterId !== auth.currentUser?.uid) {
+        await addDoc(collection(db, 'notifications'), {
+          userId: auth.currentUser?.uid,
+          targetUserId : reqData.requesterId,
+          type: 'new_offer_from_colleague',
+          title: t("عرض جديد على مهمتك 💼"),
+          imageUrl: "https://firebasestorage.googleapis.com/v0/b/studio-4874747706-60478.firebasestorage.app/o/Notification%20icons%2F1789238945154%20(2).png?alt=media&token=d2e545c4-5b64-453c-ac00-fb4ccf8e93f9",
+          description: `${t('الزميل')} (${nameToSave}) ${t('قد قدم عرض')}`,
+          message: `${t('الزميل')} ${lawyerName} ${t('قد قدم عرض')} ${bidOffer} $ ${t('على مهمة الموكل')} ${clientName}.`,
+          requestId: reqId,
+          read: false,
+          createdAt: serverTimestamp()
+        });
+      }
+      
+      setComment(''); 
+      
+      toast({ 
+          title: t("تم تقديم عرضك"), 
+          description: t("في انتظار قبول الزميل") 
+      });
+    } finally {
+      setBiddingReqId(null);
+      setIsSubmitting(false);
     }
-    
-    setComment(''); 
-    setIsSubmitting(false);
-    
-    toast({ 
-        title: t("تم تقديم عرضك"), 
-        description: t("في انتظار قبول الزميل") 
-    });
   };
   
   return (
@@ -869,7 +894,7 @@ export default function ColleaguesPage() {
                              <Button 
                                type="button"
                                onClick={() => handleRatingSubmit(req.id, req.requesterId, rating, req.assignedLawyerName, req.requesterName)} 
-                               disabled={rating === 0} 
+                               disabled={rating === 0 || ratingReqId === req.id} 
                                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all text-sm disabled:opacity-50"
                              >
                                {t('إرسال التقييم')}
@@ -922,7 +947,7 @@ export default function ColleaguesPage() {
                                  <Button 
                                    type="button"
                                    onClick={() => handleRatingSubmit(req.id, targetId, rating, evaluatorName, targetName)} 
-                                   disabled={rating === 0} 
+                                   disabled={rating === 0 || ratingReqId === req.id} 
                                    className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all text-sm disabled:opacity-50"
                                  >
                                    {t('إرسال التقييم')}
@@ -934,7 +959,7 @@ export default function ColleaguesPage() {
                           <div className="space-y-2 mt-4">
                             <Button 
                               type="button"
-                              disabled={completingId === req.id}
+                              disabled={completingId === req.id || betrayalId === req.id}
                               onClick={async () => {
                                 await handleCompleteTask(req);
                               }}
@@ -952,6 +977,7 @@ export default function ColleaguesPage() {
 
                             <Button 
                               type="button"
+                              disabled={completingId === req.id || betrayalId === req.id}
                               onClick={() => setBetrayalConfirmReq(req)}
                               className="w-full bg-red-600 hover:bg-red-700 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
                             >
@@ -1028,6 +1054,7 @@ export default function ColleaguesPage() {
                              onChange={(e) => setComment(e.target.value)} 
                            />
                            <Button 
+                             disabled={submittingCommentId === req.id || !comment.trim()}
                              onClick={async () => {
                                if (!comment.trim()) return;
                                await handleSubmitComment(req.id, comment);
@@ -1054,23 +1081,27 @@ export default function ColleaguesPage() {
                          <div className="mt-4 space-y-3 w-full">
                            <p className="text-center text-xs text-gray-400 font-medium">{t('العروض')} ({req.bidders?.length || 0})</p>
                            {req.bidders && req.bidders.length > 0 ? (
-                             req.bidders.map((b: any, index: number) => (
+                             req.bidders.map((b: any, index: number) => {
+                               const bidKey = `${req.id}_${b.lawyerId}`;
+                               return (
                                <div key={index} className="py-2 w-full">
                                  {confirmingBid?.lawyerId === b.lawyerId ? (
                                    <div className="bg-yellow-50 p-3 rounded-xl border border-yellow-200 my-1 text-center w-full">
                                      <p className="text-xs font-bold text-yellow-800 mb-2">{t('تأكيد اختيار عرض')} {b.lawyerName} {t('بمبلغ')} {b.offer} $</p>
                                      <div className="flex gap-2">
                                        <Button 
+                                         disabled={Boolean(acceptingBidKey) || isSubmitting}
                                          onClick={async () => {
                                            await handleAcceptBid(req, b);
                                            setConfirmingBid(null);
                                          }} 
                                          className="bg-green-600 text-white text-xs flex-1"
                                        >
-                                         {t('نعم')}
+                                         {acceptingBidKey === bidKey ? <span className="animate-spin w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full" /> : t('نعم')}
                                        </Button>
                                        <Button 
                                          variant="outline" 
+                                         disabled={Boolean(acceptingBidKey) || isSubmitting}
                                          onClick={() => setConfirmingBid(null)} 
                                          className="text-xs flex-1"
                                        >
@@ -1091,13 +1122,14 @@ export default function ColleaguesPage() {
                                             <p className="text-xs text-emerald-600 font-semibold">{b.offer} $</p>
                                         </div>
                                     </div>
-                                    <Button size="sm" onClick={() => setConfirmingBid(b)} className="shrink-0">
+                                    <Button size="sm" disabled={Boolean(acceptingBidKey) || isSubmitting} onClick={() => setConfirmingBid(b)} className="shrink-0">
                                         {t('قبول العرض')}
                                     </Button>
                                   </div>
                                  )}
                                </div>
-                             ))
+                               );
+                             })
                            ) : (
                              <p className="text-xs text-gray-400 text-center py-2">{t('لا توجد عروض حتى الآن')}</p>
                            )}
@@ -1128,7 +1160,7 @@ export default function ColleaguesPage() {
                                   onClick={async () => {
                                     await handleBid(req.id); 
                                   }} 
-                                  disabled={isSubmitting}
+                                  disabled={isSubmitting || biddingReqId === req.id || decliningId === req.id}
                                 >
                                   {t('إرسال')}
                                 </Button>
@@ -1140,7 +1172,7 @@ export default function ColleaguesPage() {
                                       await handleCannotHelp(req.id);
                                     }
                                   }} 
-                                  disabled={isSubmitting}
+                                  disabled={isSubmitting || decliningId === req.id || biddingReqId === req.id}
                                 >
                                   {t('آسف لا أستطيع')}
                                 </Button>
@@ -1159,7 +1191,7 @@ export default function ColleaguesPage() {
         </div>
       </div>
 
-      <Dialog open={open} onOpenChange={(val) => { setOpen(val); if(!val) setServiceType(null); }}>
+      <Dialog open={open} onOpenChange={(val) => { if (isPublishing) return; setOpen(val); if(!val) setServiceType(null); }}>
         <DialogContent className="max-w-md w-full">
           <DialogHeader>
             <DialogTitle className="text-center w-full text-blue-600 font-bold">
@@ -1199,7 +1231,7 @@ export default function ColleaguesPage() {
                   <Input placeholder={t("المطلوب")} onChange={(e) => setFormData({...formData, description: e.target.value})} />
                 </>
               )}
-              <Button onClick={handlePublish} className="mt-2 w-full bg-blue-600 hover:bg-blue-700 text-white">
+              <Button disabled={isPublishing || isSuccess} onClick={handlePublish} className="mt-2 w-full bg-blue-600 hover:bg-blue-700 text-white">
                 {isSuccess ? t("تم النشر بنجاح 🎉") : t("نشر للزملاء")}
               </Button>
             </div>

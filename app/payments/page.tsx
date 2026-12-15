@@ -1,10 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { db, auth } from "@/lib/firebase";
-import { 
-   Loader2
-} from 'lucide-react';
 import { onAuthStateChanged } from "firebase/auth";
 import { 
   collection, 
@@ -47,14 +44,16 @@ export default function PaymentsPage() {
   const [selectedMethodId, setSelectedMethodId] = useState<string>("");
 
   const [methodToDelete, setMethodToDelete] = useState<string | null>(null);
+  const [isDeletingMethod, setIsDeletingMethod] = useState(false);
+  const deleteLockRef = useRef(false);
   const [toastMessage, setToastMessage] = useState("");
 
   const [cardHolder, setCardHolder] = useState("");
   const [cardNumber, setCardNumber] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
-  const [cvv, setCvv] = useState("");
   const [walletNumber, setWalletNumber] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   useEffect(() => {
     let unsubscribeUser: (() => void) | undefined;
@@ -247,11 +246,13 @@ export default function PaymentsPage() {
 
   const handleAddPaymentMethod = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting) return;
     if (!currentUser?.uid) {
       showToast(t("الرجاء تسجيل الدخول أولاً ⚠️"));
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -273,9 +274,8 @@ export default function PaymentsPage() {
       };
 
       if (selectedType === 'card') {
-        if (!cardNumber || !cardHolder || !expiryDate || !cvv) {
+        if (!cardNumber || !cardHolder || !expiryDate) {
           showToast(t("جميع بيانات البطاقة مطلوبة ⚠️"));
-          setIsSubmitting(false);
           return;
         }
         
@@ -283,18 +283,16 @@ export default function PaymentsPage() {
 
         if (!validateLuhnCardNumber(cleanCard)) {
           showToast(t("رقم البطاقة غير صحيح أو غير معتمد ❌"));
-          setIsSubmitting(false);
           return;
         }
         
         if (!validateCardExpiry(expiryDate)) {
           showToast(t("هذه البطاقة منتهية الصلاحية ⚠️"));
-          setIsSubmitting(false);
           return;
         }
 
         const displayNumber = `**** **** **** ${cleanCard.slice(-4)}`;
-        const rawSecretData = JSON.stringify({ cardNumber: cleanCard, cvv });
+        const rawSecretData = JSON.stringify({ cardNumber: cleanCard });
         const secureData = CryptoJS.AES.encrypt(rawSecretData, SECRET_KEY).toString();
 
         payload.type = 'card';
@@ -306,7 +304,6 @@ export default function PaymentsPage() {
       } else {
         if (!walletNumber) {
           showToast(t("الرجاء إدخال رقم المحفظة ⚠️"));
-          setIsSubmitting(false);
           return;
         }
 
@@ -315,7 +312,6 @@ export default function PaymentsPage() {
         
         if (!egyptianWalletRegex.test(cleanWallet)) {
           showToast(t("رقم المحفظة غير صحيح ❌"));
-          setIsSubmitting(false);
           return;
         }
 
@@ -333,7 +329,6 @@ export default function PaymentsPage() {
       setCardNumber("");
       setCardHolder("");
       setExpiryDate("");
-      setCvv("");
       setWalletNumber("");
       setSelectedType(null);
       setIsDropdownOpen(false);
@@ -343,26 +338,32 @@ export default function PaymentsPage() {
       console.error("Error adding payment method:", error.message);
       showToast(t("حدث خطأ أثناء حفظ وسيلة الدفع ❌"));
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   const confirmDeleteMethod = async () => {
-    if (!methodToDelete) return;
+    if (deleteLockRef.current || isDeletingMethod || !methodToDelete) return;
 
+    deleteLockRef.current = true;
+    setIsDeletingMethod(true);
     try {
       await deleteDoc(doc(db, "payment_methods", methodToDelete));
       showToast(t("تم حذف وسيلة الدفع بنجاح"));
+      setMethodToDelete(null);
     } catch (error) {
       console.error("Error deleting payment method:", error);
       showToast(t("فشل الحذف ❌"));
     } finally {
-      setMethodToDelete(null);
+      deleteLockRef.current = false;
+      setIsDeletingMethod(false);
     }
   };
 
   const handleTopUpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting) return;
     setTopUpError("");
 
     if (!currentUser?.uid) {
@@ -382,6 +383,7 @@ export default function PaymentsPage() {
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -418,13 +420,14 @@ export default function PaymentsPage() {
     } catch (error: any) {
       console.error("Top-up payment error:", error);
       showToast(error.message || t("حدث خطأ أثناء بدء عملية الدفع ❌"));
-    } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   const handleWithdrawSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting) return;
     if (!currentUser?.uid) return;
 
     if (userRole === "client") {
@@ -450,6 +453,7 @@ export default function PaymentsPage() {
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -462,7 +466,6 @@ export default function PaymentsPage() {
 
       if (resolvedRole === "client") {
         showToast(t("سحب الأرباح غير متاح لحساب العميل ❌"));
-        setIsSubmitting(false);
         return;
       }
 
@@ -506,6 +509,7 @@ export default function PaymentsPage() {
       console.error("Withdrawal error:", error);
       showToast(error.message || t("حدث خطأ أثناء تنفيذ طلب السحب ❌"));
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -513,9 +517,8 @@ export default function PaymentsPage() {
   if (loading) {
     return (
       <div className="h-screen flex items-center justify-center bg-slate-50">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-    </div>
-
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
     );
   }
 
@@ -540,17 +543,32 @@ export default function PaymentsPage() {
       {/* بطاقة الرصيد الرئيسي */}
       <div className="bg-gradient-to-br from-blue-900 to-blue-700 text-white p-8 rounded-2xl shadow-xl flex flex-col md:flex-row justify-between items-center relative overflow-visible">
         <div className={`space-y-2 z-10 ${isRtl ? 'text-right' : 'text-left'}`}>
-          <p className="text-blue-200 text-sm font-medium">{t('إجمالي الرصيد ')}</p>
-          <h2 className="text-4xl font-extrabold tracking-tight" dir="ltr">
-            {walletBalance.toFixed(2)} $
-          </h2>
+        <p className="text-blue-200 text-sm font-medium">{t('إجمالي الرصيد')}</p>
+<h2
+  className="text-4xl font-extrabold tracking-tight inline-flex items-baseline gap-2"
+  dir={language === 'ar' ? 'rtl' : 'ltr'}
+>
+  {language === 'ar' ? (
+    <>
+      <span dir="ltr">{walletBalance.toFixed(2)}</span>
+      <span>{t('جنيه')}</span>
+    </>
+  ) : (
+    <>
+      <span dir="ltr">{walletBalance.toFixed(2)}</span>
+      <span>{t('جنيه')}</span>
+    </>
+  )}
+</h2>
         </div>
 
         <div className="flex items-center gap-3 mt-6 md:mt-0 z-20">
           <div className="relative">
             <button 
+              type="button"
+              disabled={isSubmitting || isDeletingMethod}
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="bg-white text-blue-900 px-4 py-2.5 rounded-xl flex items-center gap-2 font-bold shadow-lg hover:bg-blue-50 transition text-sm"
+              className="bg-white text-blue-900 px-4 py-2.5 rounded-xl flex items-center gap-2 font-bold shadow-lg hover:bg-blue-50 disabled:opacity-60 transition text-sm"
             >
               <span className="w-6 h-6 bg-blue-900 text-white rounded-lg flex items-center justify-center text-base">+</span>
               <span>{t('خيارات المحفظة')}</span>
@@ -560,12 +578,14 @@ export default function PaymentsPage() {
               <div className={`absolute mt-3 w-56 bg-white text-gray-800 rounded-2xl shadow-2xl border border-gray-100 py-2 z-50 ${isRtl ? 'left-0' : 'right-0'}`}>
                 <div className={`px-4 py-1.5 text-xs font-bold text-gray-400 border-b mb-1 ${isRtl ? 'text-right' : 'text-left'}`}>{t('إضافة وسائل الدفع')}</div>
                 <button 
+                  type="button"
                   onClick={() => { setSelectedType('card'); setIsDropdownOpen(false); }}
                   className={`w-full px-4 py-2 text-sm hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2.5 font-medium transition ${isRtl ? 'text-right flex-row' : 'text-left flex-row-reverse justify-end'}`}
                 >
                   <span>{t('بطاقة بنكية')}</span>
                 </button>
                 <button 
+                  type="button"
                   onClick={() => { setSelectedType('wallet'); setIsDropdownOpen(false); }}
                   className={`w-full px-4 py-2 text-sm hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2.5 font-medium transition ${isRtl ? 'text-right flex-row' : 'text-left flex-row-reverse justify-end'}`}
                 >
@@ -574,12 +594,14 @@ export default function PaymentsPage() {
 
                 <div className={`px-4 py-1.5 text-xs font-bold text-gray-400 border-b border-t my-1 ${isRtl ? 'text-right' : 'text-left'}`}>{t('العمليات')}</div>
                 <button 
+                  type="button"
                   onClick={() => { setTopUpError(""); setShowTopUpModal(true); setIsDropdownOpen(false); }}
                   className={`w-full px-4 py-2 text-sm hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2.5 font-medium transition ${isRtl ? 'text-right flex-row' : 'text-left flex-row-reverse justify-end'}`}
                 >
                   <span>{t('شحن المحفظة')}</span>
                 </button>
                 <button 
+                  type="button"
                   onClick={() => { setShowStatementModal(true); setIsDropdownOpen(false); }}
                   className={`w-full px-4 py-2 text-sm hover:bg-blue-50 hover:text-blue-600 flex items-center gap-2.5 font-medium transition ${isRtl ? 'text-right flex-row' : 'text-left flex-row-reverse justify-end'}`}
                 >
@@ -588,6 +610,7 @@ export default function PaymentsPage() {
                 
                 {userRole !== 'client' && (
                   <button 
+                    type="button"
                     disabled={walletBalance <= 0 || paymentMethods.length === 0}
                     onClick={() => { 
                       if (walletBalance > 0 && paymentMethods.length > 0) {
@@ -618,8 +641,10 @@ export default function PaymentsPage() {
               {selectedType === 'card' ? t('إضافة بطاقة بنكية جديدة') : t('إضافة رقم محفظة إلكترونية')}
             </h3>
             <button 
+              type="button"
+              disabled={isSubmitting}
               onClick={() => setSelectedType(null)} 
-              className="text-gray-400 hover:text-gray-600 text-sm font-semibold"
+              className="text-gray-400 hover:text-gray-600 disabled:opacity-50 text-sm font-semibold"
             >
               {t('إلغاء ✕')}
             </button>
@@ -632,10 +657,11 @@ export default function PaymentsPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('اسم حامل البطاقة')}</label>
                   <input 
                     type="text"
+                    disabled={isSubmitting}
                     value={cardHolder}
                     onChange={(e) => setCardHolder(e.target.value)}
                     required
-                    className={`w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm ${isRtl ? 'text-right' : 'text-left'}`}
+                    className={`w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm disabled:opacity-60 ${isRtl ? 'text-right' : 'text-left'}`}
                     placeholder={t('الاسم مكتوب على البطاقة')}
                   />
                 </div>
@@ -644,41 +670,28 @@ export default function PaymentsPage() {
                   <input 
                     type="text" 
                     maxLength={19}
+                    disabled={isSubmitting}
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value)}
                     required
-                    className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm text-left"
+                    className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm text-left disabled:opacity-60"
                     dir="ltr"
                     placeholder="1234 5678 9876 5432"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('تاريخ الانتهاء')}</label>
-                    <input 
-                      type="text" 
-                      maxLength={5}
-                      value={expiryDate}
-                      onChange={handleExpiryChange}
-                      required
-                      className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm text-left"
-                      dir="ltr"
-                      placeholder="MM/YY"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('رمز الأمان (CVV)')}</label>
-                    <input 
-                      type="password" 
-                      maxLength={4}
-                      value={cvv}
-                      onChange={(e) => setCvv(e.target.value)}
-                      required
-                      className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm text-left"
-                      dir="ltr"
-                      placeholder="123"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('تاريخ الانتهاء')}</label>
+                  <input 
+                    type="text" 
+                    maxLength={5}
+                    disabled={isSubmitting}
+                    value={expiryDate}
+                    onChange={handleExpiryChange}
+                    required
+                    className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm text-left disabled:opacity-60"
+                    dir="ltr"
+                    placeholder="MM/YY"
+                  />
                 </div>
               </>
             ) : (
@@ -687,10 +700,11 @@ export default function PaymentsPage() {
                 <input 
                   type="text"
                   maxLength={11}
+                  disabled={isSubmitting}
                   value={walletNumber}
                   onChange={(e) => setWalletNumber(e.target.value)}
                   required
-                  className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm text-left"
+                  className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm text-left disabled:opacity-60"
                   dir="ltr"
                   placeholder="01012345678"
                 />
@@ -725,8 +739,10 @@ export default function PaymentsPage() {
                       {method.type === 'wallet' ? t('📱 محفظة إلكترونية') : t('💳 بطاقة بنكية')}
                     </span>
                     <button 
+                      type="button"
+                      disabled={isDeletingMethod}
                       onClick={() => setMethodToDelete(method.id)}
-                      className="text-red-400 hover:text-red-600 text-xs font-medium bg-red-50 px-2.5 py-1 rounded-lg transition"
+                      className="text-red-400 hover:text-red-600 disabled:opacity-50 text-xs font-medium bg-red-50 px-2.5 py-1 rounded-lg transition"
                     >
                       {t('حذف')}
                     </button>
@@ -754,14 +770,18 @@ export default function PaymentsPage() {
             </div>
             <div className={`flex gap-3 pt-2 ${isRtl ? 'flex-row' : 'flex-row-reverse'}`}>
               <button 
+                type="button"
+                disabled={isDeletingMethod}
                 onClick={() => setMethodToDelete(null)}
-                className="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-200 transition"
+                className="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-200 disabled:opacity-50 transition"
               >
                 {t('إلغاء')}
               </button>
               <button 
+                type="button"
+                disabled={isDeletingMethod}
                 onClick={confirmDeleteMethod}
-                className="flex-1 bg-red-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-red-700 transition shadow-md"
+                className="flex-1 bg-red-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-red-700 disabled:opacity-50 transition shadow-md"
               >
                 {t('تأكيد الحذف')}
               </button>
@@ -777,6 +797,7 @@ export default function PaymentsPage() {
             <div className={`flex justify-between items-center border-b pb-3 ${isRtl ? 'flex-row' : 'flex-row-reverse'}`}>
               <h3 className="text-lg font-bold text-gray-800">{t('كشف الحساب والمعاملات')}</h3>
               <button 
+                type="button"
                 onClick={() => setShowStatementModal(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold text-lg"
               >
@@ -827,6 +848,7 @@ export default function PaymentsPage() {
               )}
             </div>
             <button 
+              type="button"
               onClick={() => setShowStatementModal(false)}
               className="w-full bg-gray-100 text-gray-700 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-200 transition"
             >
@@ -841,8 +863,10 @@ export default function PaymentsPage() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className={`bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl space-y-4 relative ${isRtl ? 'text-right' : 'text-left'}`} dir={isRtl ? 'rtl' : 'ltr'}>
             <button 
+              type="button"
+              disabled={isSubmitting}
               onClick={() => { setShowTopUpModal(false); setTopUpError(""); }}
-              className={`absolute top-4 text-gray-400 hover:text-gray-600 font-bold text-base ${isRtl ? 'left-4' : 'right-4'}`}
+              className={`absolute top-4 text-gray-400 hover:text-gray-600 disabled:opacity-50 font-bold text-base ${isRtl ? 'left-4' : 'right-4'}`}
             >
               ✕
             </button>
@@ -863,13 +887,14 @@ export default function PaymentsPage() {
                 <input 
                   type="number"
                   step="0.01"
+                  disabled={isSubmitting}
                   value={topUpAmount}
                   onChange={(e) => {
                     setTopUpAmount(e.target.value);
                     if (topUpError) setTopUpError("");
                   }}
                   placeholder={t('أدخل المبل')}
-                  className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-mono text-left"
+                  className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-mono text-left disabled:opacity-60"
                   dir="ltr"
                   required
                 />
@@ -882,9 +907,10 @@ export default function PaymentsPage() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('اختر وسيلة الدفع')}</label>
                   <select
+                    disabled={isSubmitting}
                     value={selectedMethodId}
                     onChange={(e) => setSelectedMethodId(e.target.value)}
-                    className={`w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm ${isRtl ? 'text-right' : 'text-left'}`}
+                    className={`w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm disabled:opacity-60 ${isRtl ? 'text-right' : 'text-left'}`}
                   >
                     {paymentMethods.map((method: any) => (
                       <option key={method.id} value={method.id}>
@@ -913,8 +939,10 @@ export default function PaymentsPage() {
           <div className={`bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl space-y-4 relative ${isRtl ? 'text-right' : 'text-left'}`} dir={isRtl ? 'rtl' : 'ltr'}>
             
             <button 
+              type="button"
+              disabled={isSubmitting}
               onClick={() => setShowWithdrawModal(false)}
-              className={`absolute top-4 text-gray-400 hover:text-gray-600 font-bold text-base ${isRtl ? 'left-4' : 'right-4'}`}
+              className={`absolute top-4 text-gray-400 hover:text-gray-600 disabled:opacity-50 font-bold text-base ${isRtl ? 'left-4' : 'right-4'}`}
             >
               ✕
             </button>
@@ -937,10 +965,11 @@ export default function PaymentsPage() {
                   step="0.01"
                   max={walletBalance}
                   min="1"
+                  disabled={isSubmitting}
                   value={withdrawAmount}
                   onChange={(e) => setWithdrawAmount(e.target.value)}
                   placeholder={t('أدخل المبلغ')}
-                  className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-mono text-left"
+                  className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-mono text-left disabled:opacity-60"
                   dir="ltr"
                   required
                 />
@@ -949,9 +978,10 @@ export default function PaymentsPage() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('اختر وسيلة السحب')}</label>
                 <select
+                  disabled={isSubmitting}
                   value={selectedMethodId}
                   onChange={(e) => setSelectedMethodId(e.target.value)}
-                  className={`w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm ${isRtl ? 'text-right' : 'text-left'}`}
+                  className={`w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm disabled:opacity-60 ${isRtl ? 'text-right' : 'text-left'}`}
                   required
                 >
                   {paymentMethods.map((method: any) => (

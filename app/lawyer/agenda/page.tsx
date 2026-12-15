@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Component, ErrorInfo, ReactNode } from 'react';
+import React, { useState, useEffect, useRef, Component, ErrorInfo, ReactNode } from 'react';
 import { 
   Plus, 
   CheckCircle2, 
@@ -26,6 +26,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { toast } from "@/app/hooks/use-toast";
 import { Capacitor } from '@capacitor/core';
 import { useLanguage } from '@/components/language-switcher';
+import { extractStructuredSchedulePlan } from '@/ai/flows/lawyer-assistant-flow';
 
 import dynamic from 'next/dynamic';
 const FirebaseNotifications = dynamic(() => import('@/components/FirebaseNotifications'), { ssr: false });
@@ -158,11 +159,20 @@ function AgendaPageContent() {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [rawInputText, setRawInputText] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
+  const analyzeLockRef = useRef<boolean>(false);
 
   const [selectedTaskForNote, setSelectedTaskForNote] = useState<TaskItem | null>(null);
   const [noteText, setNoteText] = useState<string>('');
+  const [isAddingNote, setIsAddingNote] = useState<boolean>(false);
+  const noteLockRef = useRef<boolean>(false);
 
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
+  const deleteLockRef = useRef<boolean>(false);
+
+  const [togglingTaskId, setTogglingTaskId] = useState<string | null>(null);
+  const toggleLockRef = useRef<boolean>(false);
+
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const { t, language } = useLanguage();
 
@@ -342,14 +352,34 @@ function AgendaPageContent() {
     };
   };
 
+  // جدولة صامتة عبر أمين سر لضبط الموعد بدقة دون إظهار أي رد نصي للمستخدم، مع مسار احتياطي تلقائي إذا كان أمين سر غير متاح
+  const resolveScheduleViaAmeenOrFallback = async (rawText: string) => {
+    const fallback = parseSmartDateTime(rawText);
+    try {
+      const plan = await extractStructuredSchedulePlan(rawText, new Date().toISOString());
+      if (plan && plan.scheduledIso && !Number.isNaN(Date.parse(plan.scheduledIso))) {
+        return {
+          title: plan.title.trim() || fallback.title,
+          dueDate: new Date(plan.scheduledIso).toISOString(),
+        };
+      }
+    } catch {
+      // في حال عدم توفر أمين سر أو حدوث خطأ، تتولى الأجندة الجدولة محلياً دون تعطيل المستخدم
+    }
+    return fallback;
+  };
+
   const handleSmartTaskCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (analyzeLockRef.current || isAnalyzing) return;
     const uid = currentUserId || auth.currentUser?.uid;
     if (!rawInputText.trim() || !uid) return;
 
+    analyzeLockRef.current = true;
     setIsAnalyzing(true);
     try {
-      const parsed = parseSmartDateTime(rawInputText);
+      const trimmedInput = rawInputText.trim();
+      const parsed = await resolveScheduleViaAmeenOrFallback(trimmedInput);
 
       await addDoc(collection(db, 'users', uid, 'personal_tasks'), {
         title: parsed.title,
@@ -359,7 +389,7 @@ function AgendaPageContent() {
         isAIGenerated: true,
         history: [{
           id: Math.random().toString(36).substring(7),
-          note: `${safeText(t('تم إنشاء المفكرة'))} "${rawInputText}"`,
+          note: `${safeText(t('تم إنشاء المفكرة'))} "${trimmedInput}"`,
           createdAt: new Date(),
           type: 'schedule_update'
         }],
@@ -385,20 +415,24 @@ function AgendaPageContent() {
       setIsModalOpen(false);
       toast({
         title: safeText(t("📌 تم إضافة الموعد ")),
-        description: rawInputText
+        description: trimmedInput
       });
     } catch (error) {
       console.error("Error creating task:", error);
     } finally {
+      analyzeLockRef.current = false;
       setIsAnalyzing(false);
     }
   };
 
   const handleAddNoteToTask = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (noteLockRef.current || isAddingNote) return;
     const uid = currentUserId || auth.currentUser?.uid;
     if (!selectedTaskForNote || !noteText.trim() || !uid) return;
 
+    noteLockRef.current = true;
+    setIsAddingNote(true);
     try {
       const newHistoryItem: TaskHistoryItem = {
         id: Math.random().toString(36).substring(7),
@@ -415,29 +449,46 @@ function AgendaPageContent() {
       setSelectedTaskForNote(null);
     } catch (error) {
       console.error("Error adding note to task:", error);
+    } finally {
+      noteLockRef.current = false;
+      setIsAddingNote(false);
     }
   };
 
   const toggleTaskStatus = async (task: TaskItem) => {
+    if (toggleLockRef.current || togglingTaskId === task.id) return;
     const uid = currentUserId || auth.currentUser?.uid;
     if (!uid) return;
+
+    toggleLockRef.current = true;
+    setTogglingTaskId(task.id);
     try {
       const taskRef = doc(db, 'users', uid, 'personal_tasks', task.id);
       const newStatus = task.status === 'pending' ? 'completed' : 'pending';
       await updateDoc(taskRef, { status: newStatus });
     } catch (error) {
       console.error("Error toggling task status:", error);
+    } finally {
+      toggleLockRef.current = false;
+      setTogglingTaskId(null);
     }
   };
 
   const handleDeleteTask = async (taskId: string) => {
+    if (deleteLockRef.current || deletingTaskId === taskId) return;
     const uid = currentUserId || auth.currentUser?.uid;
     if (!uid) return;
+
+    deleteLockRef.current = true;
+    setDeletingTaskId(taskId);
     try {
       await deleteDoc(doc(db, 'users', uid, 'personal_tasks', taskId));
       setDeleteConfirmId(null);
     } catch (error) {
       console.error("Error deleting document:", error);
+    } finally {
+      deleteLockRef.current = false;
+      setDeletingTaskId(null);
     }
   };
 
@@ -527,6 +578,9 @@ function AgendaPageContent() {
                   formattedDate = task.dueDate;
                 }
 
+                const isTogglingThis = togglingTaskId === task.id;
+                const isDeletingThis = deletingTaskId === task.id;
+
                 return (
                   <div 
                     key={task.id} 
@@ -540,8 +594,9 @@ function AgendaPageContent() {
                       <div className="flex items-start gap-3 flex-1">
                         <button 
                           type="button"
+                          disabled={isTogglingThis || isDeletingThis}
                           onClick={() => toggleTaskStatus(task)}
-                          className={`mt-1 text-slate-400 hover:text-amber-600 transition-colors ${task.status === 'completed' ? 'text-emerald-600' : ''}`}
+                          className={`mt-1 text-slate-400 hover:text-amber-600 transition-colors disabled:opacity-50 ${task.status === 'completed' ? 'text-emerald-600' : ''}`}
                         >
                           <CheckCircle2 className={`w-6 h-6 ${task.status === 'completed' ? 'fill-emerald-100 text-emerald-600' : ''}`} />
                         </button>
@@ -559,16 +614,21 @@ function AgendaPageContent() {
                       <div className="flex items-center gap-1">
                         <button 
                           type="button"
-                          onClick={() => setSelectedTaskForNote(task)}
-                          className="p-2 text-slate-500 hover:text-amber-600 hover:bg-slate-100 rounded-lg transition"
+                          disabled={isDeletingThis || isAddingNote}
+                          onClick={() => {
+                            setNoteText('');
+                            setSelectedTaskForNote(task);
+                          }}
+                          className="p-2 text-slate-500 hover:text-amber-600 hover:bg-slate-100 rounded-lg transition disabled:opacity-50"
                           title={safeText(t("إضافة ملاحظة"))}
                         >
                           <MessageSquare className="w-4 h-4" />
                         </button>
                         <button 
                           type="button"
+                          disabled={isDeletingThis}
                           onClick={() => setDeleteConfirmId(task.id)}
-                          className="p-2 text-slate-500 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition"
+                          className="p-2 text-slate-500 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition disabled:opacity-50"
                           title={safeText(t("حذف الوثيقة"))}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -614,15 +674,17 @@ function AgendaPageContent() {
                         <div className="flex items-center gap-2">
                           <button 
                             type="button"
+                            disabled={isDeletingThis}
                             onClick={() => setDeleteConfirmId(null)}
-                            className="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs px-3 py-2 rounded-lg transition"
+                            className="bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-50 text-slate-700 text-xs px-3 py-2 rounded-lg transition"
                           >
                             {safeText(t('إلغاء'))}
                           </button>
                           <button 
                             type="button"
+                            disabled={isDeletingThis}
                             onClick={() => handleDeleteTask(task.id)}
-                            className="bg-rose-600 hover:bg-rose-500 text-white text-xs px-4 py-2 rounded-lg font-medium transition shadow-sm cursor-pointer"
+                            className="bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs px-4 py-2 rounded-lg font-medium transition shadow-sm cursor-pointer"
                           >
                             {safeText(t('تأكيد'))}
                           </button>
@@ -640,8 +702,9 @@ function AgendaPageContent() {
       <div className={isIosDevice ? "fixed bottom-10 left-6 z-40" : "fixed bottom-6 left-6 z-40"}>
         <button 
           type="button"
+          disabled={isAnalyzing}
           onClick={() => setIsModalOpen(true)}
-          className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white p-4 rounded-full shadow-xl flex items-center justify-center transition-transform hover:scale-110 active:scale-95 group"
+          className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-60 text-white p-4 rounded-full shadow-xl flex items-center justify-center transition-transform hover:scale-110 active:scale-95 group"
           title={safeText(t("إضافة مفكرة جديدة"))}
         >
           <Plus className="w-7 h-7 font-bold transition-transform group-hover:rotate-90" />
@@ -658,8 +721,9 @@ function AgendaPageContent() {
               </h2>
               <button 
                 type="button"
+                disabled={isAnalyzing}
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
+                className="text-slate-400 hover:text-slate-600 disabled:opacity-50 p-1 rounded-lg hover:bg-slate-100 transition"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -669,10 +733,11 @@ function AgendaPageContent() {
               <div>
                 <textarea 
                   rows={3}
+                  disabled={isAnalyzing}
                   value={rawInputText}
                   onChange={(e) => setRawInputText(e.target.value)}
                   placeholder={safeText(t("اكتب تفاصيل الموعد هنا"))}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 resize-none"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 resize-none disabled:opacity-60"
                   autoFocus
                 />
               </div>
@@ -680,8 +745,9 @@ function AgendaPageContent() {
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button 
                   type="button"
+                  disabled={isAnalyzing}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm text-slate-600 hover:text-slate-900 bg-slate-100"
+                  className="px-4 py-2 rounded-xl text-xs sm:text-sm text-slate-600 hover:text-slate-900 disabled:opacity-50 bg-slate-100"
                 >
                   {safeText(t('إلغاء'))}
                 </button>
@@ -710,7 +776,15 @@ function AgendaPageContent() {
           <div className="bg-white border border-slate-200 w-full sm:max-w-md rounded-2xl p-6 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-semibold text-slate-900 text-base">{safeText(t('إضافة تعليق'))}</h3>
-              <button type="button" onClick={() => setSelectedTaskForNote(null)} className="text-slate-400 hover:text-slate-600">
+              <button
+                type="button"
+                disabled={isAddingNote}
+                onClick={() => {
+                  setNoteText('');
+                  setSelectedTaskForNote(null);
+                }}
+                className="text-slate-400 hover:text-slate-600 disabled:opacity-50"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -718,23 +792,28 @@ function AgendaPageContent() {
             <form onSubmit={handleAddNoteToTask} className="mt-4 flex flex-col gap-4">
               <textarea 
                 rows={3}
+                disabled={isAddingNote}
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 placeholder={safeText(t("اكتب التعليق أو الملاحظة هنا"))}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 resize-none"
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 resize-none disabled:opacity-60"
                 autoFocus
               />
               <div className="flex justify-end gap-2">
                 <button 
-                  type="button" 
-                  onClick={() => setSelectedTaskForNote(null)}
-                  className="px-4 py-2 text-xs text-slate-600 bg-slate-100 rounded-xl"
+                  type="button"
+                  disabled={isAddingNote}
+                  onClick={() => {
+                    setNoteText('');
+                    setSelectedTaskForNote(null);
+                  }}
+                  className="px-4 py-2 text-xs text-slate-600 bg-slate-100 rounded-xl disabled:opacity-50"
                 >
                   {safeText(t('إلغاء'))}
                 </button>
                 <button 
                   type="submit"
-                  disabled={!noteText.trim()}
+                  disabled={isAddingNote || !noteText.trim()}
                   className="px-4 py-2 text-xs font-semibold bg-amber-500 text-white rounded-xl hover:bg-amber-400 disabled:opacity-50 shadow-sm"
                 >
                   {safeText(t('إضافة'))}

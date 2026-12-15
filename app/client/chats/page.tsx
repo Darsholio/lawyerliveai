@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { db, auth } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, getDoc, onSnapshot, orderBy, limit } from 'firebase/firestore';
@@ -8,12 +8,23 @@ import { MessageSquare, Loader2, User, ArrowRight, Search, FileQuestion } from '
 import { Card } from '@/components/ui/card';
 import { useLanguage } from '@/components/language-switcher';
 
-const ClientChatCard = ({ chat, onClick }: { chat: any, onClick: () => void }) => {
+const ClientChatCard = ({
+  chat,
+  onClick,
+  isNavigating,
+  isAnyNavigating,
+}: {
+  chat: any;
+  onClick: () => void;
+  isNavigating: boolean;
+  isAnyNavigating: boolean;
+}) => {
   const { t, language } = useLanguage();
   const [unreadCount, setUnreadCount] = useState(0);
   const [lastMessageText, setLastMessageText] = useState(chat.lastMessage);
 
   const isCompleted = chat.status === 'completed' || chat.isRated === true || chat.ratingDone === true;
+  const isDisabled = isCompleted || isAnyNavigating;
 
   const formattedDate = React.useMemo(() => {
     if (!chat.createdAt) return '';
@@ -63,10 +74,13 @@ const ClientChatCard = ({ chat, onClick }: { chat: any, onClick: () => void }) =
 
   return (
     <Card 
-      onClick={isCompleted ? undefined : onClick}
+      aria-disabled={isDisabled}
+      onClick={isDisabled ? undefined : onClick}
       className={`p-5 rounded-[2.5rem] border-none shadow-sm transition-all bg-white group relative overflow-hidden ${
         isCompleted 
           ? 'opacity-50 grayscale cursor-not-allowed bg-slate-50' 
+          : isAnyNavigating
+          ? 'opacity-70 cursor-wait pointer-events-none'
           : 'hover:shadow-xl hover:scale-[1.01] cursor-pointer'
       }`}
     >
@@ -113,9 +127,15 @@ const ClientChatCard = ({ chat, onClick }: { chat: any, onClick: () => void }) =
         <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all shrink-0 ${
           isCompleted 
             ? 'bg-slate-100 text-slate-300' 
+            : isNavigating
+            ? 'bg-indigo-600 text-white'
             : 'bg-slate-50 text-slate-300 group-hover:bg-indigo-600 group-hover:text-white'
         }`}>
-          <ArrowRight size={20} className="rtl:rotate-180" />
+          {isNavigating ? (
+            <Loader2 size={18} className="animate-spin" />
+          ) : (
+            <ArrowRight size={20} className="rtl:rotate-180" />
+          )}
         </div>
       </div>
     </Card>
@@ -127,6 +147,8 @@ export default function ClientChatsPage() {
   const [chats, setChats] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [navigatingChatKey, setNavigatingChatKey] = useState<string | null>(null);
+  const navLockRef = useRef(false);
   const router = useRouter();
   const currentUser = auth.currentUser;
 
@@ -195,6 +217,14 @@ export default function ClientChatsPage() {
     return lawyer.includes(queryStr) || subject.includes(queryStr) || msg.includes(queryStr);
   });
 
+  const handleOpenChat = (chat: any) => {
+    const chatKey = `${chat.collectionName}_${chat.id}`;
+    if (navLockRef.current || navigatingChatKey) return;
+    navLockRef.current = true;
+    setNavigatingChatKey(chatKey);
+    router.push(`/chat/${chat.id}?col=${chat.collectionName}`);
+  };
+
   if (loading) {
     return (
       <div className="h-screen w-screen fixed inset-0 flex items-center justify-center bg-slate-50 z-50">
@@ -259,13 +289,18 @@ export default function ClientChatsPage() {
             </div>
           ) : (
             <div className="grid gap-3">
-              {filteredChats.map((chat) => (
-                <ClientChatCard 
-                  key={chat.id} 
-                  chat={chat} 
-                  onClick={() => router.push(`/chat/${chat.id}?col=${chat.collectionName}`)} 
-                />
-              ))}
+              {filteredChats.map((chat) => {
+                const chatKey = `${chat.collectionName}_${chat.id}`;
+                return (
+                  <ClientChatCard 
+                    key={chatKey} 
+                    chat={chat}
+                    isNavigating={navigatingChatKey === chatKey}
+                    isAnyNavigating={Boolean(navigatingChatKey)}
+                    onClick={() => handleOpenChat(chat)} 
+                  />
+                );
+              })}
             </div>
           )}
         </div>

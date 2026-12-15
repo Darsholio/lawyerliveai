@@ -4,7 +4,7 @@ import { doc, updateDoc, serverTimestamp, getDoc, getDocs, collection, query, wh
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { db, auth } from '@/lib/firebase'; 
 import { Card } from '@/components/ui/card';
-import { MessageCircle, MapPin, Calendar, Zap, ClipboardList, Users, AlertCircle, AlertTriangle, RefreshCw } from 'lucide-react';
+import { MessageCircle, MapPin, Calendar, Zap, ClipboardList, Users, AlertCircle, AlertTriangle, RefreshCw, Wallet } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/app/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -31,6 +31,7 @@ export default function LawyerDashboardPage() {
   const [isIosDevice, setIsIosDevice] = useState(false);
   const { ensureForegroundLocation } = useBackgroundLocation();
   const [accountStatus, setAccountStatus] = useState('active'); 
+  const [walletBalance, setWalletBalance] = useState<number>(0);
   const [myActiveNotificationsCount, setMyActiveNotificationsCount] = useState(0); 
   const [colleaguesCount, setColleaguesCount] = useState(0); 
   const [radarCount, setRadarCount] = useState(0);
@@ -44,6 +45,7 @@ export default function LawyerDashboardPage() {
   const [needsScroll, setNeedsScroll] = useState(false);
   const gridContainerRef = useRef<HTMLDivElement | null>(null);
   const { t, language } = useLanguage();
+  const isRtl = language === 'ar';
   const { user } = useUser();
   const router = useRouter();
   const { toast } = useToast();
@@ -205,6 +207,7 @@ export default function LawyerDashboardPage() {
       if (docSnap.exists()) {
         const userData = docSnap.data();
         const status = userData.accountStatus || 'active';
+        setWalletBalance(Number(userData.walletBalance ?? 0));
 
         if (status === 'suspended' || status === 'blocked' || status === 'banned') {
           setAccountStatus(status);
@@ -280,8 +283,10 @@ export default function LawyerDashboardPage() {
       if (user) {
         const userDoc = await getDoc(doc(db, 'users', user.uid));
         if (userDoc.exists()) {
-          setCurrentUser({ uid: user.uid, ...userDoc.data() });
-          setAccountStatus(userDoc.data().accountStatus || 'active');
+          const uData = userDoc.data();
+          setCurrentUser({ uid: user.uid, ...uData });
+          setAccountStatus(uData.accountStatus || 'active');
+          setWalletBalance(Number(uData.walletBalance ?? 0));
         }
 
         const unsubMyReqs = onSnapshot(query(collection(db, 'colleague_requests')), (snap) => {
@@ -525,18 +530,51 @@ export default function LawyerDashboardPage() {
 
   return (
     <div
-      className="h-dvh w-full overflow-hidden bg-[#f8fafc] px-5 pb-4 pt-4 text-right"
+      className={`h-dvh w-full overflow-hidden bg-[#f8fafc] px-5 pb-3 pt-4 ${isRtl ? 'text-right' : 'text-left'}`}
       style={
         isIosDevice
           ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 56px)' }
           : undefined
       }
-      dir="rtl"
+      dir={isRtl ? 'rtl' : 'ltr'}
     >
-    <div ref={gridContainerRef} className="max-w-4xl mx-auto space-y-3 overflow-hidden">
+    <div ref={gridContainerRef} className="max-w-4xl mx-auto space-y-2.5 overflow-hidden">
       
+      {/* شريط رصيد المحفظة: يمين في العربي ويسار في الإنجليزي */}
+      <div className="w-full flex justify-start">
+        <button
+          type="button"
+          onClick={() => !isSuspended && router.push('/payments')}
+          disabled={isSuspended}
+          className={`inline-flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-xl shadow-sm border border-blue-100/80 transition ${
+            isSuspended ? 'opacity-30 grayscale cursor-not-allowed pointer-events-none' : 'hover:border-blue-300 hover:shadow cursor-pointer'
+          }`}
+        >
+          <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <Wallet size={15} strokeWidth={2.5} />
+          </span>
+          <span className="text-xs font-semibold text-slate-600">{t('إجمالي الرصيد')}</span>
+          <span
+            className="text-sm font-black text-blue-600 tracking-tight inline-flex items-baseline gap-1.5"
+            dir={language === 'ar' ? 'rtl' : 'ltr'}
+          >
+            {language === 'ar' ? (
+              <>
+                <span dir="ltr">{walletBalance.toFixed(2)}</span>
+                <span>{t('جنيه')}</span>
+              </>
+            ) : (
+              <>
+                <span dir="ltr">{walletBalance.toFixed(2)}</span>
+                <span>{t('جنيه')}</span>
+              </>
+            )}
+          </span>
+        </button>
+      </div>
+
       <Dialog onOpenChange={setIsReportModalOpen} open={isReportModalOpen}>
-        <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-3">
+        <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-2.5">
           {[
             { label: t('خدمة من زميل'), icon: Users, path: '/lawyer/colleagues', count: colleaguesCount, color: 'bg-slate-900 text-white', badgeBg: 'bg-black' },
             { label: t('أين تتواجد غداً؟'), icon: MapPin, path: '/lawyer/set-location', count: 0, color: 'bg-emerald-50 text-emerald-500', badgeBg: 'bg-emerald-500' },
@@ -548,11 +586,11 @@ export default function LawyerDashboardPage() {
             <Card 
               key={idx} 
               onClick={() => !isSuspended && router.push(item.path)} 
-              className={`p-2 w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 ${restrictedClass} relative cursor-pointer hover:scale-105 transition-transform`}
+              className={`p-2 w-36 h-[104px] rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 ${restrictedClass} relative cursor-pointer hover:scale-105 transition-transform`}
             >
               <div className="relative">
                 <div className={`${item.color} p-2 rounded-xl`}>
-                  <item.icon size={22} strokeWidth={2.5} />
+                  <item.icon size={21} strokeWidth={2.5} />
                 </div>
 
                 {item.count > 0 && !isSuspended && (
@@ -565,7 +603,7 @@ export default function LawyerDashboardPage() {
               <span className="font-semibold text-slate-700 text-sm text-center w-full">{item.label}</span>
 
               {item.path === '/lawyer/set-location' && currentUser?.tomorrowsLocation?.address && (
-                <span className="text-[10px] text-emerald-600 font-black truncate w-full text-center mt-1">
+                <span className="text-[10px] text-emerald-600 font-black truncate w-full text-center mt-0.5">
                     {(() => {
                         const rawAddress = currentUser.tomorrowsLocation.address;
                         const parts = rawAddress.split(/[,،]/);
@@ -584,10 +622,10 @@ export default function LawyerDashboardPage() {
           {isOwner && (
             <Card 
               onClick={() => router.push('/legal-consultant/dashboard')}
-              className="p-2 w-36 h-28 rounded-2xl bg-indigo-50 border-2 border-indigo-100 shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 hover:bg-indigo-600 hover:text-white transition-all group"
+              className="p-2 w-36 h-[104px] rounded-2xl bg-indigo-50 border-2 border-indigo-100 shadow-sm flex flex-col items-center justify-center gap-1.5 relative cursor-pointer hover:scale-105 hover:bg-indigo-600 hover:text-white transition-all group"
             >
               <div className="bg-white p-2 rounded-xl text-indigo-600 group-hover:rotate-180 transition-transform duration-700 shadow-sm">
-                <RefreshCw size={22} strokeWidth={2.5} />
+                <RefreshCw size={21} strokeWidth={2.5} />
               </div>
               <span className="font-semibold text-slate-700 text-sm text-center w-full group-hover:text-white">{t('تبديل لنظام المستشار')}</span>
             </Card>
@@ -595,9 +633,9 @@ export default function LawyerDashboardPage() {
 
           {/* زرار الإبلاغ عن مشكلة يظهر للجميع */}
           <DialogTrigger asChild>
-            <Card className="p-2 w-36 h-28 rounded-2xl bg-rose-50 border-none shadow-sm flex flex-col items-center justify-center gap-1.5 cursor-pointer hover:scale-105 transition-transform">
+            <Card className="p-2 w-36 h-[104px] rounded-2xl bg-rose-50 border-none shadow-sm flex flex-col items-center justify-center gap-1.5 cursor-pointer hover:scale-105 transition-transform">
               <div className="bg-rose-100 p-2 rounded-xl text-rose-600">
-                <AlertTriangle size={22} strokeWidth={2.5} />
+                <AlertTriangle size={21} strokeWidth={2.5} />
               </div>
               <span className="font-semibold text-slate-700 text-sm text-center w-full">{t('إبلاغ عن مشكلة')}</span>
             </Card>

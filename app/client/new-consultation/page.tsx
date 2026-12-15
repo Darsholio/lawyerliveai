@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -33,6 +33,8 @@ export default function NewConsultationPage() {
     const [user, setUser] = useState<User | null>(null);
     const [userData, setUserData] = useState<any>(null); 
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isCanceling, setIsCanceling] = useState(false);
+    const submitLockRef = useRef(false);
     const [accountStatus, setAccountStatus] = useState<string>('active');
     const [isLoadingPage, setIsLoadingPage] = useState(true);
     const consultationRequestSchema = getConsultationRequestSchema(t);
@@ -83,6 +85,7 @@ export default function NewConsultationPage() {
     };
 
     const onSubmit: SubmitHandler<ConsultationRequestFormInputs> = async (data) => {
+        if (submitLockRef.current || isSubmitting || isCanceling) return;
         if (!user) return;
 
         if (accountStatus === 'pending') {
@@ -90,6 +93,7 @@ export default function NewConsultationPage() {
            return;
         }
 
+        submitLockRef.current = true;
         setIsSubmitting(true);
         try {
             const liveCoords = await getCurrentLocation();
@@ -100,6 +104,7 @@ export default function NewConsultationPage() {
                     title: t('مطلوب تفعيل الموقع الجغرافي 📍'), 
                     description: t('يرجى السماح بالوصول لموقعك لنتمكن من توصيلك بالمحامين الأقرب إليك')
                 });
+                submitLockRef.current = false;
                 setIsSubmitting(false);
                 return;
             }
@@ -176,9 +181,15 @@ export default function NewConsultationPage() {
         } catch (error) {
             console.error("Submission Error:", error);
             toast({ variant: 'destructive', title: 'خطأ في الإرسال', description: 'حاول مرة أخرى.' });
-        } finally {
+            submitLockRef.current = false;
             setIsSubmitting(false); 
         }
+    };
+
+    const handleCancel = () => {
+        if (submitLockRef.current || isSubmitting || isCanceling) return;
+        setIsCanceling(true);
+        router.push('/client/dashboard');
     };
 
     if (isLoadingPage) return (
@@ -223,7 +234,7 @@ export default function NewConsultationPage() {
 
                     <Form {...form}>
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                            <fieldset disabled={isSuspended} className="space-y-6">
+                            <fieldset disabled={isSuspended || isSubmitting} className="space-y-6">
                                 <FormField
                                     control={form.control}
                                     name="subject"
@@ -263,7 +274,7 @@ export default function NewConsultationPage() {
                             <div className={`flex items-center gap-3 pt-2 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
                                 <Button 
                                     type="submit" 
-                                    disabled={isSubmitting || isSuspended} 
+                                    disabled={isSubmitting || isSuspended || isCanceling} 
                                     className={`flex-1 h-12 text-sm font-black bg-slate-900 hover:bg-black text-white rounded-2xl transition-all shadow-lg shadow-slate-200 flex items-center justify-center gap-2`}
                                 >
                                     {isSubmitting ? (
@@ -277,7 +288,8 @@ export default function NewConsultationPage() {
                                 <Button 
                                     type="button" 
                                     variant="ghost" 
-                                    onClick={() => router.push('/client/dashboard')} 
+                                    disabled={isSubmitting || isCanceling}
+                                    onClick={handleCancel} 
                                     className="h-12 px-6 text-slate-500 font-bold hover:bg-slate-100 rounded-2xl text-sm"
                                 >
                                     {t('إلغاء')}
