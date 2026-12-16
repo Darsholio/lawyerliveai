@@ -171,6 +171,7 @@ export default function ColleaguesPage() {
                 senderId: req.requesterId,
                 targetUserId: req.assignedLawyerId,
                 userId: req.assignedLawyerId,
+                targetRole: 'lawyer',
                 title: t("🎉 مبروك ! تم اختيارك للمهمة"),
                 message: `${t('الطلب الخاص بـ')} (${req.clientName || t('العميل')}) ${t('مسند إليك')}`,
                 type: 'colleague_task_assigned',
@@ -294,6 +295,7 @@ export default function ColleaguesPage() {
   
       await addDoc(collection(db, "notifications"), {
         userId: req.requesterId,
+        targetRole: 'lawyer',
         type: "new_comment",
         title: t("📄 تعليق جديد"),
         imageUrl: "https://firebasestorage.googleapis.com/v0/b/studio-4874747706-60478.firebasestorage.app/o/Notification%20icons%2F1789238945154%20(2).png?alt=media&token=d2e545c4-5b64-453c-ac00-fb4ccf8e93f9",
@@ -569,6 +571,7 @@ export default function ColleaguesPage() {
       return;
     }
     setIsPublishing(true);
+    const activePublisherId = auth.currentUser?.uid || currentUserId || user?.uid || "";
     const nameToSave = auth.currentUser?.displayName || userData?.fullName || t("محامي");
     const typeLabel = serviceType === 'session' ? t('جلسة') : t('خدمة آخري');
     const addressLabel = formData.court || formData.location?.address || t("موقع المهمة");
@@ -576,7 +579,7 @@ export default function ColleaguesPage() {
     try {
       const docRef = await addDoc(collection(db, 'colleague_requests'), {
         ...formData, 
-        requesterId: auth.currentUser?.uid, 
+        requesterId: activePublisherId, 
         requesterName: nameToSave,
         requesterPhone: userData?.phoneNumber || "", 
         type: serviceType,
@@ -593,20 +596,21 @@ export default function ColleaguesPage() {
       const notificationPromises: Promise<any>[] = [];
 
       usersSnapshot.forEach((userDoc) => {
-        if (userDoc.id === auth.currentUser?.uid) return;
+        if (userDoc.id === activePublisherId) return;
 
         const uData = userDoc.data();
         const targetLoc = isRequestForToday ? uData.currentLocation : uData.tomorrowsLocation;
-        const userRole = userData.userType || userData.role;
+        const targetUserRole = uData.userType || uData.role;
         
-        if (targetLoc && formData.location) {
+        if (targetLoc && formData.location && targetUserRole === 'lawyer') {
           const distance = calculateDistance(targetLoc, formData.location);
-          if (distance <= 5 && (userRole === 'lawyer')) {
+          if (distance <= 5) {
             const shortAddress = formData.location?.address ? formData.location.address.split('،')[0] : addressLabel;
             notificationPromises.push(
               addDoc(collection(db, 'notifications'), {
-                senderId: user.uid,         // 👤 معرف العميل المرسل
+                senderId: activePublisherId, // 👤 معرف المحامي المرسل
                 targetUserId: userDoc.id,   // 🎯 لتأكيد توجيه الإشعار للمحامي بدقة وتطابقه مع الـ Layout
+                targetRole: 'lawyer',       // 🛡️ تحديد صريح أن الإشعار مخصص للمحامين فقط
                 type: "colleague_request",
                 title: t("خدمة من زميل"),
                 imageUrl: "https://firebasestorage.googleapis.com/v0/b/studio-4874747706-60478.firebasestorage.app/o/Notification%20icons%2F1789238945154%20(2).png?alt=media&token=d2e545c4-5b64-453c-ac00-fb4ccf8e93f9",
@@ -672,6 +676,7 @@ export default function ColleaguesPage() {
         await addDoc(collection(db, 'notifications'), {
           userId: auth.currentUser?.uid,
           targetUserId : reqData.requesterId,
+          targetRole: 'lawyer',
           type: 'new_offer_from_colleague',
           title: t("عرض جديد على مهمتك 💼"),
           imageUrl: "https://firebasestorage.googleapis.com/v0/b/studio-4874747706-60478.firebasestorage.app/o/Notification%20icons%2F1789238945154%20(2).png?alt=media&token=d2e545c4-5b64-453c-ac00-fb4ccf8e93f9",

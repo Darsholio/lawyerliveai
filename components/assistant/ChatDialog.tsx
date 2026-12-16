@@ -1,18 +1,21 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import { Send, Loader2, X } from 'lucide-react';
+import { Send, Loader2, X, Trash2, ShieldCheck } from 'lucide-react';
+import Markdown from 'react-markdown';
 import { Button } from '../ui/button';
-import { ScrollArea } from '../ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import { doc, getDoc, getDocs, setDoc, addDoc, collection, serverTimestamp, arrayUnion } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { sendAssistantMessageAction, publishClientRequestAction } from '@/app/actions/assistant-action';
+import {
+    sendAssistantMessageAction,
+    publishClientRequestAction,
+    publishColleagueRequestAction,
+} from '@/app/actions/assistant-action';
 import { useLanguage } from '@/components/language-switcher';
 
-const BOT_AVATAR_URL = "https://firebasestorage.googleapis.com/v0/b/studio-4874747706-60478.firebasestorage.app/o/Notification%20icons%2F1789238945154%20(2).png?alt=media&token=d2e545c4-5b64-453c-ac00-fb4ccf8e93f9";
+const BOT_AVATAR_URL = "/ameen-secret-keeper.jpg";
 const SUPER_ADMIN_ID = "XHRJQedcrcVNpSHGCwUWiCwlQdq2";
 const GUEST_STORAGE_KEY = "lawyerlive_guest_chat_session_v1";
 const FAREWELL_CLOSE_DELAY_MS = 4000;
@@ -47,7 +50,7 @@ function isFarewellMessage(text: string): boolean {
     const clean = text.trim().toLowerCase();
     if (!clean || clean.length > 45) return false;
 
-    if (/[؟?]|فكرني|ذكرني|نبهني|ضيف|أضف|اضف|هات|اعرض|عندي|كام|امتى|إمتى|ليه|طلب|استشارة|طوارئ|جلسة|أجندة|اجندة/.test(clean)) {
+    if (/[؟?]|فكرني|ذكرني|نبهني|ضيف|أضف|اضف|هات|اعرض|عندي|كام|امتى|إمتى|ليه|طلب|استشارة|طوارئ|جلسة|أجندة|اجندة|زميل/.test(clean)) {
         return false;
     }
 
@@ -167,14 +170,16 @@ interface ChatDialogProps {
 function extractQuickActions(
     text: string,
     roleType: string,
+    isSuperAdminRole: boolean,
     translate: (key: string) => string,
-    hasDraft?: boolean
+    hasClientDraft?: boolean,
+    hasColleagueDraft?: boolean
 ): QuickAction[] {
     const actions: QuickAction[] = [];
     const lower = text.toLowerCase();
 
-    if (roleType === 'client') {
-        if (hasDraft) {
+    if (roleType === 'client' && !isSuperAdminRole) {
+        if (hasClientDraft) {
             actions.push({ label: translate('نعم ، انشر طلبي'), promptText: translate('نعم') });
         }
         if (text.includes('استشارة') || text.includes('عرض') || text.includes('دفع') || lower.includes('consultation')) {
@@ -184,6 +189,9 @@ function extractQuickActions(
             actions.push({ label: translate('طلب محامي طوارئ'), href: '/client/emergency-lawyer' });
         }
     } else if (roleType === 'lawyer') {
+        if (hasColleagueDraft) {
+            actions.push({ label: translate('نعم ، انشر طلب الزميل'), promptText: translate('نعم') });
+        }
         if (text.includes('زميل') || text.includes('خدمة') || text.includes('مأمورية') || lower.includes('colleague')) {
             actions.push({ label: translate('طلب خدمة من زميل'), href: '/lawyer/colleagues' });
         }
@@ -209,25 +217,51 @@ function extractQuickActions(
     return actions;
 }
 
-export default function ChatDialog({ userType = 'guest', userName: initialUserName, userId, userPhoto: initialUserPhoto, onClose }: ChatDialogProps) {
-    const router = useRouter();
+export default function ChatDialog({
+    userType = 'guest',
+    userName: initialUserName,
+    userId,
+    userPhoto: initialUserPhoto,
+    onClose,
+}: ChatDialogProps) {
+    const { t, language } = useLanguage();
+
+    const isSuperAdmin = userId === SUPER_ADMIN_ID;
+    const effectiveRole: 'guest' | 'lawyer' | 'consultant' | 'admin' | 'client' = isSuperAdmin
+        ? 'consultant'
+        : userType === 'consultant'
+            ? 'lawyer'
+            : userType;
+    const isGuestSession = effectiveRole === 'guest' && !userId;
+    const cacheStorageKey = isGuestSession
+        ? GUEST_STORAGE_KEY
+        : `lawyerlive_chat_cache_${effectiveRole}_${userId || 'anon'}`;
+
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [isClosing, setIsClosing] = useState(false);
     const [activeLang, setActiveLang] = useState<DetectedLang>('ar');
     const [pendingDraft, setPendingDraft] = useState<{
         type: 'consultation' | 'emergency';
         subject: string;
         summary: string;
     } | null>(null);
-    const { t, language } = useLanguage();
+    const [pendingColleagueDraft, setPendingColleagueDraft] = useState<{
+        serviceType: 'session' | 'other';
+        title: string;
+        description: string;
+    } | null>(null);
 
-    // حالات لجلب البيانات من جدول users مباشرة للضمان
     const [fetchedPhoto, setFetchedPhoto] = useState<string | undefined>(initialUserPhoto);
     const [fetchedName, setFetchedName] = useState<string | undefined>(initialUserName);
 
-    const scrollRef = useRef<HTMLDivElement>(null);
+    const dialogRootRef = useRef<HTMLDivElement>(null);
+    const messagesEndRef = useRef<HTMLDivElement>(null);
     const farewellTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const isSendingRef = useRef(false);
+    const isClosingRef = useRef(false);
+    const initializedCacheKeyRef = useRef<string | null>(null);
 
     const clearFarewellTimer = useCallback(() => {
         if (farewellTimerRef.current) {
@@ -236,23 +270,37 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
         }
     }, []);
 
-    const triggerModalClose = useCallback(() => {
+    const handleCloseClick = useCallback(() => {
+        if (isClosingRef.current) return;
+        isClosingRef.current = true;
+        setIsClosing(true);
+        isSendingRef.current = false;
+        setIsLoading(false);
         clearFarewellTimer();
-        if (onClose) {
-            onClose();
-        } else if (typeof window !== 'undefined' && window.history.length > 1) {
-            router.back();
-        }
-    }, [clearFarewellTimer, onClose, router]);
+        onClose?.();
+    }, [clearFarewellTimer, onClose]);
 
     const scheduleFarewellClose = useCallback((userText: string) => {
         clearFarewellTimer();
         if (!isFarewellMessage(userText)) return;
 
         farewellTimerRef.current = setTimeout(() => {
-            triggerModalClose();
+            handleCloseClick();
         }, FAREWELL_CLOSE_DELAY_MS);
-    }, [clearFarewellTimer, triggerModalClose]);
+    }, [clearFarewellTimer, handleCloseClick]);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        const container = dialogRootRef.current?.closest('[role="dialog"]') || document.body;
+        const strayCloses = container.querySelectorAll(
+            '[data-radix-dialog-close]:not([data-chat-close="true"]), button.dialog-close:not([data-chat-close="true"]), [aria-label="Close"]:not([data-chat-close="true"])'
+        );
+        strayCloses.forEach((el) => {
+            if (el instanceof HTMLElement) {
+                el.style.display = 'none';
+            }
+        });
+    }, []);
 
     useEffect(() => {
         return () => {
@@ -260,44 +308,39 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
         };
     }, [clearFarewellTimer]);
 
-    const isSuperAdmin = userId === SUPER_ADMIN_ID;
-    const effectiveRole = isSuperAdmin ? 'consultant' : userType;
-    const isGuestSession = effectiveRole === 'guest' && !userId;
-    const cacheStorageKey = isGuestSession
-        ? GUEST_STORAGE_KEY
-        : `lawyerlive_chat_cache_${effectiveRole}_${userId || 'anon'}`;
-
-    // جلب صورة البروفايل والاسم مباشرة من جدول users لو الـ userId متوفر
     useEffect(() => {
-        async function fetchUserData() {
-            if (!userId) return;
+        if (!userId) return;
+        let isActive = true;
+
+        (async () => {
             try {
                 const userDocRef = doc(db, 'users', userId);
                 const userSnap = await getDoc(userDocRef);
-                if (userSnap.exists()) {
-                    const data = userSnap.data();
-                    if (data.photoURL) {
-                        setFetchedPhoto(data.photoURL);
-                    }
-                    if (data.name || data.fullName || data.displayName) {
-                        setFetchedName(data.name || data.fullName || data.displayName);
-                    }
+                if (!isActive || !userSnap.exists()) return;
+                const data = userSnap.data();
+                if (data.photoURL) {
+                    setFetchedPhoto(data.photoURL);
+                }
+                if (data.name || data.fullName || data.displayName) {
+                    setFetchedName(data.name || data.fullName || data.displayName);
                 }
             } catch (error) {
                 console.error("Error fetching user photo/name:", error);
             }
-        }
-        fetchUserData();
+        })();
+
+        return () => {
+            isActive = false;
+        };
     }, [userId]);
 
-    // استخدام الصورة المتاحة سواء من الـ props أو اللي اتجلبت مباشرة
     const activePhoto = fetchedPhoto || initialUserPhoto;
     const activeName = fetchedName || initialUserName;
     const userFirstLetter = activeName ? activeName.trim().charAt(0) : t('U');
 
-    // استعادة المحادثة من الكاش ستورج (sessionStorage) بدون قراءات إضافية من قاعدة البيانات
     useEffect(() => {
-        if (messages.length > 0) return;
+        if (initializedCacheKeyRef.current === cacheStorageKey) return;
+        initializedCacheKeyRef.current = cacheStorageKey;
 
         if (typeof window !== 'undefined') {
             try {
@@ -316,6 +359,7 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
                         setMessages(restored);
                         if (parsed.activeLang) setActiveLang(parsed.activeLang);
                         if (parsed.pendingDraft) setPendingDraft(parsed.pendingDraft);
+                        if (parsed.pendingColleagueDraft) setPendingColleagueDraft(parsed.pendingColleagueDraft);
                         return;
                     }
                 }
@@ -326,45 +370,61 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
 
         const welcome = isSuperAdmin
             ? `${t('أهلاً بك يا سيادة المستشار')} ${activeName || ''}، ${t('كيف يمكنني مساعدتك ؟')}`
-            : userType === 'lawyer'
+            : effectiveRole === 'lawyer'
                 ? `${t('أهلاً بك يا')} ${activeName || ''}، ${t('أساعدك ازاي ؟.')}`
                 : t('أهلاً بك في منصة محامي لايڤ AI، كيف يمكنني مساعدتك ؟');
         setMessages([{ role: 'model', content: welcome, timestamp: new Date(), lang: 'ar' }]);
-    }, [userType, activeName, messages.length, isSuperAdmin, cacheStorageKey, t]);
+    }, [cacheStorageKey, isSuperAdmin, effectiveRole, activeName, t]);
 
-    // حفظ المحادثة وحالتها في الكاش ستورج (sessionStorage) تلقائياً
     useEffect(() => {
-        if (messages.length === 0 || typeof window === 'undefined') return;
-        try {
-            window.sessionStorage.setItem(
-                cacheStorageKey,
-                JSON.stringify({
-                    activeLang,
-                    pendingDraft,
-                    messages: messages.slice(-30).map(m => ({
-                        role: m.role,
-                        content: m.content,
-                        timestamp: m.timestamp.toISOString(),
-                        actions: m.actions,
-                        lang: m.lang,
-                        confirmPrompt: m.confirmPrompt,
-                    })),
-                })
-            );
-        } catch (err) {
-            console.warn("Chat cache save skipped:", err);
-        }
-    }, [messages, activeLang, pendingDraft, cacheStorageKey]);
-
-    // التمرير التلقائي لأسفل الشات
-    useEffect(() => {
-        if (scrollRef.current) {
-            const scrollContainer = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
-            if (scrollContainer) {
-                scrollContainer.scrollTo({ top: scrollContainer.scrollHeight, behavior: 'smooth' });
+        if (messages.length > 0 && typeof window !== 'undefined') {
+            try {
+                window.sessionStorage.setItem(
+                    cacheStorageKey,
+                    JSON.stringify({
+                        activeLang,
+                        pendingDraft,
+                        pendingColleagueDraft,
+                        messages: messages.slice(-30).map(m => ({
+                            role: m.role,
+                            content: m.content,
+                            timestamp: m.timestamp.toISOString(),
+                            actions: m.actions,
+                            lang: m.lang,
+                            confirmPrompt: m.confirmPrompt,
+                        })),
+                    })
+                );
+            } catch (err) {
+                console.warn("Chat cache save skipped:", err);
             }
         }
-    }, [messages]);
+
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }, [messages, activeLang, pendingDraft, pendingColleagueDraft, cacheStorageKey]);
+
+    const handleClearChat = useCallback(() => {
+        if (isSendingRef.current || isLoading || isClosingRef.current) return;
+        clearFarewellTimer();
+        setPendingDraft(null);
+        setPendingColleagueDraft(null);
+        setInput('');
+
+        if (typeof window !== 'undefined') {
+            try {
+                window.sessionStorage.removeItem(cacheStorageKey);
+            } catch {
+                // تجاهل
+            }
+        }
+
+        const welcome = isSuperAdmin
+            ? `${t('أهلاً بك يا سيادة المستشار')} ${activeName || ''}، ${t('كيف يمكنني مساعدتك ؟')}`
+            : effectiveRole === 'lawyer'
+                ? `${t('أهلاً بك يا')} ${activeName || ''}، ${t('أساعدك ازاي ؟.')}`
+                : t('أهلاً بك في منصة محامي لايڤ AI، كيف يمكنني مساعدتك ؟');
+        setMessages([{ role: 'model', content: welcome, timestamp: new Date(), lang: 'ar' }]);
+    }, [isLoading, clearFarewellTimer, cacheStorageKey, isSuperAdmin, effectiveRole, activeName, t]);
 
     const persistConversationAndInsights = async (
         targetUserId: string | undefined,
@@ -415,8 +475,9 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
 
     const sendMessageText = async (rawText: string) => {
         const userMsg = rawText.trim();
-        if (!userMsg || isLoading) return;
+        if (!userMsg || isSendingRef.current || isLoading || isClosingRef.current) return;
 
+        isSendingRef.current = true;
         clearFarewellTimer();
 
         const detected = detectLanguage(userMsg);
@@ -427,8 +488,27 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
         setIsLoading(true);
 
         try {
-            // إذا كان العميل يؤكد نشر مسودة طلب جاهزة (أو يطلب إعادة المحاولة بعد فشل النشر)
-            if (effectiveRole === 'client' && pendingDraft && isPublishConfirmation(userMsg)) {
+            if (effectiveRole === 'lawyer' && pendingColleagueDraft && isPublishConfirmation(userMsg)) {
+                const pubRes = await publishColleagueRequestAction({
+                    userId,
+                    userName: activeName,
+                    userType: effectiveRole,
+                    serviceType: pendingColleagueDraft.serviceType,
+                    title: pendingColleagueDraft.title,
+                    description: pendingColleagueDraft.description,
+                    language: resolvedLang,
+                });
+
+                setPendingColleagueDraft(null);
+                setMessages(prev => [
+                    ...prev,
+                    { role: 'model', content: pubRes.message, timestamp: new Date(), lang: resolvedLang }
+                ]);
+                await persistConversationAndInsights(userId, activeName, effectiveRole, userMsg, pubRes.message);
+                return;
+            }
+
+            if (effectiveRole === 'client' && !isSuperAdmin && pendingDraft && isPublishConfirmation(userMsg)) {
                 if (!userId) {
                     const loginMsg =
                         resolvedLang === 'en'
@@ -662,8 +742,9 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
                     : t('تم استلام طلبك، كيف يمكنني متابعته معك؟')
             );
 
+            const canPublishClientDraft = effectiveRole === 'client' && !isSuperAdmin;
             const looksLikePreparedDraft =
-                effectiveRole === 'client' &&
+                canPublishClientDraft &&
                 (replyText.includes('الموضوع:') ||
                     replyText.includes('التفاصيل:') ||
                     replyText.includes('أنشر طلبك') ||
@@ -673,11 +754,20 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
                     replyText.toLowerCase().includes('publish your request') ||
                     replyText.toLowerCase().includes('add anything else'));
 
+            const isColleagueDraftPrompt =
+                effectiveRole === 'lawyer' &&
+                !isSuperAdmin &&
+                /(?:اطلب\s*خدمة|طلب\s*خدمة|خدمة\s*من\s*زميل|حضور\s*جلسة|مأمورية)/i.test(userMsg);
+
             const confirmPromptText = looksLikePreparedDraft
                 ? resolvedLang === 'en'
                     ? 'Press yes to confirm publishing your request to nearby lawyers'
                     : 'اضغط نعم للتأكيد علي نشر طلبك للمحامين القريبين منك'
-                : undefined;
+                : isColleagueDraftPrompt
+                    ? resolvedLang === 'en'
+                        ? 'Press yes to confirm publishing this colleague service request'
+                        : 'اضغط نعم لتأكيد نشر طلب الخدمة للزملاء المحامين'
+                    : undefined;
 
             const cleanedBody = looksLikePreparedDraft
                 ? replyText
@@ -693,9 +783,23 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
                     subject: extracted.subject,
                     summary: extracted.details,
                 });
+            } else if (isColleagueDraftPrompt) {
+                const isSession = /جلسة|محكمة|رول|session|court/i.test(userMsg);
+                setPendingColleagueDraft({
+                    serviceType: isSession ? 'session' : 'other',
+                    title: isSession ? 'حضور جلسة' : 'خدمة من زميل',
+                    description: userMsg,
+                });
             }
 
-            const actions = extractQuickActions(cleanedBody, effectiveRole, t, looksLikePreparedDraft);
+            const actions = extractQuickActions(
+                cleanedBody,
+                effectiveRole,
+                isSuperAdmin,
+                t,
+                looksLikePreparedDraft,
+                isColleagueDraftPrompt
+            );
 
             setMessages(prev => [
                 ...prev,
@@ -724,21 +828,23 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
             ]);
         } finally {
             setIsLoading(false);
+            isSendingRef.current = false;
         }
     };
 
     const handleSend = async () => {
-        if (!input.trim() || isLoading) return;
+        if (!input.trim() || isSendingRef.current || isLoading || isClosingRef.current) return;
         const textToSend = input.trim();
         setInput('');
         await sendMessageText(textToSend);
     };
 
     const handleActionClick = async (action: QuickAction) => {
+        if (isSendingRef.current || isLoading || isClosingRef.current) return;
         clearFarewellTimer();
         if (action.href) {
-            if (onClose) onClose();
-            router.push(action.href);
+            onClose?.();
+            window.location.href = action.href;
             return;
         }
         if (action.promptText) {
@@ -746,120 +852,178 @@ export default function ChatDialog({ userType = 'guest', userName: initialUserNa
         }
     };
 
-    return (
-        <div className="flex flex-col w-full h-[85vh] sm:h-full max-h-[750px] bg-white overflow-hidden rounded-2xl shadow-2xl border border-slate-100" dir="rtl">
-            {/* الهيدر العلوي */}
-            <div className="py-3 px-4 bg-white text-slate-900 flex items-center justify-between border-b-[2px] border-blue-400 shrink-0 shadow-sm">
-                <div className="w-8"></div>
+    const isRtl = language === 'ar';
 
-                <div className="flex items-center gap-2.5">
-                    <h3 className="font-extrabold text-sm sm:text-base tracking-wide text-blue-700">{t('أمين سر المحامي')}</h3>
-                    <Avatar className="w-8 h-8 sm:w-9 sm:h-9 border border-blue-300 shadow-sm">
-                        <AvatarImage src={BOT_AVATAR_URL} alt={t('AI Assistant')} />
-                        <AvatarFallback className="bg-blue-50 text-blue-700 text-xs">{t('AI')}</AvatarFallback>
+    return (
+        <div
+            ref={dialogRootRef}
+            className="flex flex-col w-full h-[100dvh] sm:h-full max-h-none sm:max-h-[750px] bg-white overflow-hidden rounded-none sm:rounded-3xl shadow-2xl border-0 sm:border sm:border-slate-200/80"
+            dir={isRtl ? 'rtl' : 'ltr'}
+        >
+            <div className="py-3 px-3 sm:px-5 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0 shadow-sm">
+                <div className="flex items-center gap-2 min-w-0">
+                    <div className="p-1.5 bg-indigo-500 rounded-lg shadow-inner shrink-0">
+                        <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                    </div>
+                    <Avatar className="w-9 h-9 sm:w-10 sm:h-10 border-2 border-indigo-300/80 ring-2 ring-indigo-500/30 shadow-sm shrink-0 bg-white">
+                        <AvatarImage src={BOT_AVATAR_URL} alt={t('AI Assistant')} className="object-cover object-top" />
+                        <AvatarFallback className="bg-white text-slate-900 text-xs font-bold">{t('AI')}</AvatarFallback>
                     </Avatar>
+                    <h3 className="font-black text-xs sm:text-base tracking-tight truncate text-white">
+                        {t('أمين سر المحامي')}
+                    </h3>
                 </div>
 
-                {onClose ? (
-                    <button
-                        onClick={triggerModalClose}
-                        className="text-slate-500 hover:text-red-600 hover:bg-slate-100 p-1.5 rounded-lg transition-colors flex items-center justify-center w-8 h-8"
-                        aria-label={t('إغلاق')}
+                <div className="flex items-center gap-1.5 shrink-0">
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={handleClearChat}
+                        disabled={(messages.length <= 1 && !input) || isLoading || isClosing}
+                        className="h-8 px-2.5 rounded-xl text-[11px] sm:text-xs font-bold gap-1"
                     >
-                        <X className="w-5 h-5 stroke-[2.5]" />
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>{t('مسح الشات')}</span>
+                    </Button>
+
+                    <button
+                        type="button"
+                        data-chat-close="true"
+                        onClick={handleCloseClick}
+                        disabled={isClosing}
+                        aria-label={t('إغلاق')}
+                        className="w-8 h-8 rounded-xl bg-transparent border border-white/70 hover:bg-white/15 text-white disabled:opacity-50 inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                    >
+                        <X className="w-4 h-4 stroke-[2.75] text-white" />
                     </button>
-                ) : <div className="w-8"></div>}
+                </div>
             </div>
 
-            {/* محتوى المحادثة */}
-            <ScrollArea className="flex-1 p-4 bg-[#f8f9fa]" ref={scrollRef}>
-                <div className="space-y-4 flex flex-col items-end w-full">
-                    {messages.map((msg, i) => (
-                        <div key={i} className={cn("flex items-start gap-3 w-full", msg.role === 'user' ? "flex-row" : "flex-row-reverse justify-end")}>
-                            <div className="max-w-[85%] sm:max-w-[80%] flex flex-col gap-2">
-                                <div
-                                    dir={msg.lang === 'en' ? 'ltr' : 'rtl'}
-                                    className={cn(
-                                        "p-4 rounded-2xl text-sm sm:text-base leading-relaxed shadow-sm whitespace-pre-line",
-                                        msg.lang === 'en' ? "text-left" : "text-right",
-                                        msg.role === 'user'
-                                            ? "bg-blue-600 text-white rounded-tl-none ml-auto"
-                                            : "bg-white border border-slate-200 text-slate-800 rounded-tr-none"
-                                    )}
-                                >
-                                    <div>{msg.content}</div>
-                                    {msg.role === 'model' && msg.confirmPrompt && (
-                                        <p className="mt-3 pt-2 border-t border-blue-100 text-blue-700 font-extrabold text-sm sm:text-base">
-                                            {msg.confirmPrompt}
-                                        </p>
-                                    )}
-                                </div>
-                                {msg.role === 'model' && msg.actions && msg.actions.length > 0 && (
-                                    <div className="flex flex-wrap gap-2 justify-start">
-                                        {msg.actions.map((act, idx) => (
-                                            <button
-                                                key={idx}
-                                                type="button"
-                                                onClick={() => handleActionClick(act)}
-                                                className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition-colors"
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 bg-[#f8fafc] space-y-4">
+                {messages.map((msg, i) => (
+                    <div
+                        key={i}
+                        className={cn(
+                            "flex flex-row items-start gap-2.5 sm:gap-3.5",
+                            msg.role === 'user' ? "justify-end" : "justify-start"
+                        )}
+                    >
+                        {msg.role === 'model' && (
+                            <Avatar className="w-10 h-10 sm:w-12 sm:h-12 border-2 border-indigo-200 ring-2 ring-white shadow-sm shrink-0 bg-white">
+                                <AvatarImage src={BOT_AVATAR_URL} alt={t('AI')} className="object-cover object-top" />
+                                <AvatarFallback className="bg-white text-slate-900 text-xs font-bold">{t('AI')}</AvatarFallback>
+                            </Avatar>
+                        )}
+
+                        <div className="max-w-[82%] sm:max-w-[76%] flex flex-col gap-2">
+                            <div
+                                dir={msg.lang === 'en' ? 'ltr' : 'rtl'}
+                                className={cn(
+                                    "px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-sm transition-all",
+                                    msg.lang === 'en' ? "text-left" : "text-right",
+                                    msg.role === 'user'
+                                        ? "bg-indigo-600 text-white font-bold rounded-tr-none"
+                                        : "bg-white text-slate-800 border border-slate-100 rounded-tl-none font-medium"
+                                )}
+                            >
+                                <Markdown
+                                    className="prose prose-sm max-w-none prose-slate leading-relaxed"
+                                    components={{
+                                        strong: ({ children }) => (
+                                            <strong
+                                                className={cn(
+                                                    "font-extrabold",
+                                                    msg.role === 'user' ? "text-white" : "text-blue-600"
+                                                )}
                                             >
-                                                {act.label}
-                                            </button>
-                                        ))}
-                                    </div>
+                                                {children}
+                                            </strong>
+                                        ),
+                                    }}
+                                >
+                                    {msg.content}
+                                </Markdown>
+
+                                {msg.role === 'model' && msg.confirmPrompt && (
+                                    <p className="mt-3 pt-2 border-t border-blue-100 text-blue-700 font-extrabold text-xs sm:text-sm">
+                                        {msg.confirmPrompt}
+                                    </p>
                                 )}
                             </div>
 
-                            {/* الأفاتار: صورة الـ photoURL أو الحرف الأول تلقائياً */}
-                            <Avatar className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 border border-slate-200">
-                                {msg.role === 'model' ? (
-                                    <>
-                                        <AvatarImage src={BOT_AVATAR_URL} alt={t('AI')} />
-                                        <AvatarFallback className="bg-slate-100 text-xs">{t('AI')}</AvatarFallback>
-                                    </>
-                                ) : (
-                                    <>
-                                        <AvatarImage src={activePhoto || ''} alt={activeName || t('User')} />
-                                        <AvatarFallback className="bg-blue-100 text-blue-700 font-bold text-xs">
-                                            {userFirstLetter}
-                                        </AvatarFallback>
-                                    </>
-                                )}
-                            </Avatar>
+                            {msg.role === 'model' && msg.actions && msg.actions.length > 0 && (
+                                <div className="flex flex-wrap gap-2">
+                                    {msg.actions.map((act, idx) => (
+                                        <button
+                                            key={idx}
+                                            type="button"
+                                            disabled={isLoading || isClosing}
+                                            onClick={() => handleActionClick(act)}
+                                            className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 disabled:opacity-50 text-blue-700 border border-blue-200 text-xs font-bold transition-colors"
+                                        >
+                                            {act.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
-                    ))}
-                    {isLoading && (
-                        <div className="flex items-center gap-2 text-muted-foreground text-sm animate-pulse px-2 w-full justify-end">
-                            <span>{t('جاري التفكير')}</span>
-                            <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                        </div>
-                    )}
-                </div>
-            </ScrollArea>
 
-            {/* شريط الإدخال السفلي */}
-            <div className="p-4 border-t bg-white shrink-0">
+                        {msg.role === 'user' && (
+                            <Avatar className="w-10 h-10 sm:w-12 sm:h-12 border-2 border-slate-800 ring-2 ring-white shadow-sm shrink-0">
+                                <AvatarImage src={activePhoto || ''} alt={activeName || t('User')} className="object-cover object-top" />
+                                <AvatarFallback className="bg-slate-900 text-white font-bold text-xs">
+                                    {userFirstLetter}
+                                </AvatarFallback>
+                            </Avatar>
+                        )}
+                    </div>
+                ))}
+
+                {isLoading && (
+                    <div className="flex flex-row items-start gap-2.5 sm:gap-3 justify-start animate-in fade-in slide-in-from-bottom-2">
+                        <Avatar className="w-10 h-10 sm:w-12 sm:h-12 border-2 border-indigo-200 shrink-0 bg-white">
+                            <AvatarImage src={BOT_AVATAR_URL} alt={t('AI')} className="object-cover object-top" />
+                            <AvatarFallback className="bg-white text-slate-900 text-xs font-bold">{t('AI')}</AvatarFallback>
+                        </Avatar>
+                        <div className="bg-indigo-50 rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm border border-indigo-100 flex items-center gap-2">
+                            <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin text-indigo-600" />
+                            <span className="text-xs text-indigo-700 font-semibold">{t('جاري التفكير')}</span>
+                        </div>
+                    </div>
+                )}
+
+                <div ref={messagesEndRef} />
+            </div>
+
+            <div className="p-2.5 sm:p-4 bg-white border-t border-slate-100 shrink-0">
                 <div
                     dir={language === 'en' ? 'ltr' : 'rtl'}
-                    className="flex gap-2 bg-slate-100 p-2 rounded-xl items-center border border-blue-400 focus-within:border-blue-600 transition-all"
+                    className="flex items-center gap-2 sm:gap-3 max-w-5xl mx-auto"
                 >
                     <input
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                void handleSend();
+                            }
+                        }}
+                        disabled={isLoading || isClosing}
                         className={cn(
-                            "flex-1 bg-transparent outline-none px-3 text-sm sm:text-base py-2 text-slate-800 placeholder:text-slate-400",
+                            "flex-1 h-11 sm:h-12 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none px-3.5 text-xs sm:text-sm font-bold text-slate-800 placeholder:text-slate-400 placeholder:font-medium transition-all disabled:opacity-60",
                             language === 'en' ? "text-left" : "text-right"
                         )}
                         placeholder={t('اكتب هنا')}
                     />
                     <Button
-                        onClick={handleSend}
-                        disabled={isLoading}
-                        size="sm"
-                        className="bg-blue-600 hover:bg-blue-700 text-white h-10 w-10 p-0 rounded-xl shadow-sm transition-transform active:scale-95 shrink-0"
+                        type="button"
+                        onClick={() => void handleSend()}
+                        disabled={!input.trim() || isLoading || isClosing}
+                        aria-label={t('إرسال')}
+                        className="w-11 h-11 sm:w-12 sm:h-12 p-0 rounded-xl bg-slate-900 hover:bg-black text-white font-bold transition-all active:scale-95 flex items-center justify-center shrink-0"
                     >
-                        {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5 text-white" />}
+                        {isLoading ? <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" /> : <Send className="h-4 w-4 sm:h-5 sm:w-5" />}
                     </Button>
                 </div>
             </div>

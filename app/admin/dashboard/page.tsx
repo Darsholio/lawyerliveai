@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   UsersRound, BarChart3, Send, Timer, Loader2, Search, 
-  Activity, Gavel, Handshake, X, MessageSquare, Camera, UserCheck, ShieldAlert, ArrowRightLeft, AlertTriangle, Briefcase, MapPin, Clock, Download
+  Activity, Gavel, Handshake, X, MessageSquare, Camera, UserCheck, ShieldAlert, ArrowRightLeft, AlertTriangle, Briefcase, MapPin, Clock, Download, Wallet
 } from 'lucide-react';
 import { collection, query, onSnapshot, doc, updateDoc, getDocs, orderBy, getDoc, addDoc, serverTimestamp, setDoc, increment, limit, where } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
@@ -12,9 +12,10 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import ChatDialog from '@/components/assistant/ChatDialog';
 import { useToast } from '@/app/hooks/use-toast';
-import { getAuth } from 'firebase/auth'; 
+import { getAuth, onAuthStateChanged } from 'firebase/auth'; 
 import Link from 'next/link';
 import { useLanguage } from '@/components/language-switcher';
 
@@ -22,11 +23,13 @@ export default function AdminDashboard() {
   const router = useRouter();
   const { toast } = useToast();
   const { t, language } = useLanguage();
+  const isRtl = language === 'ar';
   const [isActive, setIsActive] = useState(false);
   const [seconds, setSeconds] = useState(0); 
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [adminStatus, setAdminStatus] = useState('active'); 
+  const [walletBalance, setWalletBalance] = useState<number>(0);
   const [currentAdminData, setCurrentAdminData] = useState<any>(null);
 
   // Salary & Session Tracking States
@@ -51,6 +54,7 @@ export default function AdminDashboard() {
   const [currentRequest, setCurrentRequest] = useState<any>(null);
 
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isAmeenOpen, setIsAmeenOpen] = useState(false);
   const [issueText, setIssueText] = useState('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
@@ -109,32 +113,48 @@ export default function AdminDashboard() {
   // ⚡ التحقق من حالة المرتب أولاً وقبل أي شيء في الـ Real-time
   useEffect(() => {
     const authInstance = getAuth();
-    const currentUser = authInstance.currentUser;
-    if (!currentUser) return;
+    let unsubUserDoc: (() => void) | undefined;
 
-    const unsubscribe = onSnapshot(doc(db, 'users', currentUser.uid), (docSnap) => {
-      if (docSnap.exists()) {
-        const userData = docSnap.data();
-        
-        // 1. فحص المرتب أولاً وقبل حالة الحساب لتثبيت الإيقاف فوراً
-        const stopped = userData.isSalaryDisabled === true || userData.salaryStatus === 'disabled';
-        setIsSalaryStopped(stopped);
-        if (stopped) {
-          setIsActive(false);
-        }
-
-        // 2. تعيين باقي البيانات وحالة الحساب لاحقاً
-        setCurrentAdminData({ uid: currentUser.uid, ...userData });
-        
-        const status = userData.accountStatus || 'active';
-        if (status === 'suspended' || status === 'blocked') {
-          setAdminStatus(status); 
-        } else {
-          setAdminStatus('active');
-        }
+    const unsubAuth = onAuthStateChanged(authInstance, (currentUser) => {
+      if (unsubUserDoc) {
+        unsubUserDoc();
+        unsubUserDoc = undefined;
       }
+
+      if (!currentUser) {
+        setWalletBalance(0);
+        return;
+      }
+
+      unsubUserDoc = onSnapshot(doc(db, 'users', currentUser.uid), (docSnap) => {
+        if (docSnap.exists()) {
+          const userData = docSnap.data();
+          setWalletBalance(Number(userData.walletBalance ?? 0));
+          
+          // 1. فحص المرتب أولاً وقبل حالة الحساب لتثبيت الإيقاف فوراً
+          const stopped = userData.isSalaryDisabled === true || userData.salaryStatus === 'disabled';
+          setIsSalaryStopped(stopped);
+          if (stopped) {
+            setIsActive(false);
+          }
+
+          // 2. تعيين باقي البيانات وحالة الحساب لاحقاً
+          setCurrentAdminData((prev: any) => ({ ...(prev || {}), uid: currentUser.uid, ...userData }));
+          
+          const status = userData.accountStatus || 'active';
+          if (status === 'suspended' || status === 'blocked') {
+            setAdminStatus(status); 
+          } else {
+            setAdminStatus('active');
+          }
+        }
+      });
     });
-    return () => unsubscribe();
+
+    return () => {
+      if (unsubUserDoc) unsubUserDoc();
+      unsubAuth();
+    };
   }, []);
 
  // Auth state & Persistent Salary Session Initialization
@@ -150,6 +170,7 @@ export default function AdminDashboard() {
       
       if (userDoc.exists()) {
         const userData = userDoc.data();
+        setWalletBalance(Number(userData.walletBalance ?? 0));
         
         // ⚡ فحص المرتب أولاً فور التحميل والريفرش
         const stopped = userData.isSalaryDisabled === true || userData.salaryStatus === 'disabled';
@@ -221,6 +242,7 @@ export default function AdminDashboard() {
       setIsAuthorized(false); 
       setIsActive(false); 
       setSeconds(0);
+      setWalletBalance(0);
       setCurrentSessionId(null);
       router.push('/login'); 
     }
@@ -654,10 +676,47 @@ useEffect(() => {
   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-black"></div>
 </div>
 
+  const activeUid = auth.currentUser?.uid || currentAdminData?.uid || '';
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] pt-20 sm:pt-24 px-3 sm:px-6 pb-12" dir="rtl">
-      <main className="max-w-4xl mx-auto space-y-6">
+    <div
+      className={`min-h-screen bg-[#f8fafc] pt-20 sm:pt-24 px-3 sm:px-6 pb-12 ${isRtl ? 'text-right' : 'text-left'}`}
+      dir={isRtl ? 'rtl' : 'ltr'}
+    >
+      <main className="max-w-4xl mx-auto space-y-5">
+
+        {/* شريط إجمالي الرصيد: يمين في العربي ويسار في الإنجليزي */}
+        <div className="w-full flex justify-start">
+          <button
+            type="button"
+            onClick={() => !isSuspended && router.push('/payments')}
+            disabled={isSuspended}
+            className={`inline-flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-xl shadow-sm border border-blue-100/80 transition ${
+              isSuspended ? 'opacity-30 grayscale cursor-not-allowed pointer-events-none' : 'hover:border-blue-300 hover:shadow cursor-pointer'
+            }`}
+          >
+            <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <Wallet size={15} strokeWidth={2.5} />
+            </span>
+            <span className="text-xs font-semibold text-slate-600">{t('إجمالي الرصيد')}</span>
+            <span
+              className="text-sm font-black text-blue-600 tracking-tight inline-flex items-baseline gap-1.5"
+              dir={language === 'ar' ? 'rtl' : 'ltr'}
+            >
+              {language === 'ar' ? (
+                <>
+                  <span dir="ltr">{walletBalance.toFixed(2)}</span>
+                  <span>{t('جنيه')}</span>
+                </>
+              ) : (
+                <>
+                  <span dir="ltr">{walletBalance.toFixed(2)}</span>
+                  <span>{t('جنيه')}</span>
+                </>
+              )}
+            </span>
+          </button>
+        </div>
         
         {/* Widget عداد مرتب الأدمن */}
 <div className="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
@@ -713,7 +772,7 @@ useEffect(() => {
 </div>
 
 
-       <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-3">
+       <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-3 pt-1">
   
   <Card 
     onClick={() => !isSuspended && router.push('/admin/users-management')} 
@@ -776,6 +835,20 @@ useEffect(() => {
   </Card>
 
   <Card 
+    onClick={() => !isSuspended && setIsAmeenOpen(true)} 
+    className={`w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-between overflow-hidden p-0 ${restrictedClass} relative cursor-pointer hover:scale-105 transition-transform`}
+  >
+    <div className="flex-1 w-full overflow-hidden bg-slate-100 flex items-center justify-center">
+      <img
+        src="/ameen-secret-keeper.jpg"
+        alt={t('أمين سر')}
+        className="w-full h-full object-cover object-[50%_4%] scale-[0.97] contrast-105"
+      />
+    </div>
+    <span className="font-semibold text-slate-700 text-xs py-1 bg-white w-full text-center">{t('أمين سر')}</span>
+  </Card>
+
+  <Card 
     onClick={() => setIsOwnerModalOpen(true)} 
     className={`p-2 w-36 h-28 rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-center gap-1.5 ${restrictedClass} relative cursor-pointer hover:scale-105 transition-transform`}
   >
@@ -788,6 +861,24 @@ useEffect(() => {
   </Card>
 
 </div>
+
+        <Dialog open={isAmeenOpen} onOpenChange={setIsAmeenOpen}>
+          <DialogContent
+            onPointerDownOutside={(e) => e.preventDefault()}
+            className="p-0 max-w-2xl h-[90dvh] sm:h-[80vh] flex flex-col overflow-hidden border-none shadow-2xl rounded-2xl"
+          >
+            <div className="sr-only">
+              <DialogTitle>{t('المساعد الذكي')}</DialogTitle>
+              <DialogDescription>{t('مساعد محامي لايڤ AI')}</DialogDescription>
+            </div>
+            <ChatDialog
+              userType={currentAdminData?.userType || currentAdminData?.role || 'admin'}
+              userName={currentAdminData?.firstName || 'أدمن'}
+              userId={activeUid}
+            />
+          </DialogContent>
+        </Dialog>
+
         {isRequestsModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-2 sm:p-6">
           <div 

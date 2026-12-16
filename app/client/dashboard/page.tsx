@@ -5,9 +5,11 @@ import { db, auth } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, getDoc, updateDoc, doc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { onAuthStateChanged, getAuth } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
-import { MessageSquare, PlusCircle, ArrowLeft, Briefcase, AlertTriangle, Siren, X } from 'lucide-react';
+import { MessageSquare, PlusCircle, ArrowLeft, Briefcase, AlertTriangle, Siren, X, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import ChatDialog from '@/components/assistant/ChatDialog';
 import { useToast } from '@/app/hooks/use-toast';
 import { useLanguage } from '@/components/language-switcher';
 import { useBackgroundLocation } from '@/app/background-location/location-disclosure';
@@ -30,6 +32,7 @@ export default function ClientDashboard() {
   const [tasksNotificationCount, setTasksNotificationCount] = useState<number>(0);
   const [emergencyNotificationCount, setEmergencyNotificationCount] = useState<number>(0);
   const [accountStatus, setAccountStatus] = useState('active');
+  const [walletBalance, setWalletBalance] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<'main' | 'tasks'>('main');
   const { ensureForegroundLocation } = useBackgroundLocation();
@@ -37,6 +40,9 @@ export default function ClientDashboard() {
   const [issueText, setIssueText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentUserData, setCurrentUserData] = useState<any>(null);
+
+  // فتح نفس مسار علامة AI في الهيدر عبر زرار أمين
+  const [isAmeenOpen, setIsAmeenOpen] = useState(false);
 
   const router = useRouter();
   const { toast } = useToast();
@@ -46,6 +52,7 @@ export default function ClientDashboard() {
   const restrictedClass = isSuspended ? 'opacity-30 grayscale cursor-not-allowed pointer-events-none' : 'hover:shadow-xl';
 
   const { t, language } = useLanguage();
+  const isRtl = language === 'ar';
 
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -144,11 +151,17 @@ export default function ClientDashboard() {
         unsubDoc();
         unsubDoc = undefined;
       }
-      if (!currentUserAuth) return;
+      if (!currentUserAuth) {
+        setWalletBalance(0);
+        return;
+      }
 
       unsubDoc = onSnapshot(doc(db, 'users', currentUserAuth.uid), (docSnap) => {
         if (docSnap.exists()) {
-          const status = docSnap.data().accountStatus || 'active';
+          const userData = docSnap.data();
+          const status = userData.accountStatus || 'active';
+          setWalletBalance(Number(userData.walletBalance ?? 0));
+          setCurrentUserData((prev: any) => ({ ...(prev || {}), uid: currentUserAuth.uid, ...userData }));
           setAccountStatus(status === 'suspended' || status === 'blocked' || status === 'banned' ? status : 'active');
         }
       });
@@ -167,8 +180,9 @@ export default function ClientDashboard() {
       if (user) {
         const userDoc = await getDoc(doc(db, 'users', user.uid));
         if (userDoc.exists()) {
-          setCurrentUserData({ uid: user.uid, ...userDoc.data() });
-          setAccountStatus(userDoc.data().accountStatus || 'active');
+          const uData = userDoc.data();
+          setCurrentUserData({ uid: user.uid, ...uData });
+          setAccountStatus(uData.accountStatus || 'active');
         }
 
         const consultationsQuery = query(collection(db, 'consultation_requests'), where('clientId', '==', user.uid));
@@ -317,9 +331,47 @@ export default function ClientDashboard() {
     }
   };
 
+  const activeUid = auth.currentUser?.uid || currentUserData?.uid || '';
+
   return (
-    <div className="min-h-screen bg-[#f8fafc] pt-24 px-4 pb-12" dir="rtl">
-      <main className="max-w-xl mx-auto space-y-4 text-right font-sans">
+    <div
+      className={`min-h-screen bg-[#f8fafc] pt-[46px] sm:pt-[52px] px-4 pb-10 ${isRtl ? 'text-right' : 'text-left'}`}
+      dir={isRtl ? 'rtl' : 'ltr'}
+    >
+      <main className={`max-w-xl mx-auto space-y-1.5 font-sans ${isRtl ? 'text-right' : 'text-left'}`}>
+        {/* شريط إجمالي الرصيد: يمين في العربي ويسار في الإنجليزي */}
+        <div className="w-full max-w-md mx-auto flex justify-start">
+          <button
+            type="button"
+            onClick={() => !isSuspended && router.push('/payments')}
+            disabled={isSuspended}
+            className={`inline-flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-xl shadow-sm border border-blue-100/80 transition ${
+              isSuspended ? 'opacity-30 grayscale cursor-not-allowed pointer-events-none' : 'hover:border-blue-300 hover:shadow cursor-pointer'
+            }`}
+          >
+            <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <Wallet size={15} strokeWidth={2.5} />
+            </span>
+            <span className="text-xs font-semibold text-slate-600">{t('إجمالي الرصيد')}</span>
+            <span
+              className="text-sm font-black text-blue-600 tracking-tight inline-flex items-baseline gap-1.5"
+              dir={language === 'ar' ? 'rtl' : 'ltr'}
+            >
+              {language === 'ar' ? (
+                <>
+                  <span dir="ltr">{walletBalance.toFixed(2)}</span>
+                  <span>{t('جنيه')}</span>
+                </>
+              ) : (
+                <>
+                  <span dir="ltr">{walletBalance.toFixed(2)}</span>
+                  <span>{t('جنيه')}</span>
+                </>
+              )}
+            </span>
+          </button>
+        </div>
+
         {view !== 'main' ? (
           <div className="bg-white rounded-[2rem] p-5 shadow-xl border border-indigo-50">
             <div className="flex justify-between items-center mb-4 px-2">
@@ -363,7 +415,7 @@ export default function ClientDashboard() {
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap justify-center gap-2.5 max-w-md mx-auto">
+          <div className="flex flex-wrap justify-center gap-2.5 max-w-md mx-auto pt-0.5">
             <Card
               onClick={() => !isSuspended && router.push('/client/new-consultation')}
               className={`cursor-pointer w-32 h-32 rounded-[2.2rem] border-none shadow-sm flex flex-col items-center justify-center gap-1.5 ${restrictedClass}`}
@@ -427,6 +479,21 @@ export default function ClientDashboard() {
               <span className="font-black text-slate-700 text-xs">{t('محامي طوارئ')}</span>
             </Card>
 
+            {/* زرار أمين يفتح نفس مسار علامة AI في الهيدر */}
+            <Card
+              onClick={() => !isSuspended && setIsAmeenOpen(true)}
+              className={`cursor-pointer w-32 h-32 rounded-[2.2rem] border-none shadow-sm flex flex-col items-center justify-between bg-white overflow-hidden p-0 ${restrictedClass}`}
+            >
+              <div className="flex-1 w-full overflow-hidden bg-slate-100 flex items-center justify-center">
+                <img
+                  src="/ameen-secret-keeper.jpg"
+                  alt={t('أمين')}
+                  className="w-full h-full object-cover object-[50%_4%] scale-[0.97] contrast-105"
+                />
+              </div>
+              <span className="font-black text-slate-700 text-xs py-1 bg-white w-full text-center">{t('أمين')}</span>
+            </Card>
+
             <Card
               onClick={() => setIsReportModalOpen(true)}
               className="cursor-pointer w-32 h-32 rounded-[2.2rem] border-none shadow-sm hover:shadow-xl flex flex-col items-center justify-center gap-1.5 bg-rose-50/50"
@@ -438,6 +505,23 @@ export default function ClientDashboard() {
             </Card>
           </div>
         )}
+
+        <Dialog open={isAmeenOpen} onOpenChange={setIsAmeenOpen}>
+          <DialogContent
+            onPointerDownOutside={(e) => e.preventDefault()}
+            className="p-0 max-w-2xl h-[90dvh] sm:h-[80vh] flex flex-col overflow-hidden border-none shadow-2xl rounded-2xl"
+          >
+            <div className="sr-only">
+              <DialogTitle>{t('المساعد الذكي')}</DialogTitle>
+              <DialogDescription>{t('مساعد محامي لايڤ AI')}</DialogDescription>
+            </div>
+            <ChatDialog
+              userType={currentUserData?.userType || 'client'}
+              userName={currentUserData?.firstName || 'مستخدم'}
+              userId={activeUid}
+            />
+          </DialogContent>
+        </Dialog>
 
         {isReportModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">

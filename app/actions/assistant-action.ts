@@ -276,3 +276,102 @@ export async function publishClientRequestAction(payload: {
     };
   }
 }
+
+export async function publishColleagueRequestAction(payload: {
+  userId?: string;
+  userName?: string;
+  userType?: 'guest' | 'lawyer' | 'consultant' | 'admin' | 'client';
+  serviceType?: 'session' | 'other';
+  title?: string;
+  courtOrPlace?: string;
+  scheduledDate?: string;
+  description: string;
+  language?: 'ar' | 'en' | 'other';
+}): Promise<{ ok: boolean; message: string; docId?: string }> {
+  const isEn = payload.language === 'en';
+
+  if (!payload.userId) {
+    return {
+      ok: false,
+      message: isEn
+        ? 'Please sign in with a lawyer account to publish a colleague service request.'
+        : 'يرجى تسجيل الدخول بحساب محامٍ لنشر طلب خدمة من زميل.',
+    };
+  }
+
+  const isAllowedLawyerRole =
+    payload.userType === 'lawyer' ||
+    payload.userType === 'consultant' ||
+    payload.userId === SUPER_ADMIN_ID;
+
+  if (!isAllowedLawyerRole) {
+    return {
+      ok: false,
+      message: isEn
+        ? 'Only lawyer accounts can publish colleague service requests.'
+        : 'نشر طلبات خدمات الزملاء متاح لحسابات المحامين فقط.',
+    };
+  }
+
+  const cleanDesc = (payload.description || '').trim();
+  if (!cleanDesc) {
+    return {
+      ok: false,
+      message: isEn
+        ? 'Please specify the required service details before publishing.'
+        : 'يرجى توضيح تفاصيل الخدمة المطلوبة من الزميل قبل النشر.',
+    };
+  }
+
+  try {
+    ensureAdminApp();
+    const adminDb = getFirestore();
+
+    const userSnap = await adminDb.collection('users').doc(payload.userId).get();
+    const userData = userSnap.exists ? userSnap.data() || {} : {};
+    const requesterName =
+      userData.fullName ||
+      userData.name ||
+      userData.firstName ||
+      payload.userName ||
+      (isEn ? 'Counselor' : 'محام');
+
+    const reqType = payload.serviceType === 'session' ? 'session' : 'other';
+    const cleanTitle =
+      (payload.title && payload.title.trim()) ||
+      (reqType === 'session'
+        ? (isEn ? 'Court Hearing Attendance' : 'حضور جلسة')
+        : (isEn ? 'Colleague Legal Service' : 'خدمة من زميل'));
+
+    const docRef = await adminDb.collection('colleague_requests').add({
+      requesterId: payload.userId,
+      requesterName,
+      type: reqType,
+      title: cleanTitle,
+      serviceType: cleanTitle,
+      court: (payload.courtOrPlace || '').trim(),
+      scheduledDate: (payload.scheduledDate || '').trim(),
+      description: cleanDesc.slice(0, 2000),
+      status: 'open',
+      bidders: [],
+      declinedLawyers: [],
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return {
+      ok: true,
+      docId: docRef.id,
+      message: isEn
+        ? 'Colleague service request has been published and is now open for offers from lawyers.'
+        : 'تم نشر طلب الخدمة من زميل بنجاح وأصبح متاحاً لاستقبال عروض الزملاء المحامين.',
+    };
+  } catch (error) {
+    console.error('publishColleagueRequestAction error:', error);
+    return {
+      ok: false,
+      message: isEn
+        ? 'Could not publish colleague service request right now.'
+        : 'تعذر نشر طلب خدمة الزميل حالياً، يرجى المحاولة مرة أخرى.',
+    };
+  }
+}

@@ -7,7 +7,8 @@ import { Card } from '@/components/ui/card';
 import { MessageCircle, MapPin, Calendar, Zap, ClipboardList, Users, AlertCircle, AlertTriangle, RefreshCw, Wallet } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/app/hooks/use-toast';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import ChatDialog from '@/components/assistant/ChatDialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useUser } from '@/app/firebase/provider';
@@ -40,6 +41,7 @@ export default function LawyerDashboardPage() {
   const [chatsCount, setChatsCount] = useState(0);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isAmeenOpen, setIsAmeenOpen] = useState(false);
   const [reportText, setReportText] = useState('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [needsScroll, setNeedsScroll] = useState(false);
@@ -56,7 +58,7 @@ export default function LawyerDashboardPage() {
   // التحقق من السوبر أدمن بالـ ID حصرياً
   const superAdminId = "XHRJQedcrcVNpSHGCwUWiCwlQdq2";
   const isOwner = user?.uid === superAdminId || currentUser?.uid === superAdminId;
-  const visibleCardsCount = 7 + (isOwner ? 1 : 0);
+  const visibleCardsCount = 8 + (isOwner ? 1 : 0);
 
   useEffect(() => {
     setIsIosDevice(isIosDashboardDevice());
@@ -199,25 +201,40 @@ export default function LawyerDashboardPage() {
   }, [ensureForegroundLocation]);
   
   useEffect(() => {
-    const auth = getAuth();
-    const currentUserAuth = auth.currentUser;
-    if (!currentUserAuth) return;
+    const authInstance = getAuth();
+    let unsubUserDoc: (() => void) | undefined;
 
-    const unsubscribe = onSnapshot(doc(db, 'users', currentUserAuth.uid), (docSnap) => {
-      if (docSnap.exists()) {
-        const userData = docSnap.data();
-        const status = userData.accountStatus || 'active';
-        setWalletBalance(Number(userData.walletBalance ?? 0));
-
-        if (status === 'suspended' || status === 'blocked' || status === 'banned') {
-          setAccountStatus(status);
-        } else {
-          setAccountStatus('active');
-        }
+    const unsubAuth = onAuthStateChanged(authInstance, (currentUserAuth) => {
+      if (unsubUserDoc) {
+        unsubUserDoc();
+        unsubUserDoc = undefined;
       }
+
+      if (!currentUserAuth) {
+        setWalletBalance(0);
+        return;
+      }
+
+      unsubUserDoc = onSnapshot(doc(db, 'users', currentUserAuth.uid), (docSnap) => {
+        if (docSnap.exists()) {
+          const userData = docSnap.data();
+          const status = userData.accountStatus || 'active';
+          setWalletBalance(Number(userData.walletBalance ?? 0));
+          setCurrentUser((prev: any) => ({ ...(prev || {}), uid: currentUserAuth.uid, ...userData }));
+
+          if (status === 'suspended' || status === 'blocked' || status === 'banned') {
+            setAccountStatus(status);
+          } else {
+            setAccountStatus('active');
+          }
+        }
+      });
     });
 
-    return () => unsubscribe();
+    return () => {
+      if (unsubUserDoc) unsubUserDoc();
+      unsubAuth();
+    };
   }, []);
 
   useEffect(() => {
@@ -528,6 +545,8 @@ export default function LawyerDashboardPage() {
 
   if (!isClient) return null;
 
+  const activeUid = auth.currentUser?.uid || user?.uid || currentUser?.uid || '';
+
   return (
     <div
       className={`h-dvh w-full overflow-hidden bg-[#f8fafc] px-5 pb-3 pt-4 ${isRtl ? 'text-right' : 'text-left'}`}
@@ -618,6 +637,21 @@ export default function LawyerDashboardPage() {
             </Card>
           ))}
 
+          {/* زرار أمين سر للمحامي */}
+          <Card
+            onClick={() => !isSuspended && setIsAmeenOpen(true)}
+            className={`w-36 h-[104px] rounded-2xl bg-white border-none shadow-sm flex flex-col items-center justify-between overflow-hidden p-0 ${restrictedClass} relative cursor-pointer hover:scale-105 transition-transform`}
+          >
+            <div className="flex-1 w-full overflow-hidden bg-slate-100 flex items-center justify-center">
+              <img
+                src="/ameen-secret-keeper.jpg"
+                alt={t('أمين سر')}
+                className="w-full h-full object-cover object-[50%_4%] scale-[0.97] contrast-105"
+              />
+            </div>
+            <span className="font-semibold text-slate-700 text-xs py-1 bg-white w-full text-center">{t('أمين سر')}</span>
+          </Card>
+
           {/* زرار تبديل النظام يظهر للسوبر أدمن فقط عبر الـ ID */}
           {isOwner && (
             <Card 
@@ -673,6 +707,23 @@ export default function LawyerDashboardPage() {
           >
             {t('إرسال البلاغ الآن')}
           </Button>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAmeenOpen} onOpenChange={setIsAmeenOpen}>
+        <DialogContent
+          onPointerDownOutside={(e) => e.preventDefault()}
+          className="p-0 max-w-2xl h-[90dvh] sm:h-[80vh] flex flex-col overflow-hidden border-none shadow-2xl rounded-2xl"
+        >
+          <div className="sr-only">
+            <DialogTitle>{t('المساعد الذكي')}</DialogTitle>
+            <DialogDescription>{t('مساعد محامي لايڤ AI')}</DialogDescription>
+          </div>
+          <ChatDialog
+            userType={currentUser?.userType || 'lawyer'}
+            userName={currentUser?.firstName || 'محامي'}
+            userId={activeUid}
+          />
         </DialogContent>
       </Dialog>
 

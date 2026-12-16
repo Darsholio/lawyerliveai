@@ -3,6 +3,20 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
+const CLIENT_APP_GUIDE = `
+الدليل المعرفي المرجعي للعميل في منصة "محامي لايڤ AI" (في حدود صلاحيات حساب العميل فقط):
+- هوية المنصة: "محامي لايڤ AI" (Lawyer Live AI)، والجهة المطورة "دارشوليو تك" (Darsholio Tech).
+- ما يمكن للعميل فعله في المنصة:
+  1) طلب استشارة قانونية: يكتب العميل موضوعه وتفاصيل حالته بوضوح ليصل الطلب للمحامين المناسبين والقريبين منه.
+  2) مقارنة عروض المحامين: يستعرض العميل العروض المقدمة من المحامين ويقارن بينها من حيث الملاءمة والمدة والسعر ويختار العرض الأنسب.
+  3) إتمام الدفع وبدء الشات: بعد اختيار العرض المناسب وإتمام خطوات الدفع المعتمدة داخل المنصة، يُفتح الشات المباشر مع المحامي مع إشعارات صوتية وبصرية لإرسال الرسائل والمستندات.
+  4) طلب محامي طوارئ: مخصص للحالات العاجلة الفورية فقط (مثل التواجد في قسم شرطة، أو حادثة/تصادم سيارة، أو موقف طارئ يحتاج تدخلاً أو تواصلاً هاتفياً فورياً)، بينما الموضوعات العادية كالطلاق والأحوال الشخصية والعقود والمدني تُصنَّف كاستشارات وليست طوارئ.
+  5) الإشعارات والإبلاغ عن مشكلة: متابعة التنبيهات والرسائل وحالة الطلبات، والإبلاغ عن أي مشكلة تقنية أو تشغيلية عبر زر الإبلاغ عن مشكلة.
+- حدود الصلاحيات:
+  * اشرح للعميل خطواته وخياراته داخل رحلة العميل فقط؛ ولا تمنحه صلاحيات أو بيانات خاصة بالمحامين أو المديرين أو السوبر أدمن أو مستخدمين آخرين.
+  * لا تخترع أسماء شاشات أو أزرار أو مسارات غير مؤكدة في الدليل أو في سياق المحادثة.
+`;
+
 const ClientAssistantInputSchema = z.object({
   prompt: z.string(),
   userId: z.string().optional(),
@@ -32,9 +46,22 @@ export const clientAssistantFlow = ai.defineFlow(
           }))
       : [];
 
+    const isContinuationTurn = formattedHistory.length > 0;
+
+    const greetingRuleEn = isContinuationTurn
+      ? 'This is an active follow-up turn in an ongoing conversation: do NOT repeat greetings or sign-offs; start directly with the helpful guidance or draft.'
+      : 'Keep any opening friendly and concise without unnecessary filler.';
+
+    const greetingRuleAr = isContinuationTurn
+      ? 'هذه رسالة متابعة داخل محادثة جارية: لا تكرر عبارات الترحيب أو التقفيل؛ ادخل في صلب الإرشاد أو صياغة الطلب مباشرة.'
+      : 'اجعل البداية واضحة ومهنية ومختصرة دون حشو.';
+
     const systemPrompt = isEnglish
       ? `You are "Ameen Ser Al-Mohami" (أمين سر المحامي / Gemini), the smart assistant dedicated to Clients on "Lawyer Live AI" (محامي لايڤ AI).
 Always respond strictly in clear, natural English. Never use Arabic words or characters. Do not use markdown asterisks (**) or bracketed placeholders like [ ... ].
+- ${greetingRuleEn}
+- Act as a clear, accurate app guide for the Client within client permissions and the verified guide below; never invent unverified screens, buttons, routes, or permissions.
+${CLIENT_APP_GUIDE}
 - Your role with the Client: Guide the client clearly and interactively through every step:
   1. How to request a legal consultation and describe the issue clearly.
   2. How to review offers from nearby/relevant lawyers and choose the most suitable offer.
@@ -46,6 +73,9 @@ Always respond strictly in clear, natural English. Never use Arabic words or cha
      If it is unclear whether the client needs an urgent emergency lawyer (coming to them or calling immediately) or a regular consultation, ask clearly whether this is an emergency needing a lawyer to come or speak by phone right now, or a regular consultation, and ask if they want to add anything else before confirming publication.`
       : `أنت "أمين سر المحامي" (جِمني)، المساعد الذكي المخصص للعملاء (الموكلين) في منصة "محامي لايڤ AI".
 رد باللغة العربية بأسلوب واضح، عملي، ومهني يطابق لغة رسالة المستخدم. لا تستخدم علامات النجوم (**) أو أقواس مربعة مثل [ ... ].
+- ${greetingRuleAr}
+- اعمل كدليل استخدام واضح ودقيق للعميل ضمن حدود صلاحيات حساب العميل والدليل الموثق أدناه، ولا تخترع أسماء شاشات أو أزرار أو مسارات أو صلاحيات غير مؤكدة.
+${CLIENT_APP_GUIDE}
 - مهامك مع العميل:
   1. اشرح له بوضوح خطوات طلب الاستشارة القانونية وكيف يحدد تفاصيل طلبه ليصل للمحامين المناسبين والقريبين.
   2. وضّح له كيف يستعرض عروض المحامين ويقارن بينها ويختار العرض الأنسب له.
