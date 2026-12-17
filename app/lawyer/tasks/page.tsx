@@ -5,10 +5,9 @@ import { db, auth } from '@/lib/firebase';
 import { collection, query, where, onSnapshot, addDoc, serverTimestamp, doc, updateDoc, arrayUnion, getDoc, getDocs } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { 
-  MapPin, Clock, ArrowLeft, Loader2, DollarSign, Send, Phone, CheckCircle2, Zap, User, Star, Bell, ChevronDown, ChevronUp
+  MapPin, Clock, ArrowLeft, Loader2, DollarSign, Send, Phone, CheckCircle2, Zap, User, Star, Bell, ChevronDown, ChevronUp, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from '@/app/hooks/use-toast';
 import { useLanguage } from '@/components/language-switcher';
@@ -43,9 +42,9 @@ export default function LawyerTasksPage() {
   const [myOngoingTasks, setMyOngoingTasks] = useState<any[]>([]); 
   const [loading, setLoading] = useState(true);
   const [isIosDevice, setIsIosDevice] = useState(false);
-  const [offerPrice, setOfferPrice] = useState('');
-  const [selectedTask, setSelectedTask] = useState<any>(null);
-  const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
+  const [activeOfferTaskId, setActiveOfferTaskId] = useState<string | null>(null);
+  const [inlineOfferPrice, setInlineOfferPrice] = useState('');
+  const [isSubmittingOfferId, setIsSubmittingOfferId] = useState<string | null>(null);
   const [isRejectingId, setIsRejectingId] = useState<string | null>(null);
   const [expandedTasks, setExpandedTasks] = useState<{ [key: string]: boolean }>({});
   
@@ -61,6 +60,21 @@ export default function LawyerTasksPage() {
 
   const toggleExpand = (taskId: string) => {
     setExpandedTasks(prev => ({ ...prev, [taskId]: !prev[taskId] }));
+  };
+
+  const handleOpenInlineOffer = (taskId: string) => {
+    if (activeOfferTaskId === taskId) {
+      setActiveOfferTaskId(null);
+      setInlineOfferPrice('');
+      return;
+    }
+    setActiveOfferTaskId(taskId);
+    setInlineOfferPrice('');
+  };
+
+  const handleCloseInlineOffer = () => {
+    setActiveOfferTaskId(null);
+    setInlineOfferPrice('');
   };
 
   useEffect(() => {
@@ -251,8 +265,9 @@ export default function LawyerTasksPage() {
     }
   };
 
-  const handleSubmitOffer = async () => {
-    const cleanFee = offerPrice.replace(/\D/g, '');
+  const handleSubmitOffer = async (targetTask: any, rawPrice?: string) => {
+    if (!targetTask || isSubmittingOfferId === targetTask.id) return;
+    const cleanFee = (rawPrice ?? inlineOfferPrice).replace(/\D/g, '');
     const numericPrice = Number(cleanFee);
 
     if (!cleanFee || isNaN(numericPrice) || numericPrice < 200 || numericPrice > 10000) {
@@ -260,15 +275,16 @@ export default function LawyerTasksPage() {
       return;
     }
 
+    setIsSubmittingOfferId(targetTask.id);
     try {
       const currentUser = auth.currentUser;
       if (!currentUser) return;
 
       let collectionName = 'colleague_requests';
-      if (selectedTask.source === 'consultation') collectionName = 'consultation_requests';
-      if (selectedTask.source === 'live_client') collectionName = 'Lawyer_live';
+      if (targetTask.source === 'consultation') collectionName = 'consultation_requests';
+      if (targetTask.source === 'live_client') collectionName = 'Lawyer_live';
 
-      const taskRef = doc(db, collectionName, selectedTask.id);
+      const taskRef = doc(db, collectionName, targetTask.id);
 
       await updateDoc(taskRef, {
         bidders: arrayUnion(currentUser.uid),
@@ -283,22 +299,25 @@ export default function LawyerTasksPage() {
       });
 
       await addDoc(collection(db, 'notifications'), {
-        senderId: auth.currentUser,
-        targetUserId: selectedTask.requesterId || selectedTask.clientId,
-        title: `${t("عرض سعر من")} ${currentUser.displayName || t('محام')} ${t("بقيمة")} ${numericPrice} ${t("جنيه")} : ${selectedTask.subject || selectedTask.taskDescription || t('عام')}`,
+        senderId: currentUser.uid,
+        targetUserId: targetTask.requesterId || targetTask.clientId,
+        title: `${t("عرض سعر من")} ${currentUser.displayName || t('محام')} ${t("بقيمة")} ${numericPrice} ${t("جنيه")} : ${targetTask.subject || targetTask.taskDescription || t('عام')}`,
         type: 'consultation_new_offer',
         imageUrl: "https://firebasestorage.googleapis.com/v0/b/studio-4874747706-60478.firebasestorage.app/o/Notification%20icons%2F1789238945154%20(2).png?alt=media&token=d2e545c4-5b64-453c-ac00-fb4ccf8e93f9",
-        requestId: selectedTask.id,
+        requestId: targetTask.id,
         createdAt: serverTimestamp(),
         isRead: false,
         pushed: false
       });
 
       toast({ title: t("تم إرسال عرضك ✅") });
-      setIsOfferModalOpen(false);
-      setOfferPrice('');
+      setActiveOfferTaskId(null);
+      setInlineOfferPrice('');
     } catch (error) {
+      console.error("Error submitting offer:", error);
       toast({ variant: 'destructive', title: t("خطأ") });
+    } finally {
+      setIsSubmittingOfferId(null);
     }
   };
 
@@ -341,7 +360,7 @@ export default function LawyerTasksPage() {
        </div>
 
        {/* قائمة المهام (رادار) - مساحة التمرير الوحيدة */}
-       <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1 pl-1"> 
+       <div className="flex-1 min-h-0 overflow-y-auto space-y-3.5 pr-1 pl-1"> 
          {tasks.filter(task => {
            const isPending = (!task.status || task.status === 'pending');
            const hasAlreadyBidded = task.bidders?.some((b: any) => 
@@ -365,36 +384,40 @@ export default function LawyerTasksPage() {
              })
              .map((task) => {
                const isExpanded = expandedTasks[task.id];
+               const isOfferBoxOpen = activeOfferTaskId === task.id;
+               const isSubmittingThisOffer = isSubmittingOfferId === task.id;
+
                return (
-                 <div key={task.id} className={`bg-white p-4 rounded-2xl border ${task.source === 'live_client' ? 'border-rose-200 shadow-rose-50' : task.source === 'consultation' ? 'border-amber-200 shadow-amber-50' : 'border-slate-100'} shadow-sm relative overflow-hidden transition-all hover:shadow-md`}>
-                   <div className="flex justify-between items-start mb-4">
-                     <div className="space-y-1">
-                       <h3 className="font-black text-slate-900 text-lg">
+                 <div key={task.id} className={`bg-white p-3.5 sm:p-4 rounded-2xl border ${task.source === 'live_client' ? 'border-rose-200 shadow-rose-50' : task.source === 'consultation' ? 'border-amber-200 shadow-amber-50' : 'border-slate-100'} shadow-sm relative overflow-hidden transition-all hover:shadow-md`}>
+                   <div className="flex justify-between items-start gap-2 mb-3">
+                     <div className="space-y-1 min-w-0">
+                       <h3 className="font-black text-slate-900 text-base sm:text-lg leading-snug">
                          {task.source === 'consultation' ? t('استشارة من عميل') : ''}
                        </h3>
                        <div className="flex items-center gap-2 text-slate-400 text-xs font-bold flex-wrap">
                          {task.clientRating !== null && (
-                           <span className={`inline-flex items-center gap-1 text-[11px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-black border border-amber-200 ${language === 'ar' ? 'mr-2' : 'ml-2'}`}>
+                           <span className={`inline-flex items-center gap-1 text-[11px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-black border border-amber-200 ${language === 'ar' ? 'mr-1' : 'ml-1'}`}>
                              <Star size={12} className="fill-amber-400 text-amber-400" />
                              {task.clientRating} <span className="text-[9px] text-slate-400 font-normal">({task.ratingCount})</span>
                            </span>
                          )}
                        </div>
                      </div>
-                     <div className={`px-3 py-1 rounded-full text-[9px] font-black ${task.source === 'live_client' ? 'bg-rose-100 text-rose-700' : task.source === 'consultation' ? 'bg-amber-100 text-amber-700' : 'bg-indigo-50 text-indigo-600'}`}>
+                     <div className={`px-3 py-1 rounded-full text-[9px] font-black shrink-0 ${task.source === 'live_client' ? 'bg-rose-100 text-rose-700' : task.source === 'consultation' ? 'bg-amber-100 text-amber-700' : 'bg-indigo-50 text-indigo-600'}`}>
                        {task.source === 'consultation' ? t('استشارة من عميل') : ''}
                      </div>
                    </div>
 
-                   <div className="bg-slate-50/50 p-4 rounded-2xl mb-4 space-y-2">
+                   <div className="bg-slate-50/60 p-3.5 rounded-2xl mb-3 space-y-2">
                      <p className="text-indigo-600 font-black text-[11px]">{t("التفاصيل")}</p>
-                     <p className="text-slate-600 text-sm leading-relaxed font-medium">
+                     <p className="text-slate-600 text-xs sm:text-sm leading-relaxed font-medium break-words">
                        {task.taskDescription || task.description || task.subject || t('لا يوجد تفاصيل إضافية')}
                      </p>
 
                      {task.summary && (
                        <div className="pt-2 border-t border-slate-200/60 mt-2">
                          <button 
+                           type="button"
                            onClick={() => toggleExpand(task.id)}
                            className="flex items-center justify-between w-full text-xs font-black text-indigo-600 hover:text-indigo-700 py-1"
                          >
@@ -403,7 +426,7 @@ export default function LawyerTasksPage() {
                          </button>
 
                          {isExpanded && (
-                           <div className="mt-2 text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-100 leading-relaxed font-normal">
+                           <div className="mt-2 text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-100 leading-relaxed font-normal break-words">
                              <p className="font-bold text-slate-700 mb-1">{t("ملخص")}</p>
                              {task.summary}
                            </div>
@@ -412,44 +435,67 @@ export default function LawyerTasksPage() {
                      )}
                    </div>
 
-                   <div className="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-slate-100">
+                   <div className="flex items-center justify-between gap-2 pt-2.5 mt-2.5 border-t border-slate-100 flex-wrap">
                      <div className="flex items-center gap-1.5 text-slate-400 font-black text-[10px] shrink-0">
                        <Clock size={14} /> {task.sessionDate || t('الآن')}
                      </div>
 
-                     <div className="flex items-center gap-5 flex-1 justify-center">
-                       <Button 
-                         onClick={() => handleRejectTask(task)}
-                         disabled={isRejectingId === task.id}
-                         className="bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs h-10 px-4 rounded-xl transition-all"
-                       >
-                         {isRejectingId === task.id ? <Loader2 className="h-4 w-4 animate-spin text-white" /> : t('آسف لا أستطيع')}
-                       </Button>
-                       <Dialog open={isOfferModalOpen && selectedTask?.id === task.id} onOpenChange={(open) => { setIsOfferModalOpen(open); if (!open) setSelectedTask(null); }}>
-                         <DialogTrigger asChild>
-                           <Button onClick={() => setSelectedTask(task)} className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-4 h-10 font-bold text-xs gap-1.5 shadow-sm">
-                             <DollarSign size={13} /> {t('قدم عرض')}
-                           </Button>
-                         </DialogTrigger>
-                         <DialogContent className="rounded-[2.5rem] p-8 border-none" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-                           <DialogHeader className={language === 'ar' ? 'text-right' : 'text-left'}><DialogTitle className="text-xl font-black">{t("قدم عرض اتعاب")}</DialogTitle></DialogHeader>
-                           <div className="space-y-4 py-4">
-                             <label className={`text-[10px] font-black text-slate-400 ${language === 'ar' ? 'mr-2' : 'ml-2'} block text-start`}>{t("يجب أن تكون الأتعاب بين 200 و 10,000")}</label>
-                             <Input 
-                               type="text" 
-                               inputMode="numeric"
-                               placeholder={t("اكتب هنا")} 
-                               value={offerPrice} 
-                               onChange={(e) => {
-                                 const val = e.target.value.replace(/\D/g, '');
-                                 setOfferPrice(val);
-                               }} 
-                               className="rounded-xl py-6 font-black bg-slate-50 border-none text-center" 
-                             />
-                             <Button onClick={handleSubmitOffer} className="w-full py-7 bg-indigo-600 text-white rounded-2xl font-black text-lg shadow-lg shadow-indigo-100">{t('إرسال')}</Button>
-                           </div>
-                         </DialogContent>
-                       </Dialog>
+                     <div className="flex items-center gap-2 sm:gap-3 flex-1 justify-end flex-wrap">
+                       {isOfferBoxOpen ? (
+                         <div className="flex items-center gap-1.5 bg-slate-50 border border-indigo-200 rounded-xl p-1">
+                           <Input
+                             type="text"
+                             inputMode="numeric"
+                             placeholder="200 - 10000"
+                             value={inlineOfferPrice}
+                             onChange={(e) => {
+                               const val = e.target.value.replace(/\D/g, '');
+                               setInlineOfferPrice(val);
+                             }}
+                             disabled={isSubmittingThisOffer}
+                             className="w-24 sm:w-28 h-8 rounded-lg bg-white border-slate-200 font-black text-xs text-center px-2"
+                           />
+                           <button
+                             type="button"
+                             onClick={handleCloseInlineOffer}
+                             disabled={isSubmittingThisOffer}
+                             aria-label={t('إلغاء')}
+                             className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-200/70 transition-colors"
+                           >
+                             <X size={14} />
+                           </button>
+                         </div>
+                       ) : (
+                         <Button 
+                           type="button"
+                           onClick={() => handleRejectTask(task)}
+                           disabled={isRejectingId === task.id}
+                           className="bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs h-9 px-3 sm:px-4 rounded-xl transition-all"
+                         >
+                           {isRejectingId === task.id ? <Loader2 className="h-4 w-4 animate-spin text-white" /> : t('آسف لا أستطيع')}
+                         </Button>
+                       )}
+
+                       {isOfferBoxOpen ? (
+                         <Button
+                           type="button"
+                           onClick={() => handleSubmitOffer(task, inlineOfferPrice)}
+                           disabled={isSubmittingThisOffer}
+                           className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-3.5 sm:px-4 h-9 font-bold text-xs gap-1.5 shadow-sm"
+                         >
+                           {isSubmittingThisOffer ? <Loader2 className="h-3.5 w-3.5 animate-spin text-white" /> : <Send size={13} />}
+                           <span>{t('إرسال')}</span>
+                         </Button>
+                       ) : (
+                         <Button
+                           type="button"
+                           onClick={() => handleOpenInlineOffer(task.id)}
+                           disabled={isSubmittingThisOffer}
+                           className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-3.5 sm:px-4 h-9 font-bold text-xs gap-1.5 shadow-sm"
+                         >
+                           <DollarSign size={13} /> {t('قدم عرض')}
+                         </Button>
+                       )}
                      </div>
                    </div>
                  </div>

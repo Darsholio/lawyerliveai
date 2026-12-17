@@ -62,18 +62,26 @@ const RequestCard = ({
     : (isArabic ? 'منذ وقت قليل' : 'Just a moment ago');
 
   const [fee, setFee] = useState('');
+  const [isOfferOpen, setIsOfferOpen] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [hoverRating, setHoverRating] = React.useState(0);
   const { toast } = useToast();
   const [localRated, setLocalRated] = useState((request as any).lawyerRated === true);
   const isAssignedToMe = request.assignedLawyerId === currentUserId;
+  const isThisSubmitting = isSubmitting === request.id;
 
   const isPending = !request.status || request.status === 'pending';
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!fee || isNaN(Number(fee)) || Number(fee) <= 0) return;
+  const handleOfferAction = () => {
+    if (!isOfferOpen) {
+      setIsOfferOpen(true);
+      return;
+    }
+    if (!fee || isNaN(Number(fee)) || Number(fee) <= 0) {
+      toast({ variant: 'destructive', title: t('خطأ في الأتعاب'), description: t('ادخل المبلغ') });
+      return;
+    }
     onOfferSubmit(request.id, Number(fee));
   };
 
@@ -87,20 +95,20 @@ const RequestCard = ({
         
         <div 
           onClick={() => setIsExpanded(!isExpanded)}
-          className={`p-4 sm:p-6 pb-3 cursor-pointer select-none flex items-center justify-between transition-colors hover:bg-gray-50/50 ${isArabic ? 'text-right' : 'text-left'}`}
+          className={`p-3.5 sm:p-6 pb-3 cursor-pointer select-none flex items-center justify-between gap-2 transition-colors hover:bg-gray-50/50 ${isArabic ? 'text-right' : 'text-left'}`}
         >
-          <div className={`flex items-center gap-3 overflow-hidden ${isArabic ? 'flex-row' : 'flex-row'}`}>
-            <div className={`${isAssignedToMe ? 'bg-amber-100 text-amber-600' : 'bg-red-100 text-red-600'} p-2.5 rounded-full shrink-0`}>
-              <Siren className={`h-5 w-5 ${isAssignedToMe ? '' : 'animate-bounce'}`} />
+          <div className="flex items-center gap-2.5 sm:gap-3 overflow-hidden min-w-0">
+            <div className={`${isAssignedToMe ? 'bg-amber-100 text-amber-600' : 'bg-red-100 text-red-600'} p-2 sm:p-2.5 rounded-full shrink-0`}>
+              <Siren className={`h-4 w-4 sm:h-5 sm:w-5 ${isAssignedToMe ? '' : 'animate-bounce'}`} />
             </div>
-            <div className={isArabic ? 'text-right' : 'text-left'}>
-              <div className={`flex items-center justify-between gap-2 flex-wrap ${isArabic ? 'flex-row' : 'flex-row'}`}>
-                <CardTitle className={`text-base sm:text-xl font-headline ${isAssignedToMe ? 'text-amber-700' : 'text-red-700'} truncate`}>
+            <div className={`min-w-0 ${isArabic ? 'text-right' : 'text-left'}`}>
+              <div className="flex items-center gap-2 flex-wrap">
+                <CardTitle className={`text-sm sm:text-xl font-headline ${isAssignedToMe ? 'text-amber-700' : 'text-red-700'} truncate`}>
                   <span>{request.title}</span>
                 </CardTitle>
 
                 {isAssignedToMe && (
-                  <span className="text-xs sm:text-sm font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 shadow-sm shadow-emerald-100 px-3 py-1 rounded-full ml-28 mr-4 shrink-0 inline-flex items-center gap-1.5">            
+                  <span className="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 shadow-sm shadow-emerald-100 px-2.5 py-0.5 rounded-full shrink-0 inline-flex items-center gap-1">            
                     {t('مسند إليك')} 🔒
                   </span>
                 )}
@@ -109,13 +117,13 @@ const RequestCard = ({
             </div>
           </div>
           
-          <div className={`flex items-center gap-2 ${isArabic ? 'flex-row-reverse' : 'flex-row'}`}>
+          <div className="flex items-center gap-2 shrink-0">
             {request.status === 'completed' && (
               <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full shrink-0">
                 ✓ {t('مكتملة')}
               </span>
             )}
-            <div className="flex items-center gap-2 text-gray-400">
+            <div className="flex items-center gap-1.5 text-gray-400">
               <span className="text-xs font-semibold hidden sm:inline">{isExpanded ? t('إخفاء') : t('المزيد')}</span>
               {isExpanded ? <ChevronUp className="h-5 w-5 text-gray-600" /> : <ChevronDown className="h-5 w-5 text-gray-600" />}
             </div>
@@ -124,31 +132,31 @@ const RequestCard = ({
         
         {isExpanded && (
           <div className="animate-in fade-in duration-200" dir={isArabic ? 'rtl' : 'ltr'}>
-            <CardContent className={`p-4 sm:p-6 pt-0 pb-4 ${isArabic ? 'text-right' : 'text-left'}`}>
-              <p className="text-sm sm:text-base text-gray-800 font-medium leading-relaxed bg-red-50/50 p-4 rounded-xl border border-red-100 break-words">
+            <CardContent className={`p-3.5 sm:p-6 pt-0 pb-3.5 ${isArabic ? 'text-right' : 'text-left'}`}>
+              <p className="text-xs sm:text-base text-gray-800 font-medium leading-relaxed bg-red-50/50 p-3.5 sm:p-4 rounded-xl border border-red-100 break-words">
                 {request.description}
               </p>
             </CardContent>
 
-            <CardFooter className="p-4 sm:p-6 pt-0 flex flex-col gap-3">
+            <CardFooter className="p-3.5 sm:p-6 pt-2.5 flex flex-col gap-3 border-t border-gray-100">
               {isAssignedToMe ? (
-                <div className={`w-full border-t pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-amber-50/60 p-4 rounded-xl border-amber-200 ${isArabic ? 'text-right' : 'text-left'}`}>
+                <div className={`w-full flex flex-col sm:flex-row items-center justify-between gap-3 bg-amber-50/60 p-3.5 sm:p-4 rounded-xl border-amber-200 ${isArabic ? 'text-right' : 'text-left'}`}>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 shadow-sm shadow-emerald-100">
                     <Phone className="h-4 w-4 text-emerald-600" />
                     {t('يمكنك التواصل مع العميل مباشرة')}
                   </div>
                   <Button 
                     onClick={() => setShowContactModal(true)}
-                    className="bg-amber-600 hover:bg-amber-700 text-white font-bold h-11 px-6 w-full sm:w-auto shrink-0 shadow-md"
+                    className="bg-amber-600 hover:bg-amber-700 text-white font-bold h-10 sm:h-11 px-5 w-full sm:w-auto shrink-0 shadow-md rounded-xl text-xs sm:text-sm"
                   >
-                    <Eye className={`h-5 w-5 ${isArabic ? 'ml-2' : 'mr-2'}`} />
+                    <Eye className={`h-4 w-4 ${isArabic ? 'ml-2' : 'mr-2'}`} />
                     <span>{t('عرض بيانات التواصل')}</span>
                   </Button>
                 </div>
               ) : (
-                <>
-                  <form onSubmit={handleSubmit} className="w-full flex flex-row items-center justify-center gap-3 border-t pt-4 max-w-lg mx-auto">
-                    <div className="w-60">
+                <div className="w-full flex items-center justify-between gap-2 flex-wrap">
+                  {isOfferOpen ? (
+                    <div className="flex items-center gap-1.5 bg-red-50/50 border border-red-200 rounded-xl p-1 flex-1 min-w-[160px] max-w-xs">
                       <Label htmlFor={`fee-${request.id}`} className="sr-only">{t('الأتعاب')}</Label>
                       <Input 
                         id={`fee-${request.id}`} 
@@ -160,36 +168,51 @@ const RequestCard = ({
                           const val = e.target.value.replace(/\D/g, '');
                           setFee(val);
                         }} 
-                        disabled={isSubmitting === request.id} 
-                        className="h-12 text-base border-red-100 focus:border-red-500 text-center rounded-xl" 
-                        required 
+                        disabled={isThisSubmitting} 
+                        className="h-9 text-xs sm:text-sm bg-white border-red-100 focus:border-red-500 text-center rounded-lg font-bold px-2" 
                       />
-                    </div>
-                    <Button 
-                      type="submit" 
-                      disabled={isSubmitting === request.id} 
-                      className="bg-red-600 hover:bg-red-700 h-12 px-6 text-sm font-bold shrink-0 transition-all rounded-xl"
-                    >
-                      {isSubmitting === request.id ? <Loader2 className="h-5 w-5 animate-spin text-white" /> : <Send className={`h-4 w-4 ${isArabic ? 'ml-2' : 'mr-2'}`} />}
-                      <span>{t('قدم عرض')}</span>
-                    </Button>
-                  </form>
-
-                  {isPending && (
-                    <div className="w-fit flex justify-end pt-1">
-                      <Button
+                      <button
                         type="button"
-                        variant="outline"
-                        disabled={isSubmitting === request.id}
-                        onClick={() => onDeclineRequest(request.id)}
-                        className="bg-orange-500 hover:bg-orange-600 text-white font-bold border-orange-500 text-xs sm:text-sm h-9 px-3 rounded-xl transition-all w-fit"
+                        onClick={() => {
+                          setIsOfferOpen(false);
+                          setFee('');
+                        }}
+                        disabled={isThisSubmitting}
+                        aria-label={t('إلغاء')}
+                        className="h-9 w-9 rounded-lg flex items-center justify-center text-gray-500 hover:bg-red-100/70 transition-colors shrink-0"
                       >
-                        <XCircle className={`h-4 w-4 ${isArabic ? 'ml-1.5' : 'mr-1.5'}`} />
-                        <span>{t('آسف لا أستطيع')}</span>
-                      </Button>
+                        <X className="h-4 w-4" />
+                      </button>
                     </div>
+                  ) : isPending ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isThisSubmitting}
+                      onClick={() => onDeclineRequest(request.id)}
+                      className="bg-orange-500 hover:bg-orange-600 text-white font-bold border-orange-500 text-xs h-9 px-3 sm:px-4 rounded-xl transition-all shrink-0"
+                    >
+                      <XCircle className={`h-4 w-4 ${isArabic ? 'ml-1.5' : 'mr-1.5'}`} />
+                      <span>{t('آسف لا أستطيع')}</span>
+                    </Button>
+                  ) : (
+                    <div />
                   )}
-                </>
+
+                  <Button 
+                    type="button"
+                    onClick={handleOfferAction}
+                    disabled={isThisSubmitting} 
+                    className={`${isOfferOpen ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'} text-white h-9 px-4 text-xs sm:text-sm font-bold shrink-0 transition-all rounded-xl gap-1.5`}
+                  >
+                    {isThisSubmitting ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-white" />
+                    ) : (
+                      <Send className="h-3.5 w-3.5" />
+                    )}
+                    <span>{isOfferOpen ? t('إرسال') : t('قدم عرض')}</span>
+                  </Button>
+                </div>
               )}
             </CardFooter>
           </div>
@@ -462,7 +485,7 @@ export default function EmergencyRequestsPage() {
           targetUserId: clientWhoRequestedId,
           type: "emergency_offer_received",
           title: "🚨 عرض جديد على استغاثتك",
-          message: `قام ${lawyerName} بتقديم عرض بقيمة ${fee} ج.م على استغاثتك`,      
+          message: `قام ${lawyerName} بتقديم عرض بقيمة ${fee} جنيه على استغاثتك`,      
           requestId: requestId,
           read: false,
           pushed: false,
