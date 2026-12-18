@@ -288,7 +288,8 @@ export default function RootLayout({
   useSuperAdminRouteTracker(true);
   const isInitialLoad = useRef(true);
   const lastSyncedTokenRef = useRef<string>('');
-  const tokenSyncInFlightRef = useRef<boolean>(false);
+  const activeSessionUidRef = useRef<string | null>(null);
+  const postLoginTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
     pathnameRef.current = pathname;
@@ -303,9 +304,7 @@ export default function RootLayout({
       if (!uid || !tokenValue || typeof window === 'undefined') return;
       const cacheKey = `${uid}:${platform}:${tokenValue}`;
       if (!force && lastSyncedTokenRef.current === cacheKey) return;
-      if (tokenSyncInFlightRef.current && !force) return;
 
-      tokenSyncInFlightRef.current = true;
       try {
         localStorage.setItem('pending_fcm_token', tokenValue);
         localStorage.setItem('pending_fcm_platform', platform);
@@ -319,14 +318,119 @@ export default function RootLayout({
           { merge: true }
         );
         lastSyncedTokenRef.current = cacheKey;
+        console.log(`[FCM] Synced (${platform}) for ${uid}:`, tokenValue.slice(0, 14) + '...');
       } catch (error) {
-        console.error(`Error syncing ${platform} FCM token to Firestore:`, error);
-      } finally {
-        tokenSyncInFlightRef.current = false;
+        console.error(`[FCM] Error syncing (${platform}) to Firestore:`, error);
       }
     },
     []
   );
+
+  const runTokenAcquisitionPass = useCallback(
+    async (uid: string) => {
+      if (!uid || typeof window === 'undefined') return;
+      const isAuthPath = ['/signup', '/login', '/forgot-password', '/signup/pending-activation'].includes(pathnameRef.current);
+      if (isAuthPath) return;
+
+      const isNative = Capacitor.isNativePlatform() || Boolean((window as any).AndroidBridge);
+
+      if (isNative) {
+        let pendingToken = localStorage.getItem('pending_fcm_token');
+        let pendingPlatform: 'capacitor' | 'android_bridge' =
+          (localStorage.getItem('pending_fcm_platform') as 'capacitor' | 'android_bridge' | null) ||
+          (Capacitor.isNativePlatform() ? 'capacitor' : 'android_bridge');
+
+        if (!pendingToken) {
+          try {
+            const bridgeToken = (window as any).AndroidBridge?.getFcmToken?.();
+            if (bridgeToken && typeof bridgeToken === 'string' && bridgeToken.length > 15) {
+              pendingToken = bridgeToken;
+              pendingPlatform = 'android_bridge';
+              localStorage.setItem('pending_fcm_token', bridgeToken);
+              localStorage.setItem('pending_fcm_platform', 'android_bridge');
+            }
+          } catch (bridgeErr) {
+            console.warn('[FCM] AndroidBridge getFcmToken warning:', bridgeErr);
+          }
+        }
+
+        if (pendingToken) {
+          await syncFcmTokenToUser(uid, pendingToken, pendingPlatform, true);
+        }
+
+        if (Capacitor.isNativePlatform()) {
+          const permStatus = await PushNotifications.checkPermissions().catch(() => null);
+          if (permStatus?.receive === 'granted') {
+            await PushNotifications.register().catch(() => undefined);
+          }
+        }
+        return;
+      }
+
+      if ('serviceWorker' in navigator) {
+        try {
+          if (Notification.permission === 'default') {
+            await Notification.requestPermission();
+          }
+          if (Notification.permission !== 'granted' || !messaging) return;
+
+          const reg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+          if (!reg.active) {
+            const candidate = reg.installing || reg.waiting;
+            if (candidate) {
+              await new Promise<void>((resolve) => {
+                const onStateChange = () => {
+                  if (candidate.state === 'activated' || candidate.state === 'redundant') {
+                    candidate.removeEventListener('statechange', onStateChange);
+                    resolve();
+                  }
+                };
+                candidate.addEventListener('statechange', onStateChange);
+                setTimeout(resolve, 2500);
+              });
+            }
+          }
+
+          const webToken = await getToken(messaging, {
+            vapidKey: process.env.NEXT_PUBLIC_VAPID_KEY,
+            serviceWorkerRegistration: reg,
+          });
+
+          if (webToken) {
+            await syncFcmTokenToUser(uid, webToken, 'web', true);
+          }
+        } catch (webTokenError) {
+          console.error('[FCM] Error generating Web FCM Token:', webTokenError);
+        }
+      }
+    },
+    [syncFcmTokenToUser]
+  );
+
+  const schedulePostLoginTokenSync = useCallback(
+    (uid: string) => {
+      postLoginTimersRef.current.forEach((t) => clearTimeout(t));
+      postLoginTimersRef.current = [];
+
+      void runTokenAcquisitionPass(uid);
+      [600, 1800, 3500].forEach((delay) => {
+        const timer = setTimeout(() => {
+          if (auth.currentUser?.uid === uid) {
+            void runTokenAcquisitionPass(uid);
+          }
+        }, delay);
+        postLoginTimersRef.current.push(timer);
+      });
+    },
+    [runTokenAcquisitionPass]
+  );
+
+  useEffect(() => {
+    return () => {
+      postLoginTimersRef.current.forEach((t) => clearTimeout(t));
+      postLoginTimersRef.current = [];
+    };
+  }, []);
 
   // --- إضافة كلاس خاص بـ iOS فقط لتنسيق Safe Area دون المساس بالويب أو الأندرويد ---
   useEffect(() => {
@@ -358,11 +462,11 @@ export default function RootLayout({
     const readBridgeToken = () => {
       try {
         const bridgeToken = (window as any).AndroidBridge?.getFcmToken?.();
-        if (bridgeToken && typeof bridgeToken === 'string' && bridgeToken.length > 20) {
+        if (bridgeToken && typeof bridgeToken === 'string' && bridgeToken.length > 15) {
           return bridgeToken;
         }
       } catch (bridgeErr) {
-        console.warn('AndroidBridge getFcmToken warning:', bridgeErr);
+        console.warn('[FCM] AndroidBridge getFcmToken warning:', bridgeErr);
       }
       return '';
     };
@@ -374,7 +478,7 @@ export default function RootLayout({
 
       const currentUser = auth.currentUser;
       if (currentUser) {
-        await syncFcmTokenToUser(currentUser.uid, tokenValue, platform);
+        await syncFcmTokenToUser(currentUser.uid, tokenValue, platform, true);
       }
     };
 
@@ -391,7 +495,7 @@ export default function RootLayout({
           });
 
           errorListener = await PushNotifications.addListener('registrationError', (error) => {
-            console.error('Error on push registration: ', JSON.stringify(error));
+            console.error('[FCM] Push registration error:', JSON.stringify(error));
           });
 
           let permStatus = await PushNotifications.checkPermissions();
@@ -413,7 +517,7 @@ export default function RootLayout({
         };
 
         await checkFallbackBridge();
-        retryTimer = setTimeout(async () => {
+        retryTimer = setInterval(async () => {
           if (isDisposed) return;
           if (hasCapacitorNative && !receivedCapacitorToken) {
             const permStatus = await PushNotifications.checkPermissions().catch(() => null);
@@ -422,19 +526,19 @@ export default function RootLayout({
             }
           }
           await checkFallbackBridge();
-        }, 2500);
+        }, 4000);
       } catch (e) {
-        console.error('Error setting up push notifications:', e);
+        console.error('[FCM] Error setting up push notifications:', e);
       }
     };
 
-    setupPush();
+    void setupPush();
 
     return () => {
       isDisposed = true;
       if (registrationListener) registrationListener.remove();
       if (errorListener) errorListener.remove();
-      if (retryTimer) clearTimeout(retryTimer);
+      if (retryTimer) clearInterval(retryTimer);
     };
   }, [mounted, syncFcmTokenToUser]);
 
@@ -448,18 +552,7 @@ export default function RootLayout({
 
     const handleAppStateChange = async (state: { isActive: boolean }) => {
       if (!state.isActive || !auth.currentUser) return;
-      const uid = auth.currentUser.uid;
-      const pendingToken = localStorage.getItem('pending_fcm_token');
-      const pendingPlatform = (localStorage.getItem('pending_fcm_platform') as 'capacitor' | 'android_bridge' | 'web' | null) || 'capacitor';
-      if (pendingToken) {
-        await syncFcmTokenToUser(uid, pendingToken, pendingPlatform);
-      }
-      if (Capacitor.isNativePlatform()) {
-        const permStatus = await PushNotifications.checkPermissions().catch(() => null);
-        if (permStatus?.receive === 'granted') {
-          await PushNotifications.register().catch(() => undefined);
-        }
-      }
+      await runTokenAcquisitionPass(auth.currentUser.uid);
     };
 
     const appStateListenerPromise = App.addListener('appStateChange', handleAppStateChange);
@@ -496,7 +589,17 @@ export default function RootLayout({
       appStateListenerPromise.then(listener => listener.remove());
       backButtonListenerPromise.then(listener => listener.remove());
     };
-  }, [mounted, pathname, router, syncFcmTokenToUser]);
+  }, [mounted, pathname, router, runTokenAcquisitionPass]);
+
+  // --- إعادة مزامنة التوكن فوراً عند الانتقال من شاشة الدخول إلى الداشبورد بدون الحاجة لريفريش ---
+  useEffect(() => {
+    if (!mounted) return;
+    const isAuthPath = ['/signup', '/login', '/forgot-password', '/signup/pending-activation'].includes(pathname);
+    const uid = auth.currentUser?.uid || activeSessionUidRef.current;
+    if (uid && !isAuthPath) {
+      schedulePostLoginTokenSync(uid);
+    }
+  }, [mounted, pathname, schedulePostLoginTokenSync]);
 
   // --- 3. إدارة الجلسة والـ FCM ومستمع الشات والإشعارات الفورية بدون أصوات مزعجة ---
   useEffect(() => {
@@ -504,93 +607,33 @@ export default function RootLayout({
     let unsubscribeMessages: Unsubscribe | null = null;
     let unsubscribeStatus: Unsubscribe | null = null;
     let unsubscribeNotifications: Unsubscribe | null = null;
-    let webTokenRetryTimer: ReturnType<typeof setTimeout> | null = null;
 
     const authUnsubscribe = onAuthStateChanged(auth, async (user) => {
       if (unsubscribeMessages) unsubscribeMessages();
       if (unsubscribeStatus) unsubscribeStatus();
       if (unsubscribeNotifications) unsubscribeNotifications();
-      if (webTokenRetryTimer) {
-        clearTimeout(webTokenRetryTimer);
-        webTokenRetryTimer = null;
-      }
 
       const isAuthPath = ['/signup', '/login', '/forgot-password', '/signup/pending-activation'].includes(pathnameRef.current);
 
       if (!user) {
+        activeSessionUidRef.current = null;
         lastSyncedTokenRef.current = '';
+      } else {
+        activeSessionUidRef.current = user.uid;
       }
 
       if (user && !isAuthPath) {
         try {
-          const isNative = Capacitor.isNativePlatform() || Boolean((window as any).AndroidBridge);
-          if (isNative) {
-            let pendingToken = localStorage.getItem('pending_fcm_token');
-            let pendingPlatform: 'capacitor' | 'android_bridge' =
-              (localStorage.getItem('pending_fcm_platform') as 'capacitor' | 'android_bridge' | null) ||
-              (Capacitor.isNativePlatform() ? 'capacitor' : 'android_bridge');
+          schedulePostLoginTokenSync(user.uid);
 
-            if (!pendingToken) {
-              const bridgeToken = (window as any).AndroidBridge?.getFcmToken?.();
-              if (bridgeToken && typeof bridgeToken === 'string' && bridgeToken.length > 20) {
-                pendingToken = bridgeToken;
-                pendingPlatform = 'android_bridge';
-                localStorage.setItem('pending_fcm_token', bridgeToken);
-                localStorage.setItem('pending_fcm_platform', 'android_bridge');
-              }
+          const onVisibility = () => {
+            if (document.visibilityState === 'visible' && auth.currentUser?.uid === user.uid) {
+              void runTokenAcquisitionPass(user.uid);
             }
+          };
+          document.addEventListener('visibilitychange', onVisibility);
 
-            if (pendingToken) {
-              await syncFcmTokenToUser(user.uid, pendingToken, pendingPlatform);
-            } else if (Capacitor.isNativePlatform()) {
-              const permStatus = await PushNotifications.checkPermissions().catch(() => null);
-              if (permStatus?.receive === 'granted') {
-                await PushNotifications.register().catch(() => undefined);
-              }
-            }
-          }
-
-          if (!isNative && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-            const registerAndSyncWebToken = async (isRetry = false) => {
-              try {
-                if (Notification.permission === 'default') {
-                  await Notification.requestPermission();
-                }
-                if (Notification.permission !== 'granted' || !messaging) return;
-
-                const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
-                const readyRegistration = await Promise.race([
-                  navigator.serviceWorker.ready,
-                  new Promise<ServiceWorkerRegistration>((resolve) =>
-                    setTimeout(() => resolve(registration), 1500)
-                  ),
-                ]);
-
-                const webToken = await getToken(messaging, {
-                  vapidKey: process.env.NEXT_PUBLIC_VAPID_KEY,
-                  serviceWorkerRegistration: readyRegistration || registration,
-                });
-
-                if (webToken) {
-                  await syncFcmTokenToUser(user.uid, webToken, 'web');
-                }
-              } catch (webTokenError) {
-                console.error(
-                  isRetry ? 'Retry failed for Web FCM Token:' : 'Error generating Web FCM Token:',
-                  webTokenError
-                );
-                if (!isRetry && auth.currentUser?.uid === user.uid) {
-                  webTokenRetryTimer = setTimeout(() => {
-                    void registerAndSyncWebToken(true);
-                  }, 2500);
-                }
-              }
-            };
-
-            void registerAndSyncWebToken(false);
-          }
-
-          unsubscribeStatus = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
+          const innerStatusUnsub = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
             if (docSnap.exists()) {
               const status = docSnap.data().accountStatus;
               if (status === 'blocked') {
@@ -600,6 +643,11 @@ export default function RootLayout({
           }, (err) => {
             console.warn("User status watch warning:", err.message);
           });
+
+          unsubscribeStatus = () => {
+            document.removeEventListener('visibilitychange', onVisibility);
+            innerStatusUnsub();
+          };
 
           const userDocRef = doc(db, 'users', user.uid);
           const userDocSnap = await getDoc(userDocRef);
@@ -693,10 +741,9 @@ export default function RootLayout({
       if (unsubscribeMessages) unsubscribeMessages();
       if (unsubscribeStatus) unsubscribeStatus();
       if (unsubscribeNotifications) unsubscribeNotifications();
-      if (webTokenRetryTimer) clearTimeout(webTokenRetryTimer);
       authUnsubscribe();
     };
-  }, [mounted, toast, router, syncFcmTokenToUser]);
+  }, [mounted, toast, router, schedulePostLoginTokenSync, runTokenAcquisitionPass]);
 
   const isAuthPage = ['/signup', '/login', '/forgot-password', '/signup/pending-activation'].includes(pathname);
 
@@ -775,6 +822,7 @@ export default function RootLayout({
                                 localStorage.removeItem('pending_fcm_token');
                                 localStorage.removeItem('pending_fcm_platform');
                               }
+                              activeSessionUidRef.current = null;
                               lastSyncedTokenRef.current = '';
                               await signOut(auth);
                               router.replace('/');
