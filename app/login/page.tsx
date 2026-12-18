@@ -298,7 +298,7 @@ function LoginForm() {
             if (userDoc.exists()) {
               const userData = userDoc.data();
               const status = userData.accountStatus || userData.status;
-              if (status === 'pending_activation' || userData.phoneVerified === false) {
+              if (status === 'pending_activation') {
                 router.replace('/signup/pending-activation');
                 return;
               }
@@ -322,7 +322,7 @@ function LoginForm() {
         if (userDoc.exists()) {
           const userData = userDoc.data();
           const status = userData.accountStatus || userData.status;
-          if (status === 'pending_activation' || userData.phoneVerified === false) {
+          if (status === 'pending_activation') {
             router.replace('/signup/pending-activation');
             return;
           }
@@ -492,7 +492,7 @@ function LoginForm() {
         }
 
         // فحص حالة الحساب إذا كان في خطوة التحقق من التليفون / pending_activation
-        if (accountStatus === 'pending_activation' || userData.phoneVerified === false) {
+        if (accountStatus === 'pending_activation') {
           router.replace('/signup/pending-activation');
           return;
         }
