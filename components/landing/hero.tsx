@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '../ui/button';
 import Link from 'next/link';
 import { useLanguage } from '../language-switcher';
@@ -10,7 +10,8 @@ import ChatDialog from '../assistant/ChatDialog';
 const GOOGLE_PLAY_URL =
   'https://play.google.com/store/apps/details?id=com.LawyerliveAI.app&pcampaignid=web_share';
 
-const FACEBOOK_PAGE_URL = 'https://www.facebook.com/profile.php?id=61590489416505';
+const FACEBOOK_PAGE_ID = '61590489416505';
+const FACEBOOK_PAGE_URL = `https://www.facebook.com/profile.php?id=${FACEBOOK_PAGE_ID}`;
 
 const ROBOT_ASSISTANT_IMAGE = '/ameen-secret-keeper.jpg';
 const FACEBOOK_LOGO_IMAGE = '/facebook-logo.png';
@@ -59,6 +60,11 @@ function isIosPlatformDevice(): boolean {
   return /iPhone|iPad|iPod/i.test(ua);
 }
 
+function isMobileBrowserOrWebView(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod|Mobile|Capacitor|\bwv\b/i.test(navigator.userAgent || '');
+}
+
 export function Hero() {
   const { t, language } = useLanguage();
   const lang = language || 'ar';
@@ -84,6 +90,25 @@ export function Hero() {
     };
   }, []);
 
+  const handleOpenFacebookPage = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!isMobileBrowserOrWebView()) return;
+
+    e.preventDefault();
+    const encodedUrl = encodeURIComponent(FACEBOOK_PAGE_URL);
+    const appSchemeUrl = `fb://facewebmodal/f?href=${encodedUrl}`;
+    const fallbackTimer = window.setTimeout(() => {
+      window.location.href = FACEBOOK_PAGE_URL;
+    }, 800);
+
+    const clearFallback = () => {
+      window.clearTimeout(fallbackTimer);
+      document.removeEventListener('visibilitychange', clearFallback);
+    };
+
+    document.addEventListener('visibilitychange', clearFallback);
+    window.location.href = appSchemeUrl;
+  };
+
   return (
     <section
       className={`relative w-full overflow-hidden ${
@@ -94,7 +119,7 @@ export function Hero() {
       <div className="container overflow-hidden px-4 md:px-6 text-foreground">
         <div className="mx-auto max-w-4xl space-y-2.5 sm:space-y-3.5">
           <div
-            className={`flex justify-center items-end gap-2 ${
+            className={`flex justify-center items-end gap-2.5 sm:gap-3 ${
               isIosDevice ? 'pt-1' : 'pt-6'
             } sm:pt-6`}
           >
@@ -107,12 +132,12 @@ export function Hero() {
                   <button
                     type="button"
                     aria-label={tx('فتح مساعد الذكاء الاصطناعي', 'Open AI Assistant')}
-                    className="w-11 h-12 sm:w-12 sm:h-14 mb-0.5 flex items-center justify-center cursor-pointer hover:scale-105 transition-transform focus:outline-none shrink-0"
+                    className="w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 mb-0.5 flex items-center justify-center cursor-pointer hover:scale-105 transition-transform focus:outline-none shrink-0 rounded-xl overflow-hidden shadow-sm border border-slate-200/80 bg-white"
                   >
                     <img
                       src={ROBOT_ASSISTANT_IMAGE}
                       alt={tx('أمين سر المحامي الذكي', 'AI Legal Assistant')}
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-cover object-top"
                     />
                   </button>
                 </DialogTrigger>
@@ -221,6 +246,7 @@ export function Hero() {
                 href={FACEBOOK_PAGE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={handleOpenFacebookPage}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200/70 transition-all group"
               >
                 <img
