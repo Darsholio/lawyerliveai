@@ -594,7 +594,7 @@ export default function EmergencyLawyerPage() {
                 </div>
                 <p className="text-slate-800 font-bold text-sm sm:text-base">{selectedTask.assignedLawyerName}</p>
                 <p className="text-emerald-700 font-bold text-sm sm:text-base">
-                  {t('الأتعاب المتفق عليها')} : {selectedTask.assignedLawyerFee}$
+                  {t('الأتعاب المتفق عليها')} : {selectedTask.assignedLawyerFee}{t('جنيه')}
                 </p>
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-emerald-100">
                   <div className="flex items-center gap-2">
@@ -760,7 +760,7 @@ export default function EmergencyLawyerPage() {
                 <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-100 mt-2">
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-slate-500 font-bold">{t('إجمالي أتعاب المحامي')}</span>
-                    <span className="font-black text-slate-700 text-base" dir="ltr">$ {fullPrice}</span>
+                    <span className="font-black text-slate-700 text-base" dir="ltr">{t('جنيه')} {fullPrice}</span>
                   </div>
 
                   <div className="flex justify-between items-center text-sm border-t border-slate-200 pt-2">
@@ -772,7 +772,7 @@ export default function EmergencyLawyerPage() {
 
                   <div className="flex justify-between items-center text-sm border-t border-slate-200 pt-2">
                     <span className="text-slate-500 font-bold">{t('المتبقي للمحامي يدفع عند اللقاء')}</span>
-                    <span className="font-black text-slate-700" dir="ltr">$ {remainingAmount}</span>
+                    <span className="font-black text-slate-700" dir="ltr">{t('جنيه')} {remainingAmount}</span>
                   </div>
 
                   <p className="text-xs text-slate-400 pt-1 leading-normal border-t border-slate-200/60 text-start">
@@ -971,7 +971,7 @@ function OfferCardItem({ offer, selectedTask, acceptingOfferId, handleAcceptOffe
           </div>
 
           <p className="text-xs sm:text-sm font-black text-indigo-600">
-            {t('السعر')}: {Number(offer.price || offer.offer || 0).toLocaleString()} $
+            {t('السعر')}: {Number(offer.price || offer.offer || 0).toLocaleString()} {t('جنيه')}
           </p>
         </div>
       </div>

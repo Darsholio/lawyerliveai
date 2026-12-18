@@ -26,6 +26,27 @@ const getConsultationRequestSchema = (t: (key: string) => string) => z.object({
 
   type ConsultationRequestFormInputs = z.infer<ReturnType<typeof getConsultationRequestSchema>>;
 
+function isIosMobileDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { getPlatform?: () => string };
+  };
+  if (win.Capacitor?.getPlatform?.() === 'ios') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
+
+function isAndroidMobileDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const win = window as unknown as {
+    Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string };
+  };
+  const platform = win.Capacitor?.getPlatform?.();
+  if (platform === 'android') return true;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /Android/i.test(ua) || (Boolean(win.Capacitor?.isNativePlatform?.()) && platform !== 'ios');
+}
+
 export default function NewConsultationPage() {
     const router = useRouter();
     const { toast } = useToast();
@@ -37,7 +58,27 @@ export default function NewConsultationPage() {
     const submitLockRef = useRef(false);
     const [accountStatus, setAccountStatus] = useState<string>('active');
     const [isLoadingPage, setIsLoadingPage] = useState(true);
+    const [isIosDevice, setIsIosDevice] = useState(false);
+    const [isAndroidDevice, setIsAndroidDevice] = useState(false);
     const consultationRequestSchema = getConsultationRequestSchema(t);
+
+    useEffect(() => {
+        setIsIosDevice(isIosMobileDevice());
+        setIsAndroidDevice(isAndroidMobileDevice());
+    }, []);
+
+    useEffect(() => {
+        const prevHtmlOverflow = document.documentElement.style.overflow;
+        const prevBodyOverflow = document.body.style.overflow;
+
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+
+        return () => {
+            document.documentElement.style.overflow = prevHtmlOverflow;
+            document.body.style.overflow = prevBodyOverflow;
+        };
+    }, []);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -200,11 +241,32 @@ export default function NewConsultationPage() {
     
     const isSuspended = accountStatus === 'pending';
     const isRtl = language === 'ar';
+    const isMobileScreen = isIosDevice || isAndroidDevice;
 
     return (
-        <div className="h-screen w-screen fixed inset-0 bg-slate-50 flex items-center justify-center p-4 pt-16 overflow-hidden z-10" dir={isRtl ? 'rtl' : 'ltr'}>
-            <Card className="w-full max-w-2xl shadow-2xl border-none rounded-[3rem] overflow-hidden animate-in fade-in zoom-in duration-300 max-h-[90vh] flex flex-col">
-                <CardHeader className="bg-white pb-6 pt-6 flex-shrink-0">
+        <div
+            className={
+                isMobileScreen
+                    ? 'h-dvh w-full overflow-hidden flex items-start justify-start bg-white'
+                    : 'h-screen w-screen fixed inset-0 bg-slate-50 flex items-center justify-center p-4 pt-16 overflow-hidden z-10'
+            }
+            style={
+                isIosDevice
+                    ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 56px)' }
+                    : isAndroidDevice
+                        ? { paddingTop: '64px' }
+                        : undefined
+            }
+            dir={isRtl ? 'rtl' : 'ltr'}
+        >
+            <Card
+                className={
+                    isMobileScreen
+                        ? 'w-full h-full overflow-y-auto custom-scrollbar rounded-none border-none shadow-none px-5 py-4 bg-white flex flex-col'
+                        : 'w-full max-w-2xl shadow-2xl border-none rounded-[3rem] overflow-hidden animate-in fade-in zoom-in duration-300 max-h-[90vh] flex flex-col'
+                }
+            >
+                <CardHeader className={isMobileScreen ? 'bg-white pb-5 pt-2 px-0 flex-shrink-0' : 'bg-white pb-6 pt-6 flex-shrink-0'}>
                     {/* الشعار بجانب العنوان متجاوب تماماً مع الاتجاهين */}
                     <div className={`flex items-center gap-4 ${isRtl ? 'flex-row text-right' : 'flex-row text-left'}`}>
                         <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-md bg-black border border-slate-900 p-0 flex items-center justify-center flex-shrink-0">
@@ -223,7 +285,7 @@ export default function NewConsultationPage() {
                     </div>
                 </CardHeader>
     
-                <CardContent className="p-6 bg-white overflow-y-auto custom-scrollbar flex-1">
+                <CardContent className={isMobileScreen ? 'px-0 py-2 bg-white overflow-y-auto custom-scrollbar flex-1' : 'p-6 bg-white overflow-y-auto custom-scrollbar flex-1'}>
                     {isSuspended && (
                         <Alert variant="destructive" className="mb-6 border-none bg-rose-50 rounded-2xl">
                             <ShieldAlert className={`h-5 w-5 text-rose-600 ${isRtl ? 'ml-2' : 'mr-2'}`} />

@@ -256,16 +256,34 @@ export default function TaskDetailsPage() {
     return task.summary || t('التفاصيل');
   };
 
+  const sortedLatestOffers = Array.isArray(task.offers)
+    ? [...task.offers]
+        .sort((a: any, b: any) => {
+          const timeA = a?.createdAt?.seconds
+            ? a.createdAt.seconds * 1000
+            : a?.createdAt
+              ? new Date(a.createdAt).getTime()
+              : 0;
+          const timeB = b?.createdAt?.seconds
+            ? b.createdAt.seconds * 1000
+            : b?.createdAt
+              ? new Date(b.createdAt).getTime()
+              : 0;
+          return timeB - timeA;
+        })
+        .slice(0, 10)
+    : [];
+
   return (
-    <div className="p-4 sm:p-8 max-w-xl mx-auto font-sans pt-20" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-      <div className="flex items-center justify-center gap-3 mb-6 bg-white p-5 rounded-[2rem] shadow-sm border border-slate-100 text-center">
+    <div className="p-3.5 sm:p-8 max-w-xl mx-auto font-sans pt-4 sm:pt-8" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+      <div className="flex items-center justify-center gap-3 mb-4 sm:mb-6 bg-white p-4 sm:p-5 rounded-[2rem] shadow-sm border border-slate-100 text-center">
           <Siren className="text-rose-500 shrink-0" size={24} />
           <h1 className="text-sm sm:text-base font-black text-slate-800 line-clamp-1">{getTitle()}</h1>
       </div>
 
-      <div className="space-y-3">
-        {task.offers && task.offers.length > 0 ? (
-          task.offers.map((offer: any, index: number) => {
+      <div className="space-y-3 max-h-[calc(100dvh-11.5rem)] sm:max-h-[calc(100vh-14rem)] overflow-y-auto pr-1 pl-1">
+        {sortedLatestOffers.length > 0 ? (
+          sortedLatestOffers.map((offer: any, index: number) => {
             const lId = offer.bidderId || offer.lawyerId || offer.uid;
             const lawyerName = offer.lawyerName || offer.bidderName || t('محامي');
             const lawyerPhoto = lawyerData[lId]?.photo || '';

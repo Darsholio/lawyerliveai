@@ -270,8 +270,8 @@ export default function LawyerTasksPage() {
     const cleanFee = (rawPrice ?? inlineOfferPrice).replace(/\D/g, '');
     const numericPrice = Number(cleanFee);
 
-    if (!cleanFee || isNaN(numericPrice) || numericPrice < 200 || numericPrice > 10000) {
-      toast({ variant: 'destructive', title: t("قيمة العرض غير مناسبة"), description: t("يجب أن تكون الأتعاب بين 200 و 10,000") });
+    if (!cleanFee || isNaN(numericPrice) || numericPrice < 300 || numericPrice > 10000) {
+      toast({ variant: 'destructive', title: t("قيمة العرض غير مناسبة"), description: t("يجب أن تكون الأتعاب بين 300 و 10,000") });
       return;
     }
 
@@ -446,7 +446,7 @@ export default function LawyerTasksPage() {
                            <Input
                              type="text"
                              inputMode="numeric"
-                             placeholder="200 - 10000"
+                             placeholder={t('اكتب هنا')}
                              value={inlineOfferPrice}
                              onChange={(e) => {
                                const val = e.target.value.replace(/\D/g, '');

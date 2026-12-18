@@ -335,7 +335,7 @@ export default function ClientDashboard() {
 
   return (
     <div
-      className={`min-h-screen bg-[#f8fafc] pt-[46px] sm:pt-[52px] px-4 pb-10 ${isRtl ? 'text-right' : 'text-left'}`}
+      className={`min-h-screen bg-[#f8fafc] pt-3 sm:pt-1 px-4 pb-10 ${isRtl ? 'text-right' : 'text-left'}`}
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       <main className={`max-w-xl mx-auto space-y-1.5 font-sans ${isRtl ? 'text-right' : 'text-left'}`}>

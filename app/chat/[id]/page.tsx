@@ -25,6 +25,7 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> |
   const [isRated, setIsRated] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const expirationTriggeredRef = useRef(false);
   const currentUser = auth.currentUser;
 
   // فك الـ params سواء كانت Promise أو Object عادي
@@ -111,18 +112,18 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> |
             createdAt: serverTimestamp()
           });
 
-// 3. إرسال إشعار للمحامي متضمنًا المبلغ المضاف بدقة
-const notifRef = doc(collection(db, 'notifications'));
-transaction.set(notifRef, {
-  userId: lawyerId,
-  title: t('💰 أتعاب الاستشارة'),
-  message: `${t('تم اضافة اتعاب استشارة')} ${clientNameVal} ${t('لمحفظتك بقيمة')} ${transferAmount.toLocaleString()} $`,
-  type: 'wallet_credited',
-  isRead: false,
-  link: `/wallet`,
-  requestId: resolvedId,
-  createdAt: serverTimestamp()
-});
+          // 3. إرسال إشعار للمحامي متضمنًا المبلغ المضاف بدقة
+          const notifRef = doc(collection(db, 'notifications'));
+          transaction.set(notifRef, {
+            userId: lawyerId,
+            title: t('💰 أتعاب الاستشارة'),
+            message: `${t('تم اضافة اتعاب استشارة')} ${clientNameVal} ${t('لمحفظتك بقيمة')} ${transferAmount.toLocaleString()} $`,
+            type: 'wallet_credited',
+            isRead: false,
+            link: `/wallet`,
+            requestId: resolvedId,
+            createdAt: serverTimestamp()
+          });
 
           // 4. تعليم الطلب أنه اكتمل وتم تحويل الرصيد
           transaction.update(docRef, {
@@ -179,6 +180,9 @@ transaction.set(notifRef, {
           if (docSnap.exists()) {
             const data = docSnap.data();
             setTaskData(data);
+            if (data.status === 'completed') {
+              expirationTriggeredRef.current = true;
+            }
             
             if (data.startTime) {
               const startTimeMs = data.startTime.toDate ? data.startTime.toDate().getTime() : new Date(data.startTime).getTime();
@@ -257,21 +261,27 @@ transaction.set(notifRef, {
     }
   };
 
-  // تشغيل العداد التنازلي ثانية بسانية
+  // تشغيل العداد التنازلي ثانية بثانية وقفل الشات مرة واحدة فقط عند انتهاء الوقت
   useEffect(() => {
-    if (timeLeft !== null && timeLeft <= 0 && chatStatus === 'active') {
-      creditLawyerWallet().then(() => completeTask());
+    if (
+      timeLeft !== null &&
+      timeLeft <= 0 &&
+      chatStatus === 'active' &&
+      taskData?.status !== 'completed' &&
+      !expirationTriggeredRef.current
+    ) {
+      expirationTriggeredRef.current = true;
+      void creditLawyerWallet().then(() => completeTask());
     }
     const timer = setInterval(() => {
-      if (timeLeft !== null && timeLeft > 0) {
-        setTimeLeft(prev => (prev !== null && prev > 0 ? prev - 1 : 0));
-      }
+      setTimeLeft((prev) => (prev !== null && prev > 0 ? prev - 1 : prev));
     }, 1000);
     return () => clearInterval(timer);
-  }, [timeLeft, chatStatus]);
+  }, [timeLeft, chatStatus, taskData?.status, completeTask]);
 
   // إرسال الرسالة مع المعالجة الفورية للعداد ومنع إنشاء إشعار/توست نهائياً لو الشات مفتوح عند الطرف الآخر
   const handleSend = async () => {
+    if (isTimeEnded || isCompletedState) return;
     if (text.trim() && currentUser && resolvedId && resolvedCollection) {
       const messageText = text;
       setText(''); // تفريغ الحقل فوراً
@@ -323,26 +333,26 @@ transaction.set(notifRef, {
   };
 
   if (loading || loadingTask || !resolvedId) {
-    return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-indigo-600" size={40} /></div>;
+    return <div className="h-dvh flex items-center justify-center"><Loader2 className="animate-spin text-indigo-600" size={40} /></div>;
   }
 
   const isTimeEnded = timeLeft !== null && timeLeft <= 0;
   const isCompletedState = chatStatus === 'completed' || taskData?.status === 'completed' || isRated;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-80px)] max-h-screen overflow-hidden bg-slate-50 p-4" dir="rtl">
+    <div className="flex flex-col h-[calc(100dvh-80px)] overflow-hidden bg-slate-50 p-3 sm:p-4" dir={language === 'ar' ? 'rtl' : 'ltr'}>
       
       {/* 1. رأس الصفحة والعداد */}
-      <div className="p-4 bg-white rounded-2xl shadow-sm mb-3 border border-slate-100 flex justify-between items-center shrink-0">
-        <h2 className="font-black text-slate-800 text-lg">{t('الدردشة')}</h2>
-        <div className="flex items-center gap-3">
+      <div className="p-3 sm:p-4 bg-white rounded-2xl shadow-sm mb-3 border border-slate-100 flex justify-between items-center gap-2 shrink-0">
+        <h2 className="font-black text-slate-800 text-base sm:text-lg truncate">{t('الدردشة')}</h2>
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {timeLeft !== null && chatStatus === 'active' && !isCompletedState ? (
-            <div className="font-black text-xl text-blue-600">
+            <div className="font-black text-lg sm:text-xl text-blue-600 tabular-nums">
               {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
             </div>
           ) : (
             !isCompletedState && (
-              <span className="text-xs bg-slate-100 text-slate-500 font-bold px-3 py-1 rounded-full">
+              <span className="text-[11px] sm:text-xs bg-slate-100 text-slate-500 font-bold px-2.5 sm:px-3 py-1 rounded-full">
                 {t('يبدأ العداد عند تفاعل المحامي')}
               </span>
             )
@@ -351,18 +361,26 @@ transaction.set(notifRef, {
       </div>
 
       {/* 2. حاوية الرسائل */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-white rounded-3xl shadow-inner border border-slate-100">
-        {messages.map((msg: any) => (
-          <div key={msg.id || Math.random()} className={`p-4 rounded-2xl max-w-[80%] ${msg.senderId === currentUser?.uid ? 'bg-indigo-600 text-white ml-auto' : 'bg-slate-100 text-slate-800 mr-auto'}`}>
-            <p className="text-xs font-bold text-opacity-70 mb-1">{msg.senderName}</p>
-            <p className="text-sm">{msg.text}</p>
-          </div>
-        ))}
+      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 sm:space-y-4 bg-white rounded-3xl shadow-inner border border-slate-100 flex flex-col">
+        {messages.map((msg: any) => {
+          const isMine = msg.senderId === currentUser?.uid;
+          return (
+            <div
+              key={msg.id || Math.random()}
+              className={`p-3 sm:p-4 rounded-2xl max-w-[85%] sm:max-w-[75%] ${
+                isMine ? 'bg-indigo-600 text-white self-start' : 'bg-slate-100 text-slate-800 self-end'
+              }`}
+            >
+              <p className="text-xs font-bold opacity-75 mb-1">{msg.senderName}</p>
+              <p className="text-sm break-words">{msg.text}</p>
+            </div>
+          );
+        })}
         <div ref={messagesEndRef} />
       </div>
 
       {/* 3. صندوق الإرسال أو التقييم */}
-      <div className="mt-3 p-4 bg-white rounded-2xl shadow-sm border border-slate-100 shrink-0">
+      <div className="mt-3 p-3 sm:p-4 bg-white rounded-2xl shadow-sm border border-slate-100 shrink-0">
         {isTimeEnded || isCompletedState ? (
           isRated ? (
             <div className="flex flex-col items-center py-1">
@@ -374,7 +392,7 @@ transaction.set(notifRef, {
             </div>
           ) : (
             <div className="flex flex-col items-center py-1">
-              <p className="font-bold text-slate-700 mb-2">{t('انتهت المحادثة نرجو تقييم الخدمة:')}</p>
+              <p className="font-bold text-slate-700 mb-2 text-sm text-center">{t('انتهت المحادثة نرجو تقييم الخدمة:')}</p>
               <div className="flex gap-2 mb-3">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button key={star} onClick={() => setRating(star)} className={`text-2xl ${rating >= star ? 'text-yellow-400' : 'text-slate-200'}`}>
@@ -391,13 +409,13 @@ transaction.set(notifRef, {
           <div className="flex gap-2 items-center">
             <input 
               type="text" 
-              className="flex-1 p-2.5 bg-transparent outline-none text-slate-800 text-sm"
+              className="flex-1 min-w-0 p-2.5 bg-transparent outline-none text-slate-800 text-sm"
               placeholder={t('اكتب هنا')}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             />
-            <button onClick={handleSend} className="bg-indigo-600 text-white p-2.5 rounded-full hover:bg-indigo-700">
+            <button onClick={handleSend} className="bg-indigo-600 text-white p-2.5 rounded-full hover:bg-indigo-700 shrink-0">
               <Send size={18} />
             </button>
           </div>
