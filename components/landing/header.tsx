@@ -324,8 +324,8 @@ export function Header() {
 
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const lastChimeAtRef = useRef<number>(0);
-    const bellReadyRef = useRef(false);
-    const envelopeReadyRef = useRef(false);
+    const bellInitializedRef = useRef(false);
+    const envelopeInitializedRef = useRef(false);
     const prevBellCountRef = useRef<number>(0);
     const prevEnvelopeCountRef = useRef<number>(0);
     const isInitialLoadRef = useRef(true);
@@ -495,8 +495,6 @@ export function Header() {
     useEffect(() => {
         if (!user || !firestore || !userData || isBlocked || userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return;
 
-        bellReadyRef.current = false;
-
         // تحديد الأطراف المستهدفة: المستخدم نفسه أو كل المحامين إذا كان الإشعار عاماً
         const targetIds = isLawyer ? [user.uid, 'all_lawyers'] : [user.uid];
 
@@ -510,7 +508,7 @@ export function Header() {
             )
         );
 
-        const unsubscribe = onSnapshot(qNotifs, { includeMetadataChanges: true }, (snapshot) => {
+        const unsubscribe = onSnapshot(qNotifs, (snapshot) => {
             const allData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as NotificationItem[];
 
             const unreadForThisUser = allData.filter(n => {
@@ -556,49 +554,17 @@ export function Header() {
                 return timeB - timeA;
             });
 
-            const nextBellCount = unreadForThisUser.filter((n) => {
-                if (n.type !== 'colleague_request' && n.title !== 'طلب خدمة من زميل') return true;
-                if (n.requestStatus && n.requestStatus !== 'pending') return false;
-                return isWithinGeoRange(n);
-            }).length;
-
             setNotifications(unreadForThisUser);
-
-            if (!bellReadyRef.current) {
-                bellReadyRef.current = true;
-                prevBellCountRef.current = nextBellCount;
-                isInitialLoadRef.current = false;
-                return;
-            }
-
-            const hasRemoteAddedNotif = snapshot.docChanges().some((change) => {
-                if (change.type !== 'added' || change.doc.metadata.hasPendingWrites) return false;
-                const newNotif = change.doc.data() as NotificationItem;
-                if (newNotif.senderId === user.uid) return false;
-                if (!isScheduledDue(newNotif)) return false;
-                if (!isWithinGeoRange(newNotif)) return false;
-                if ((newNotif.type === 'colleague_request' || newNotif.title === 'طلب خدمة من زميل') && newNotif.requestStatus && newNotif.requestStatus !== 'pending') {
-                    return false;
-                }
-                return true;
-            });
-
-            if (nextBellCount > prevBellCountRef.current || hasRemoteAddedNotif) {
-                playNotificationChime();
-            }
-            prevBellCountRef.current = nextBellCount;
             isInitialLoadRef.current = false;
         }, (error) => {
             console.error("Error fetching notifications:", error);
         });
 
         return () => unsubscribe();
-    }, [user, firestore, userData, isLawyer, isBlocked, playNotificationChime]);
+    }, [user, firestore, userData, isLawyer, isBlocked]);
 
     useEffect(() => {
         if (!user || !firestore || isBlocked || userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return;
-
-        envelopeReadyRef.current = false;
 
         const qMessages = isManagerOrAdmin
             ? query(collection(firestore, 'messages'), where('senderId', '==', user.uid))
@@ -615,27 +581,12 @@ export function Header() {
         let unreadMsgsCount = 0;
         let activeAdminIssuesCount = 0;
         let activeOwnerIssuesCount = 0;
-        let readySources = 0;
 
-        const updateEnvelopeTotal = (fromRemoteWrite = false) => {
-            const total = unreadMsgsCount + activeAdminIssuesCount + activeOwnerIssuesCount;
-            setTotalEnvelopeCount(total);
-
-            if (!envelopeReadyRef.current) {
-                if (readySources >= 3) {
-                    envelopeReadyRef.current = true;
-                    prevEnvelopeCountRef.current = total;
-                }
-                return;
-            }
-
-            if (total > prevEnvelopeCountRef.current && fromRemoteWrite) {
-                playNotificationChime();
-            }
-            prevEnvelopeCountRef.current = total;
+        const updateEnvelopeTotal = () => {
+            setTotalEnvelopeCount(unreadMsgsCount + activeAdminIssuesCount + activeOwnerIssuesCount);
         };
 
-        const unsubMsgs = onSnapshot(qMessages, { includeMetadataChanges: true }, (snap) => {
+        const unsubMsgs = onSnapshot(qMessages, (snap) => {
             const msgsList = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
 
             // فلترة دقيقة لعداد الظرف للمستخدم والعادي والأدمن
@@ -653,9 +604,7 @@ export function Header() {
             });
 
             unreadMsgsCount = validUnreadMsgs.length;
-            if (readySources < 3) readySources += 1;
-            const hasRemoteChange = snap.docChanges().some((c) => c.type === 'added' && !c.doc.metadata.hasPendingWrites);
-            updateEnvelopeTotal(hasRemoteChange);
+            updateEnvelopeTotal();
 
             snap.docChanges().forEach(async (change) => {
                 if (change.type === 'added' && !isInitialLoadRef.current) {
@@ -687,7 +636,7 @@ export function Header() {
             });
         });
 
-        const unsubAdminIssues = onSnapshot(qAdminIssues, { includeMetadataChanges: true }, (snap) => {
+        const unsubAdminIssues = onSnapshot(qAdminIssues, (snap) => {
             const issuesList = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
 
             const validIssues = issuesList.filter(item => {
@@ -715,9 +664,7 @@ export function Header() {
             });
 
             activeAdminIssuesCount = validIssues.length;
-            if (readySources < 3) readySources += 1;
-            const hasRemoteChange = snap.docChanges().some((c) => (c.type === 'added' || c.type === 'modified') && !c.doc.metadata.hasPendingWrites);
-            updateEnvelopeTotal(hasRemoteChange);
+            updateEnvelopeTotal();
 
             if (isManagerOrAdmin) {
                 if (isInitialLoadRef.current) return;
@@ -767,7 +714,7 @@ export function Header() {
             }
         });
 
-        const unsubOwnerIssues = onSnapshot(qOwnerIssues, { includeMetadataChanges: true }, (snap) => {
+        const unsubOwnerIssues = onSnapshot(qOwnerIssues, (snap) => {
             const ownerList = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
 
             const validOwnerIssues = ownerList.filter(item => {
@@ -794,9 +741,7 @@ export function Header() {
             });
 
             activeOwnerIssuesCount = validOwnerIssues.length;
-            if (readySources < 3) readySources += 1;
-            const hasRemoteChange = snap.docChanges().some((c) => (c.type === 'added' || c.type === 'modified') && !c.doc.metadata.hasPendingWrites);
-            updateEnvelopeTotal(hasRemoteChange);
+            updateEnvelopeTotal();
         });
 
         return () => {
@@ -804,7 +749,7 @@ export function Header() {
             unsubAdminIssues();
             unsubOwnerIssues();
         };
-    }, [user, firestore, isManagerOrAdmin, isBlocked, userData?.accountStatus, playNotificationChime]);
+    }, [user, firestore, isManagerOrAdmin, isBlocked, userData?.accountStatus]);
 
     const filteredNotifications = notifications.filter((n) => {
         if (!isScheduledDue(n)) return false;
@@ -812,6 +757,44 @@ export function Header() {
         if (n.requestStatus && n.requestStatus !== 'pending') return false;
         return isWithinGeoRange(n);
     });
+
+    const bellCount = filteredNotifications.length;
+
+    // تشغيل الصوت فقط عند زيادة عداد الجرس فعلياً بعد التهيئة الأولية
+    useEffect(() => {
+        if (!user) {
+            bellInitializedRef.current = false;
+            prevBellCountRef.current = 0;
+            return;
+        }
+        if (!bellInitializedRef.current) {
+            bellInitializedRef.current = true;
+            prevBellCountRef.current = bellCount;
+            return;
+        }
+        if (bellCount > prevBellCountRef.current) {
+            playNotificationChime();
+        }
+        prevBellCountRef.current = bellCount;
+    }, [user, bellCount, playNotificationChime]);
+
+    // تشغيل الصوت فقط عند زيادة عداد الظرف فعلياً بعد التهيئة الأولية
+    useEffect(() => {
+        if (!user) {
+            envelopeInitializedRef.current = false;
+            prevEnvelopeCountRef.current = 0;
+            return;
+        }
+        if (!envelopeInitializedRef.current) {
+            envelopeInitializedRef.current = true;
+            prevEnvelopeCountRef.current = totalEnvelopeCount;
+            return;
+        }
+        if (totalEnvelopeCount > prevEnvelopeCountRef.current) {
+            playNotificationChime();
+        }
+        prevEnvelopeCountRef.current = totalEnvelopeCount;
+    }, [user, totalEnvelopeCount, playNotificationChime]);
 
     const handleLogout = async () => {
         try {
@@ -995,9 +978,9 @@ export function Header() {
                                 <DropdownMenuTrigger asChild>
                                     <Button className="relative flex-shrink-0 rounded-xl h-8 w-8 sm:h-9 sm:w-9" size="icon" variant="ghost">
                                         <Bell className="h-4 w-4 sm:h-5 sm:w-5 text-slate-600" />
-                                        {filteredNotifications.length > 0 && (
+                                        {bellCount > 0 && (
                                             <Badge className="absolute -top-1 -right-1 h-4 w-4 justify-center p-0 bg-red-600 text-white text-[10px]">
-                                                {filteredNotifications.length}
+                                                {bellCount}
                                             </Badge>
                                         )}
                                     </Button>
