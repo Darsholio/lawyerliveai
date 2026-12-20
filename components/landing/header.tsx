@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLanguage } from '@/components/language-switcher';
 import { useRouter, usePathname } from 'next/navigation';
 import { User, LogOut, CreditCard, LayoutDashboard, Bell, Mail, X, ChevronDown, ChevronUp } from 'lucide-react';
@@ -323,11 +323,42 @@ export function Header() {
     const isLawyer = userData?.userType === 'lawyer';
 
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    const lastChimeAtRef = useRef<number>(0);
+    const bellReadyRef = useRef(false);
+    const envelopeReadyRef = useRef(false);
+    const prevBellCountRef = useRef<number>(0);
+    const prevEnvelopeCountRef = useRef<number>(0);
     const isInitialLoadRef = useRef(true);
     const headerRef = useRef<HTMLElement | null>(null);
 
     const { t, language, setLanguage } = useLanguage();
     const [isNativeApp, setIsNativeApp] = useState(false);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const audio = new Audio('/notification-chime.mp3');
+        audio.preload = 'auto';
+        audioRef.current = audio;
+        return () => {
+            audio.pause();
+            audioRef.current = null;
+        };
+    }, []);
+
+    const playNotificationChime = useCallback(() => {
+        if (typeof window === 'undefined' || typeof document === 'undefined') return;
+        if (document.visibilityState !== 'visible') return;
+        const now = Date.now();
+        if (now - lastChimeAtRef.current < 500) return;
+        lastChimeAtRef.current = now;
+
+        const audio = audioRef.current || new Audio('/notification-chime.mp3');
+        audio.preload = 'auto';
+        audio.currentTime = 0;
+        void audio.play().catch(() => {
+            // المتصفح يمنع التشغيل التلقائي قبل التفاعل
+        });
+    }, []);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -464,6 +495,8 @@ export function Header() {
     useEffect(() => {
         if (!user || !firestore || !userData || isBlocked || userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return;
 
+        bellReadyRef.current = false;
+
         // تحديد الأطراف المستهدفة: المستخدم نفسه أو كل المحامين إذا كان الإشعار عاماً
         const targetIds = isLawyer ? [user.uid, 'all_lawyers'] : [user.uid];
 
@@ -477,7 +510,7 @@ export function Header() {
             )
         );
 
-        const unsubscribe = onSnapshot(qNotifs, (snapshot) => {
+        const unsubscribe = onSnapshot(qNotifs, { includeMetadataChanges: true }, (snapshot) => {
             const allData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as NotificationItem[];
 
             const unreadForThisUser = allData.filter(n => {
@@ -523,58 +556,49 @@ export function Header() {
                 return timeB - timeA;
             });
 
+            const nextBellCount = unreadForThisUser.filter((n) => {
+                if (n.type !== 'colleague_request' && n.title !== 'طلب خدمة من زميل') return true;
+                if (n.requestStatus && n.requestStatus !== 'pending') return false;
+                return isWithinGeoRange(n);
+            }).length;
+
             setNotifications(unreadForThisUser);
 
-            if (isInitialLoadRef.current) {
+            if (!bellReadyRef.current) {
+                bellReadyRef.current = true;
+                prevBellCountRef.current = nextBellCount;
                 isInitialLoadRef.current = false;
                 return;
             }
 
-            snapshot.docChanges().forEach((change) => {
-                if (change.type === 'added') {
-                    const newNotif = change.doc.data() as NotificationItem;
-                    if (newNotif.senderId === user.uid) return;
-                    if (!isScheduledDue(newNotif)) return;
-
-                    let isUnread = true;
-                    if (newNotif.isRead) {
-                        if (typeof newNotif.isRead === 'boolean') {
-                            isUnread = !newNotif.isRead;
-                        } else if (typeof newNotif.isRead === 'object') {
-                            const st = newNotif.isRead[user.uid];
-                            isUnread = !(st === true || (typeof st === 'object' && st?.read));
-                        }
-                    }
-
-                    if (isUnread) {
-                        let shouldShowAlert = isWithinGeoRange(newNotif);
-
-                        if (shouldShowAlert && (newNotif.type === 'colleague_request' || newNotif.title === 'طلب خدمة من زميل')) {
-                            if (newNotif.requestStatus && newNotif.requestStatus !== 'pending') {
-                                shouldShowAlert = false;
-                            }
-                        }
-
-                        if (shouldShowAlert) {
-                            if (audioRef.current) {
-                                audioRef.current.currentTime = 0;
-                                audioRef.current.play().catch((err) => {
-                                    console.log("المتصفح يمنع تشغيل الصوت تلقائياً:", err);
-                                });
-                            }
-                        }
-                    }
+            const hasRemoteAddedNotif = snapshot.docChanges().some((change) => {
+                if (change.type !== 'added' || change.doc.metadata.hasPendingWrites) return false;
+                const newNotif = change.doc.data() as NotificationItem;
+                if (newNotif.senderId === user.uid) return false;
+                if (!isScheduledDue(newNotif)) return false;
+                if (!isWithinGeoRange(newNotif)) return false;
+                if ((newNotif.type === 'colleague_request' || newNotif.title === 'طلب خدمة من زميل') && newNotif.requestStatus && newNotif.requestStatus !== 'pending') {
+                    return false;
                 }
+                return true;
             });
+
+            if (nextBellCount > prevBellCountRef.current || hasRemoteAddedNotif) {
+                playNotificationChime();
+            }
+            prevBellCountRef.current = nextBellCount;
+            isInitialLoadRef.current = false;
         }, (error) => {
             console.error("Error fetching notifications:", error);
         });
 
         return () => unsubscribe();
-    }, [user, firestore, userData, isLawyer, isBlocked]);
+    }, [user, firestore, userData, isLawyer, isBlocked, playNotificationChime]);
 
     useEffect(() => {
         if (!user || !firestore || isBlocked || userData?.accountStatus === 'blocked' || userData?.accountStatus === 'suspended') return;
+
+        envelopeReadyRef.current = false;
 
         const qMessages = isManagerOrAdmin
             ? query(collection(firestore, 'messages'), where('senderId', '==', user.uid))
@@ -591,16 +615,27 @@ export function Header() {
         let unreadMsgsCount = 0;
         let activeAdminIssuesCount = 0;
         let activeOwnerIssuesCount = 0;
+        let readySources = 0;
 
-        const updateEnvelopeTotal = () => {
-            if (isManagerOrAdmin) {
-                setTotalEnvelopeCount(unreadMsgsCount + activeAdminIssuesCount + activeOwnerIssuesCount);
-            } else {
-                setTotalEnvelopeCount(unreadMsgsCount + activeAdminIssuesCount + activeOwnerIssuesCount);
+        const updateEnvelopeTotal = (fromRemoteWrite = false) => {
+            const total = unreadMsgsCount + activeAdminIssuesCount + activeOwnerIssuesCount;
+            setTotalEnvelopeCount(total);
+
+            if (!envelopeReadyRef.current) {
+                if (readySources >= 3) {
+                    envelopeReadyRef.current = true;
+                    prevEnvelopeCountRef.current = total;
+                }
+                return;
             }
+
+            if (total > prevEnvelopeCountRef.current && fromRemoteWrite) {
+                playNotificationChime();
+            }
+            prevEnvelopeCountRef.current = total;
         };
 
-        const unsubMsgs = onSnapshot(qMessages, (snap) => {
+        const unsubMsgs = onSnapshot(qMessages, { includeMetadataChanges: true }, (snap) => {
             const msgsList = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
 
             // فلترة دقيقة لعداد الظرف للمستخدم والعادي والأدمن
@@ -618,7 +653,9 @@ export function Header() {
             });
 
             unreadMsgsCount = validUnreadMsgs.length;
-            updateEnvelopeTotal();
+            if (readySources < 3) readySources += 1;
+            const hasRemoteChange = snap.docChanges().some((c) => c.type === 'added' && !c.doc.metadata.hasPendingWrites);
+            updateEnvelopeTotal(hasRemoteChange);
 
             snap.docChanges().forEach(async (change) => {
                 if (change.type === 'added' && !isInitialLoadRef.current) {
@@ -650,7 +687,7 @@ export function Header() {
             });
         });
 
-        const unsubAdminIssues = onSnapshot(qAdminIssues, (snap) => {
+        const unsubAdminIssues = onSnapshot(qAdminIssues, { includeMetadataChanges: true }, (snap) => {
             const issuesList = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
 
             const validIssues = issuesList.filter(item => {
@@ -678,7 +715,9 @@ export function Header() {
             });
 
             activeAdminIssuesCount = validIssues.length;
-            updateEnvelopeTotal();
+            if (readySources < 3) readySources += 1;
+            const hasRemoteChange = snap.docChanges().some((c) => (c.type === 'added' || c.type === 'modified') && !c.doc.metadata.hasPendingWrites);
+            updateEnvelopeTotal(hasRemoteChange);
 
             if (isManagerOrAdmin) {
                 if (isInitialLoadRef.current) return;
@@ -728,7 +767,7 @@ export function Header() {
             }
         });
 
-        const unsubOwnerIssues = onSnapshot(qOwnerIssues, (snap) => {
+        const unsubOwnerIssues = onSnapshot(qOwnerIssues, { includeMetadataChanges: true }, (snap) => {
             const ownerList = snap.docs.map(d => ({ id: d.id, ...d.data() as any }));
 
             const validOwnerIssues = ownerList.filter(item => {
@@ -755,7 +794,9 @@ export function Header() {
             });
 
             activeOwnerIssuesCount = validOwnerIssues.length;
-            updateEnvelopeTotal();
+            if (readySources < 3) readySources += 1;
+            const hasRemoteChange = snap.docChanges().some((c) => (c.type === 'added' || c.type === 'modified') && !c.doc.metadata.hasPendingWrites);
+            updateEnvelopeTotal(hasRemoteChange);
         });
 
         return () => {
@@ -763,7 +804,7 @@ export function Header() {
             unsubAdminIssues();
             unsubOwnerIssues();
         };
-    }, [user, firestore, isManagerOrAdmin, isBlocked, userData?.accountStatus]);
+    }, [user, firestore, isManagerOrAdmin, isBlocked, userData?.accountStatus, playNotificationChime]);
 
     const filteredNotifications = notifications.filter((n) => {
         if (!isScheduledDue(n)) return false;
