@@ -222,7 +222,10 @@ export function Hero() {
               <div className="flex items-center justify-center gap-3">
                 <img
                   src="/AttorneyDeveloper_logo.jpg"
-                  alt="Logo"
+                  alt={tx(
+                    'شعار درشوليو تك - منصة محامي لايڤ AI',
+                    'Darsholio Tech Logo - LawyerLiveAI'
+                  )}
                   className="w-11 sm:w-14 h-auto shrink-0 rounded-xl shadow-md"
                 />
 

@@ -539,7 +539,7 @@ function SignupForm() {
         <div className="text-center space-y-1.5">
           <img
             src={ATTORNEY_DEV_LOGO_SRC}
-            alt="Attorney Developer"
+            alt={isRtl ? 'شعار درشوليو تك - منصة محامي لايڤ AI' : 'Darsholio Tech Logo - LawyerLiveAI'}
             className="h-16 sm:h-20 w-auto max-w-[180px] object-contain mx-auto mb-0.5"
           />
           <h2 className="text-2xl font-black text-slate-800 tracking-tight">{t('محامي لايڤ AI')}</h2>

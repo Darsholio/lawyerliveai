@@ -606,7 +606,11 @@ function LoginForm() {
           <div className="flex justify-center mb-2">
             <img
               src={LOGIN_LOGO_IMAGE}
-              alt={t('محامي لايڤ AI')}
+              alt={
+                language === 'en'
+                  ? 'Darsholio Tech Logo - LawyerLiveAI'
+                  : 'شعار درشوليو تك - منصة محامي لايڤ AI'
+              }
               className="w-11 h-11 sm:w-14 sm:h-14 object-contain"
             />
           </div>
