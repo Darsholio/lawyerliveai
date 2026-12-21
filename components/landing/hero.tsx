@@ -170,6 +170,8 @@ export function Hero() {
               <Link href="/login?role=lawyer">{t('انا محامي')}</Link>
             </Button>
 
+            <span className="sr-only"> | </span>
+
             <Button
               asChild
               size="lg"
@@ -178,6 +180,8 @@ export function Hero() {
             >
               <Link href="/login?role=client">{t('انا عميل')}</Link>
             </Button>
+
+            <span className="sr-only"> | </span>
 
             <Button
               asChild
