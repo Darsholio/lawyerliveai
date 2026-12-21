@@ -750,26 +750,26 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl">
       <head>
-        <title>محامي لايڤ AI | LawyerLiveAI — محامي بالذكاء الاصطناعي واستشارات قانونية في مصر</title>
-        <meta
-          name="description"
-          content="منصة محامي لايڤ AI (LawyerLiveAI) أول منصة ذكية تربط المحامين ببعضهم البعض وبالعملاء في مصر والمنطقة العربية. احصل على استشارات قانونية أونلاين، صياغة عقود، وتنسيق المهام القانونية بسهولة وأمان."
-        />
-        <meta
-          name="keywords"
-          content="محامي لايڤ AI, محامي لايف, محامي بالذكاء الاصطناعي, استشارات قانونية, استشارة قانونية أونلاين, محامي أونلاين, محامي في مصر, صياغة عقود, منصة قانونية, شبكة محامين, خدمات قانونية, تطبيق محامي, المحامي المبرمج, درشوليو تك, LawyerLiveAI, Lawyer Live AI, AI lawyer, ai for lawyers online, lawyers ai, legal ai online, law ai, legal consultation Egypt, online lawyer Egypt, contract drafting AI, Darsholio Tech"
-        />
-        <meta name="robots" content="index, follow" />
-        <link rel="canonical" href="https://lawyerliveai.com/" />
-        <meta property="og:type" content="website" />
-        <meta property="og:locale" content="ar_EG" />
-        <meta property="og:site_name" content="LawyerLiveAI | محامي لايڤ AI" />
-        <meta property="og:title" content="محامي لايڤ AI | LawyerLiveAI — محامي بالذكاء الاصطناعي واستشارات قانونية" />
-        <meta
-          property="og:description"
-          content="أول منصة ذكية تربط المحامين ببعضهم البعض وبالعملاء في مصر — استشارات قانونية، أدوات ذكاء اصطناعي، وتنسيق مهام المحامين في مكان واحد."
-        />
-        <meta property="og:url" content="https://lawyerliveai.com/" />
+      <title>محامي لايڤ AI | LawyerLiveAI — Find Nearby lawyer اعثر على محامي قريب من موقعك - جميع الخدمات القانونية</title>
+<meta
+  name="description"
+  content="منصة محامي لايڤ AI (LawyerLiveAI) أول منصة ذكية تربط المحامين ببعضهم البعض وبالعملاء حسب الموقع الجغرافي في مصر. احصل على استشارات قانونية من محامي قريب منك، وتنسيق مهام الزملاء حسب الموقع الجغرافي."
+/>
+<meta
+  name="keywords"
+  content="محامي لايڤ AI,محامي لايف, محامي بالذكاء الاصطناعي, استشارات قانونية, استشارة قانونية أونلاين, محامي أونلاين, محامي في مصر, صياغة عقود, منصة قانونية, شبكة محامين, خدمات قانونية, تطبيق محامي قريب منك,استشارة, جلسة,جلسه, تحقيق, نيابة, قضية, قضيه, تأسيس شركات, تأسيس شركة, LawyerLiveAI, Lawyer Live AI, AI lawyer, ai for lawyers online, lawyers ai, legal ai online, law ai, legal services nearby, online nearby lawyer, contract drafting AI, Darsholio Tech"
+/>
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://lawyerliveai.com/" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="ar_EG" />
+<meta property="og:site_name" content="LawyerLiveAI | محامي لايڤ AI" />
+<meta property="og:title" content="محامي لايڤ AI | LawyerLiveAI — محامي حسب الموقع الجغرافي بالذكاء الاصطناعي وخدمات قانونية" />
+<meta
+  property="og:description"
+  content="أول منصة ذكية تربط المحامين ببعضهم البعض وبالعملاء حسب الموقع الجغرافي، استشارات قانونية وقضايا وعقود وتأسيس شركات وجميع الخدمات القانونية، محامي بالذكاء الاصطناعي، وتنسيق مهام المحامين في مكان واحد."
+/>
+<meta property="og:url" content="https://lawyerliveai.com/" />
         <Script
           src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places&language=ar&region=EG&loading=async`}
           strategy="afterInteractive"
