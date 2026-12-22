@@ -9,6 +9,7 @@ declare global {
   interface Window {
     AndroidBridge?: {
       getAppVersionCode?: () => number | string;
+      openExternalUrl?: (url: string) => void;
     };
   }
 }
@@ -97,6 +98,19 @@ export default function ForceUpdateGate({ children }: { children: React.ReactNod
     };
   }, [configData]);
 
+  const handleUpdateClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const targetUrl = updateUrl || DEFAULT_UPDATE_URL;
+    if (typeof window !== 'undefined' && window.AndroidBridge?.openExternalUrl) {
+      e.preventDefault();
+      try {
+        window.AndroidBridge.openExternalUrl(targetUrl);
+        return;
+      } catch (err) {
+        console.error('Failed to open update URL via AndroidBridge:', err);
+      }
+    }
+  };
+
   if (blocked) {
     return (
       <div
@@ -112,6 +126,7 @@ export default function ForceUpdateGate({ children }: { children: React.ReactNod
           </p>
           <a
             href={updateUrl || DEFAULT_UPDATE_URL}
+            onClick={handleUpdateClick}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-block w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500"
