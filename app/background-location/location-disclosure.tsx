@@ -31,7 +31,10 @@ interface BackgroundLocationOptions {
 }
 
 interface BackgroundLocationContextValue {
-  ensureForegroundLocation: (onReady?: () => void) => void;
+  ensureForegroundLocation: (
+    onReady?: () => void,
+    onDecline?: () => void
+  ) => void;
   requestBackgroundLocation: (
     onProceed?: () => void,
     options?: BackgroundLocationOptions
@@ -73,6 +76,7 @@ export function BackgroundLocationProvider({
     detectCurrentLang(lang)
   );
   const pendingCallbackRef = useRef<(() => void) | undefined>(undefined);
+  const pendingDeclineCallbackRef = useRef<(() => void) | undefined>(undefined);
   const waitingForNativeResultRef = useRef<DisclosureMode | null>(null);
   const skipNativeSettingsOnAcceptRef = useRef(false);
 
@@ -118,10 +122,36 @@ export function BackgroundLocationProvider({
   const flushPendingCallback = useCallback(() => {
     const cb = pendingCallbackRef.current;
     pendingCallbackRef.current = undefined;
+    pendingDeclineCallbackRef.current = undefined;
     waitingForNativeResultRef.current = null;
     if (cb) {
       try {
         cb();
+      } catch {
+        // تجاهل أي خطأ في الـ callback
+      }
+    }
+  }, []);
+
+  const flushDeclineCallback = useCallback(() => {
+    const declineCb = pendingDeclineCallbackRef.current;
+    const readyCb = pendingCallbackRef.current;
+    pendingDeclineCallbackRef.current = undefined;
+    pendingCallbackRef.current = undefined;
+    waitingForNativeResultRef.current = null;
+
+    if (declineCb) {
+      try {
+        declineCb();
+      } catch {
+        // تجاهل أي خطأ في الـ callback
+      }
+      return;
+    }
+
+    if (readyCb) {
+      try {
+        readyCb();
       } catch {
         // تجاهل أي خطأ في الـ callback
       }
@@ -139,7 +169,7 @@ export function BackgroundLocationProvider({
           : hasForegroundPermission();
 
       if (!granted) {
-        flushPendingCallback();
+        flushDeclineCallback();
         return;
       }
 
@@ -163,7 +193,11 @@ export function BackgroundLocationProvider({
         return;
       }
       if (waitingForNativeResultRef.current === "gps_off") {
-        flushPendingCallback();
+        if (isGpsEnabled()) {
+          flushPendingCallback();
+        } else {
+          flushDeclineCallback();
+        }
       } else if (waitingForNativeResultRef.current === "background") {
         flushPendingCallback();
       }
@@ -192,10 +226,15 @@ export function BackgroundLocationProvider({
       document.removeEventListener("visibilitychange", handleAppResume);
       window.removeEventListener("focus", handleAppResume);
     };
-  }, [flushPendingCallback, hasForegroundPermission, isGpsEnabled]);
+  }, [
+    flushPendingCallback,
+    flushDeclineCallback,
+    hasForegroundPermission,
+    isGpsEnabled,
+  ]);
 
   const ensureForegroundLocation = useCallback(
-    (onReady?: () => void) => {
+    (onReady?: () => void, onDecline?: () => void) => {
       setCurrentLang(detectCurrentLang(lang));
       const bridge = getBridge();
 
@@ -208,6 +247,7 @@ export function BackgroundLocationProvider({
       // 1. لو إذن الموقع أثناء الاستخدام مش متاخد -> نظهر الإفصاح أولاً
       if (!hasForegroundPermission()) {
         pendingCallbackRef.current = onReady;
+        pendingDeclineCallbackRef.current = onDecline;
         setMode("foreground");
         setOpen(true);
         return;
@@ -216,6 +256,7 @@ export function BackgroundLocationProvider({
       // 2. لو الإذن متاخد بس GPS الجهاز نفسه مقفول -> نطلب فتح خدمة الموقع
       if (!isGpsEnabled()) {
         pendingCallbackRef.current = onReady;
+        pendingDeclineCallbackRef.current = onDecline;
         setMode("gps_off");
         setOpen(true);
         return;
@@ -246,6 +287,7 @@ export function BackgroundLocationProvider({
       }
 
       pendingCallbackRef.current = onProceed;
+      pendingDeclineCallbackRef.current = undefined;
       setMode("background");
       setOpen(true);
     },
@@ -261,7 +303,7 @@ export function BackgroundLocationProvider({
       try {
         bridge?.requestForegroundLocationPermission?.();
       } catch {
-        flushPendingCallback();
+        flushDeclineCallback();
       }
       return;
     }
@@ -275,7 +317,7 @@ export function BackgroundLocationProvider({
           bridge?.openAppSettings?.();
         }
       } catch {
-        flushPendingCallback();
+        flushDeclineCallback();
       }
       return;
     }
@@ -297,7 +339,11 @@ export function BackgroundLocationProvider({
   const handleDecline = () => {
     skipNativeSettingsOnAcceptRef.current = false;
     setOpen(false);
-    flushPendingCallback();
+    if (mode === "foreground" || mode === "gps_off") {
+      flushDeclineCallback();
+    } else {
+      flushPendingCallback();
+    }
   };
 
   const isAr = currentLang === "ar";

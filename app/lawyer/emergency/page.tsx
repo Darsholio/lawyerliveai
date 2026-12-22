@@ -9,13 +9,25 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/app/hooks/use-toast';
-import { Loader2, Inbox, Send, Siren, ShieldAlert, Phone, User as UserIcon, X, Eye, ChevronDown, ChevronUp, Star, Search, XCircle } from 'lucide-react';
+import { Loader2, Inbox, Send, Siren, ShieldAlert, Phone, User as UserIcon, X, Eye, ChevronDown, ChevronUp, Star, Search, XCircle, MapPin } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/components/language-switcher';
 
 const superAdminId = "XHRJQedcrcVNpSHGCwUWiCwlQdq2";
+
+const calculateDistance = (loc1: { lat: number; lng: number }, loc2: { lat: number; lng: number }) => {
+  const R = 6371;
+  const dLat = (loc2.lat - loc1.lat) * (Math.PI / 180);
+  const dLng = (loc2.lng - loc1.lng) * (Math.PI / 180);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(loc1.lat * (Math.PI / 180)) * Math.cos(loc2.lat * (Math.PI / 180)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+};
 
 function isIosEmergencyDevice(): boolean {
   if (typeof window === 'undefined') return false;
@@ -35,10 +47,13 @@ type UnifiedEmergencyRequest = {
   createdAt: Timestamp;
   status: string;
   bidders?: string[];
+  declinedLawyers?: string[];
   assignedLawyerId?: string;
   clientName?: string;
   clientPhone?: string;
   clientEmail?: string;
+  locationCoords?: { lat: number; lng: number } | null;
+  distanceKm?: number | null;
 };
 
 const RequestCard = ({ 
@@ -106,6 +121,13 @@ const RequestCard = ({
                 <CardTitle className={`text-sm sm:text-xl font-headline ${isAssignedToMe ? 'text-amber-700' : 'text-red-700'} truncate`}>
                   <span>{request.title}</span>
                 </CardTitle>
+
+                {typeof request.distanceKm === 'number' && (
+                  <span className="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full shrink-0 inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3 text-blue-600" />
+                    {isArabic ? `يبعد ${request.distanceKm.toFixed(1)} كم` : `${request.distanceKm.toFixed(1)} km away`}
+                  </span>
+                )}
 
                 {isAssignedToMe && (
                   <span className="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 shadow-sm shadow-emerald-100 px-2.5 py-0.5 rounded-full shrink-0 inline-flex items-center gap-1">            
@@ -351,6 +373,7 @@ export default function EmergencyRequestsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState<string | boolean>(false);
   const [isIosDevice, setIsIosDevice] = useState(false);
+  const [lawyerLocation, setLawyerLocation] = useState<{ lat: number; lng: number } | null>(null);
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const { t, language } = useLanguage();
@@ -372,6 +395,44 @@ export default function EmergencyRequestsPage() {
     return () => unsubscribe();
   }, []);
 
+  // جلب موقع المحامي الحالي من Firestore (مع fallback لـ GPS المتصفح)
+  useEffect(() => {
+    if (!user) return;
+    let isMounted = true;
+
+    const loadLawyerLocation = async () => {
+      try {
+        const userSnap = await getDoc(doc(db, 'users', user.uid));
+        if (userSnap.exists()) {
+          const loc = userSnap.data()?.currentLocation;
+          if (loc && typeof loc.lat === 'number' && typeof loc.lng === 'number') {
+            if (isMounted) setLawyerLocation({ lat: loc.lat, lng: loc.lng });
+            return;
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching lawyer location from Firestore:", err);
+      }
+
+      if (typeof window !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (isMounted) {
+              setLawyerLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+            }
+          },
+          () => {},
+          { enableHighAccuracy: false, timeout: 5000 }
+        );
+      }
+    };
+
+    void loadLawyerLocation();
+    return () => {
+      isMounted = false;
+    };
+  }, [user]);
+
   const searchParams = useSearchParams();
   const openId = searchParams.get('openId');
   const [selectedRequest, setSelectedRequest] = useState<UnifiedEmergencyRequest | null>(null);
@@ -391,42 +452,63 @@ export default function EmergencyRequestsPage() {
     if (!user) return;
 
     const unsubscribe = onSnapshot(collection(db, 'emergency_lawyer'), (snap) => {
-      const emergencyLawyerList: UnifiedEmergencyRequest[] = snap.docs.map(doc => ({ 
-        id: doc.id, 
-        sourceCollection: 'emergency_lawyer', 
-        title: doc.data().clientName || 'نجدة قانونية عاجلة', 
-        description: doc.data().situationDescription || '', 
-        createdAt: doc.data().createdAt || Timestamp.now(), 
-        status: doc.data().status, 
-        bidders: doc.data().bidders || [],
-        assignedLawyerId: doc.data().assignedLawyerId,
-        clientName: doc.data().clientName,
-        clientPhone: doc.data().clientPhone || doc.data().phone
-      }));
+      const emergencyLawyerList: UnifiedEmergencyRequest[] = snap.docs.map(doc => {
+        const data = doc.data();
+        const coords = data.locationCoords || null;
+        const distanceKm =
+          lawyerLocation && coords && typeof coords.lat === 'number' && typeof coords.lng === 'number'
+            ? calculateDistance(lawyerLocation, coords)
+            : null;
+
+        return {
+          id: doc.id,
+          sourceCollection: 'emergency_lawyer',
+          title: data.clientName || 'نجدة قانونية عاجلة',
+          description: data.situationDescription || '',
+          createdAt: data.createdAt || Timestamp.now(),
+          status: data.status,
+          bidders: data.bidders || [],
+          declinedLawyers: data.declinedLawyers || [],
+          assignedLawyerId: data.assignedLawyerId,
+          clientName: data.clientName,
+          clientPhone: data.clientPhone || data.phone,
+          locationCoords: coords,
+          distanceKm,
+        };
+      });
 
       const combined = emergencyLawyerList.filter((r: any) => {
         const isAssignedToMe = r.assignedLawyerId === user.uid;
         const isAssignedToSomeoneElse = r.assignedLawyerId && r.assignedLawyerId !== user.uid;
         const isCompleted = r.status === 'completed';
 
-        // للسوبر أدمن: يلتقط طلبات الطوارئ المتاحة (غير المكتملة أو المسندة إليه) دون تقييد بالمسافة أو الموقع
-        if (isSuperAdmin) {
-          if (isAssignedToSomeoneElse || (isCompleted && !isAssignedToMe)) {
-            return false;
-          }
-          const notBidded = !r.bidders?.includes(user.uid);
-          const notAssignedToAnyone = !r.assignedLawyerId;
-          return isAssignedToMe || (notAssignedToAnyone && notBidded);
-        }
-
         if (isAssignedToSomeoneElse || (isCompleted && !isAssignedToMe)) {
           return false;
         }
- 
+
         const notBidded = !r.bidders?.includes(user.uid);
+        const notDeclined = !r.declinedLawyers?.includes(user.uid);
         const notAssignedToAnyone = !r.assignedLawyerId;
- 
-        return isAssignedToMe || (notAssignedToAnyone && notBidded);
+
+        // للسوبر أدمن: يلتقط طلبات الطوارئ المتاحة (غير المكتملة أو المسندة إليه) دون تقييد بالمسافة أو الموقع
+        if (isSuperAdmin) {
+          return isAssignedToMe || (notAssignedToAnyone && notBidded && notDeclined);
+        }
+
+        if (isAssignedToMe) {
+          return true;
+        }
+
+        if (!notAssignedToAnyone || !notBidded || !notDeclined) {
+          return false;
+        }
+
+        // للمحامي العادي: يشوف فقط الطلبات اللي ضمن 10 كم ومحدد لها موقع جغرافي
+        if (typeof r.distanceKm !== 'number' || r.distanceKm > 10) {
+          return false;
+        }
+
+        return true;
       });
  
       const uniqueRequests = Array.from(new Map(combined.map(item => [item.id, item])).values());
@@ -442,7 +524,7 @@ export default function EmergencyRequestsPage() {
     });
 
     return () => unsubscribe();
-  }, [user, isSuperAdmin]);
+  }, [user, isSuperAdmin, lawyerLocation]);
 
   const handleOfferSubmit = async (requestId: string, fee: number) => {
     if (!user) { toast({ variant: 'destructive', title: t('يجب تسجيل الدخول أولاً') }); return; }
@@ -515,7 +597,7 @@ export default function EmergencyRequestsPage() {
       }
 
       await updateDoc(targetDocRef, {
-        bidders: arrayUnion(user.uid)
+        declinedLawyers: arrayUnion(user.uid)
       });
 
       toast({ title: t('تم الاعتذار عن الطلب'), description: t('لن يظهر لك هذا الطلب مرة أخرى') });

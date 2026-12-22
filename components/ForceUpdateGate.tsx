@@ -107,7 +107,7 @@ export default function ForceUpdateGate({ children }: { children: React.ReactNod
           <h2 className="mb-3 text-xl font-bold">{t('تحديث مطلوب للتطبيق')}</h2>
           <p className="mb-6 text-sm leading-relaxed text-slate-300">
             {t(
-              'الإصدار الحالي من التطبيق لم يعد مدعوماً. يرجى التحديث إلى أحدث نسخة من متجر Google Play للمتابعة.'
+              'الإصدار الحالي من التطبيق لم يعد مدعوماً. يرجى التحديث إلى أحدث نسخة من متجر جوجل بلاي للمتابعة'
             )}
           </p>
           <a
@@ -116,7 +116,7 @@ export default function ForceUpdateGate({ children }: { children: React.ReactNod
             rel="noopener noreferrer"
             className="inline-block w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500"
           >
-            {t('التحديث الآن من Google Play')}
+            {t('تحديث الآن')}
           </a>
         </div>
       </div>

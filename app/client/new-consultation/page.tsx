@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/app/hooks/use-toast';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { useLanguage } from '@/components/language-switcher';
+import { useBackgroundLocation } from '@/app/background-location/location-disclosure';
 
 const getConsultationRequestSchema = (t: (key: string) => string) => z.object({
     subject: z.string().min(2, { message: t('الموضوع (مثلاً: جنائي، أسرة، مدني)') }),
@@ -51,6 +52,7 @@ export default function NewConsultationPage() {
     const router = useRouter();
     const { toast } = useToast();
     const { t, language } = useLanguage();
+    const { ensureForegroundLocation } = useBackgroundLocation();
     const [user, setUser] = useState<User | null>(null);
     const [userData, setUserData] = useState<any>(null); 
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -125,17 +127,13 @@ export default function NewConsultationPage() {
         });
     };
 
-    const onSubmit: SubmitHandler<ConsultationRequestFormInputs> = async (data) => {
-        if (submitLockRef.current || isSubmitting || isCanceling) return;
-        if (!user) return;
-
-        if (accountStatus === 'pending') {
-            toast({ variant: 'destructive', title: t('عذراً'), description: t('حسابك تحت المراجعة') });
-           return;
+    const executeConsultationSubmit = async (data: ConsultationRequestFormInputs) => {
+        if (!user) {
+            submitLockRef.current = false;
+            setIsSubmitting(false);
+            return;
         }
 
-        submitLockRef.current = true;
-        setIsSubmitting(true);
         try {
             const liveCoords = await getCurrentLocation();
 
@@ -227,6 +225,34 @@ export default function NewConsultationPage() {
         }
     };
 
+    const onSubmit: SubmitHandler<ConsultationRequestFormInputs> = async (data) => {
+        if (submitLockRef.current || isSubmitting || isCanceling) return;
+        if (!user) return;
+
+        if (accountStatus === 'pending') {
+            toast({ variant: 'destructive', title: t('عذراً'), description: t('حسابك تحت المراجعة') });
+           return;
+        }
+
+        submitLockRef.current = true;
+        setIsSubmitting(true);
+
+        ensureForegroundLocation(
+            () => {
+                void executeConsultationSubmit(data);
+            },
+            () => {
+                submitLockRef.current = false;
+                setIsSubmitting(false);
+                toast({
+                    variant: 'destructive',
+                    title: t('مطلوب تفعيل الموقع الجغرافي 📍'),
+                    description: t('يرجى السماح بالوصول لموقعك لنتمكن من توصيلك بالمحامين الأقرب إليك')
+                });
+            }
+        );
+    };
+
     const handleCancel = () => {
         if (submitLockRef.current || isSubmitting || isCanceling) return;
         setIsCanceling(true);
@@ -252,9 +278,9 @@ export default function NewConsultationPage() {
             }
             style={
                 isIosDevice
-                    ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 56px)' }
+                    ? { paddingTop: 'calc(env(safe-area-inset-top, 0px) + 40px)' }
                     : isAndroidDevice
-                        ? { paddingTop: '64px' }
+                        ? { paddingTop: '48px' }
                         : undefined
             }
             dir={isRtl ? 'rtl' : 'ltr'}
@@ -262,14 +288,14 @@ export default function NewConsultationPage() {
             <Card
                 className={
                     isMobileScreen
-                        ? 'w-full h-full overflow-y-auto custom-scrollbar rounded-none border-none shadow-none px-5 py-4 bg-white flex flex-col'
+                        ? 'w-full h-full overflow-y-auto custom-scrollbar rounded-none border-none shadow-none px-4 py-2 bg-white flex flex-col'
                         : 'w-full max-w-2xl shadow-2xl border-none rounded-[3rem] overflow-hidden animate-in fade-in zoom-in duration-300 max-h-[90vh] flex flex-col'
                 }
             >
-                <CardHeader className={isMobileScreen ? 'bg-white pb-5 pt-2 px-0 flex-shrink-0' : 'bg-white pb-6 pt-6 flex-shrink-0'}>
+                <CardHeader className={isMobileScreen ? 'bg-white pb-3 pt-1 px-0 flex-shrink-0' : 'bg-white pb-5 pt-6 flex-shrink-0'}>
                     {/* الشعار بجانب العنوان متجاوب تماماً مع الاتجاهين */}
-                    <div className={`flex items-center gap-4 ${isRtl ? 'flex-row text-right' : 'flex-row text-left'}`}>
-                        <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-md bg-black border border-slate-900 p-0 flex items-center justify-center flex-shrink-0">
+                    <div className={`flex items-center gap-3.5 ${isRtl ? 'flex-row text-right' : 'flex-row text-left'}`}>
+                        <div className="w-11 h-11 rounded-2xl overflow-hidden shadow-md bg-black border border-slate-900 p-0 flex items-center justify-center flex-shrink-0">
                             <img 
                                 src="/logo.jpg" 
                                 alt="LawyerLive Logo" 
@@ -285,9 +311,9 @@ export default function NewConsultationPage() {
                     </div>
                 </CardHeader>
     
-                <CardContent className={isMobileScreen ? 'px-0 py-2 bg-white overflow-y-auto custom-scrollbar flex-1' : 'p-6 bg-white overflow-y-auto custom-scrollbar flex-1'}>
+                <CardContent className={isMobileScreen ? 'px-0 pt-1 pb-3 bg-white overflow-y-auto custom-scrollbar flex-1 flex flex-col' : 'p-6 bg-white overflow-y-auto custom-scrollbar flex-1 flex flex-col'}>
                     {isSuspended && (
-                        <Alert variant="destructive" className="mb-6 border-none bg-rose-50 rounded-2xl">
+                        <Alert variant="destructive" className="mb-4 border-none bg-rose-50 rounded-2xl">
                             <ShieldAlert className={`h-5 w-5 text-rose-600 ${isRtl ? 'ml-2' : 'mr-2'}`} />
                             <AlertTitle className={`font-black text-rose-800 ${isRtl ? 'text-right' : 'text-left'}`}>{t('الحساب قيد المراجعة')}</AlertTitle>
                             <AlertDescription className={`text-rose-600 font-bold ${isRtl ? 'text-right' : 'text-left'}`}>{t('يرجى الانتظار حتى تفعيل حسابك لتتمكن من إرسال الطلبات.')}</AlertDescription>
@@ -295,8 +321,8 @@ export default function NewConsultationPage() {
                     )}
 
                     <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                            <fieldset disabled={isSuspended || isSubmitting} className="space-y-6">
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col justify-between gap-4">
+                            <fieldset disabled={isSuspended || isSubmitting} className="space-y-4">
                                 <FormField
                                     control={form.control}
                                     name="subject"
@@ -306,7 +332,7 @@ export default function NewConsultationPage() {
                                                 <Input 
                                                     placeholder={t('(الموضوع (مثلاً: جنائي، أسرة، مدني')} 
                                                     {...field} 
-                                                    className={`h-14 rounded-2xl border-none bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 font-bold px-6 text-slate-800 ${isRtl ? 'text-right' : 'text-left'}`} 
+                                                    className={`h-12 sm:h-14 rounded-2xl border-none bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 font-bold px-5 text-slate-800 ${isRtl ? 'text-right' : 'text-left'}`} 
                                                 />
                                             </FormControl>
                                             <FormMessage className={`font-bold text-xs text-rose-500 ${isRtl ? 'text-right' : 'text-left'}`} />
@@ -322,7 +348,7 @@ export default function NewConsultationPage() {
                                             <FormControl>
                                                 <Textarea
                                                     placeholder={t('اشرح الموقف')}
-                                                    className={`min-h-[160px] max-h-[220px] rounded-[2rem] border-none bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 font-medium p-6 placeholder:text-slate-400 placeholder:font-normal text-slate-800 overflow-y-auto custom-scrollbar ${isRtl ? 'text-right' : 'text-left'}`}
+                                                    className={`min-h-[210px] sm:min-h-[230px] max-h-[320px] rounded-[2rem] border-none bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 font-medium p-5 placeholder:text-slate-400 placeholder:font-normal text-slate-800 overflow-y-auto custom-scrollbar ${isRtl ? 'text-right' : 'text-left'}`}
                                                     {...field}
                                                 />
                                             </FormControl>
@@ -333,7 +359,7 @@ export default function NewConsultationPage() {
                             </fieldset>
 
                             {/* ضبط اتجاه الأزرار تلقائياً بناءً على لغة النظام (عربي أو إنجليزي) */}
-                            <div className={`flex items-center gap-3 pt-2 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
+                            <div className={`flex items-center gap-3 pt-4 mt-auto ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}>
                                 <Button 
                                     type="submit" 
                                     disabled={isSubmitting || isSuspended || isCanceling} 

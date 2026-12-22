@@ -158,7 +158,7 @@ export function Hero() {
           </p>
 
           <p className="text-base sm:text-xl md:text-2xl font-black text-foreground max-w-3xl mx-auto leading-snug sm:leading-relaxed">
-            {t('أول منصة ذكية تربط المحامين ببعضهم البعض وبالعملاء')}
+            {t('منصة ذكية تربط المحامين ببعضهم وبالعملاء حسب موقعك')}
           </p>
 
           <div className="flex flex-wrap gap-2 sm:gap-4 justify-center pt-1.5">

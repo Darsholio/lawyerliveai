@@ -10,6 +10,7 @@ import { addDoc, collection, serverTimestamp, doc, getDoc, getDocs, updateDoc, d
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { useLanguage } from '@/components/language-switcher';
+import { useBackgroundLocation } from '@/app/background-location/location-disclosure';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,8 @@ import { useToast } from '@/app/hooks/use-toast';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { useSearchParams } from 'next/navigation';
+
+const superAdminId = "XHRJQedcrcVNpSHGCwUWiCwlQdq2";
 
 const emergencyRequestSchema = z.object({
   situationDescription: z.string().min(10, { message: 'برجاء كتابة تفاصيل مختصرة للموقف (10 أحرف على الأقل).' }),
@@ -43,6 +46,7 @@ export default function EmergencyLawyerPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { t, language } = useLanguage();
+  const { ensureForegroundLocation } = useBackgroundLocation();
   
   const [hoverRating, setHoverRating] = useState(0);
   const [isSubmittingRating, setIsSubmittingRating] = useState(false);
@@ -190,7 +194,7 @@ export default function EmergencyLawyerPage() {
         resolve(null);
         return;
       }
-      const backupTimeout = setTimeout(() => resolve(null), 5000);
+      const backupTimeout = setTimeout(() => resolve(null), 6000);
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           clearTimeout(backupTimeout);
@@ -200,32 +204,42 @@ export default function EmergencyLawyerPage() {
           clearTimeout(backupTimeout);
           resolve(null);
         },
-        { enableHighAccuracy: false, timeout: 4000 }
+        { enableHighAccuracy: false, timeout: 5000 }
       );
     });
   };
 
-  const onSubmit: SubmitHandler<EmergencyRequestFormInputs> = async (data) => {
-    if (submitLockRef.current || isSubmitting) return;
-    if (!user) return;
-    if (accountStatus === 'pending') {
-      toast({ variant: 'destructive', title: 'عذراً', description: 'حسابك معلق.' });
+  const executeEmergencySubmit = async (data: EmergencyRequestFormInputs) => {
+    if (!user) {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       return;
     }
 
-    submitLockRef.current = true;
-    setIsSubmitting(true);
     try {
       const coords = await getCurrentLocation();
+
+      // إجبار الموقع الجغرافي: لو الموقع متسحبش، الطلب ميتعملش أصلاً
+      if (!coords) {
+        toast({
+          variant: 'destructive',
+          title: t('الموقع الجغرافي مطلوب'),
+          description: t('لا يمكن إرسال طلب الطوارئ بدون تحديد موقعك الجغرافي لربطك بأقرب محامٍ إليك. يرجى تفعيل GPS والسماح بالوصول للموقع.'),
+        });
+        return;
+      }
+
       const payload = {
         clientId: user.uid,
         clientName: clientData.name,
         clientPhone: clientData.phone,
         situationDescription: data.situationDescription,
         isEmergency: true,
-        locationCoords: coords ? { lat: coords.lat, lng: coords.lng } : null,
+        locationCoords: { lat: coords.lat, lng: coords.lng },
         status: 'pending',
         offers: [],
+        bidders: [],
+        declinedLawyers: [],
         assignedLawyerId: null,
         assignedLawyerName: null,
         assignedLawyerPhone: null,
@@ -241,7 +255,27 @@ export default function EmergencyLawyerPage() {
           if (uDoc.id === user.uid) return;
           const uData = uDoc.data();
           const targetLoc = uData.currentLocation;
-          if (targetLoc && coords && (uData.userType === 'lawyer' || uData.role === 'lawyer')) {
+          const isSuperAdminTarget = uDoc.id === superAdminId;
+
+          if (isSuperAdminTarget) {
+            notifPromises.push(
+              addDoc(collection(db, 'notifications'), {
+                senderId: user.uid,
+                targetUserId: uDoc.id,
+                type: "emergency_request",
+                location: coords,
+                title: t('🚨 نداء استغاثة عاجل!'),
+                message: `استغاثة من ${clientData.name}: ${data.situationDescription.substring(0, 50)}...`,
+                requestId: docRef.id,
+                read: false,
+                pushed: false,
+                createdAt: serverTimestamp()
+              })
+            );
+            return;
+          }
+
+          if (targetLoc && (uData.userType === 'lawyer' || uData.role === 'lawyer')) {
             const distance = calculateDistance(targetLoc, coords);
             if (distance <= 10) {
               notifPromises.push(
@@ -285,6 +319,33 @@ export default function EmergencyLawyerPage() {
       submitLockRef.current = false;
       setIsSubmitting(false);
     }
+  };
+
+  const onSubmit: SubmitHandler<EmergencyRequestFormInputs> = async (data) => {
+    if (submitLockRef.current || isSubmitting) return;
+    if (!user) return;
+    if (accountStatus === 'pending') {
+      toast({ variant: 'destructive', title: 'عذراً', description: 'حسابك معلق.' });
+      return;
+    }
+
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+
+    ensureForegroundLocation(
+      () => {
+        void executeEmergencySubmit(data);
+      },
+      () => {
+        submitLockRef.current = false;
+        setIsSubmitting(false);
+        toast({
+          variant: 'destructive',
+          title: t('الموقع الجغرافي مطلوب'),
+          description: t('لا يمكن إرسال طلب الطوارئ بدون تفعيل خدمة الموقع والسماح بالوصول لموقعك.'),
+        });
+      }
+    );
   };
 
   const handleInitiateAcceptOffer = (offer: any) => {

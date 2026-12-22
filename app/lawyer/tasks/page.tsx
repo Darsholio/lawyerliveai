@@ -37,6 +37,15 @@ const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: numbe
   return R * c; 
 };
 
+const extractCoords = (rawLoc: any): { lat: number; lng: number } | null => {
+  if (!rawLoc) return null;
+  const nested = rawLoc?.coords || rawLoc;
+  const lat = typeof nested?.lat === 'number' ? nested.lat : (typeof nested?.latitude === 'number' ? nested.latitude : null);
+  const lng = typeof nested?.lng === 'number' ? nested.lng : (typeof nested?.longitude === 'number' ? nested.longitude : null);
+  if (lat === null || lng === null) return null;
+  return { lat, lng };
+};
+
 export default function LawyerTasksPage() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [myOngoingTasks, setMyOngoingTasks] = useState<any[]>([]); 
@@ -93,9 +102,7 @@ export default function LawyerTasksPage() {
       try {
         const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
         const userData = userDoc.data();
-        
-        const currentLoc = userData?.currentLocation;
-        const currentCoords = currentLoc?.coords || { lat: currentLoc?.lat, lng: currentLoc?.lng };
+        const currentCoords = extractCoords(userData?.currentLocation);
 
         let currentColleagueTasks: any[] = [];
         let currentConsultationTasks: any[] = [];
@@ -139,13 +146,25 @@ export default function LawyerTasksPage() {
             const maxDurationMs = 15 * 60 * 1000;
 
             const combinedRaw = [...colleagueDocs, ...consultationDocs, ...liveDocs]
+            .map((task: any) => {
+              const rawTaskLoc = task.locationCoords || task.userLocation || task.currentLocation || task.location;
+              const taskCoords = extractCoords(rawTaskLoc);
+              const distanceKm =
+                currentCoords && taskCoords
+                  ? calculateDistance(currentCoords.lat, currentCoords.lng, taskCoords.lat, taskCoords.lng)
+                  : null;
+              return { ...task, distanceKm };
+            })
             .filter((task: any) => {
               const isMyTask = (task.requesterId === currentUser?.uid) || (task.clientId === currentUser?.uid);
               const alreadyBid = task.bidders?.some((b: any) => 
                 (typeof b === 'string' ? b === currentUser?.uid : b.bidderId === currentUser?.uid)
+              ) || task.offers?.some((o: any) => o.bidderId === currentUser?.uid);
+              const alreadyDeclined = task.declinedLawyers?.some((d: any) =>
+                typeof d === 'string' ? d === currentUser?.uid : d?.lawyerId === currentUser?.uid
               );
               
-              if (isMyTask || alreadyBid) return false;
+              if (isMyTask || alreadyBid || alreadyDeclined) return false;
 
               if (task.createdAt) {
                 const createdTimeMs = task.createdAt.seconds 
@@ -162,19 +181,11 @@ export default function LawyerTasksPage() {
                 return true;
               }
 
-              const taskCoords = task.locationCoords || task.userLocation || task.currentLocation?.coords || task.location; 
-              
-              if (!currentCoords || !currentCoords.lat || !taskCoords || (!taskCoords.lat && !taskCoords.latitude)) {
+              if (typeof task.distanceKm !== 'number') {
                 return true; 
               }
 
-              const tLat = taskCoords.lat || taskCoords.latitude;
-              const tLng = taskCoords.lng || taskCoords.longitude;
-
-              const distance = calculateDistance(currentCoords.lat, currentCoords.lng, tLat, tLng);
-              
-              if (distance === null) return true;
-              return distance <= 10; 
+              return task.distanceKm <= 10; 
             });
 
             const enrichedTasks = await Promise.all(
@@ -253,7 +264,7 @@ export default function LawyerTasksPage() {
 
       const taskRef = doc(db, collectionName, task.id);
       await updateDoc(taskRef, {
-        bidders: arrayUnion(currentUser.uid)
+        declinedLawyers: arrayUnion(currentUser.uid)
       });
 
       toast({ title: t("تم تجاهل الطلب") });
@@ -366,8 +377,11 @@ export default function LawyerTasksPage() {
            const hasAlreadyBidded = task.bidders?.some((b: any) => 
              typeof b === 'string' ? b === currentLawyerId : b?.bidderId === currentLawyerId
            ) || task.offers?.some((o: any) => o.bidderId === currentLawyerId);
+           const hasDeclined = task.declinedLawyers?.some((d: any) =>
+             typeof d === 'string' ? d === currentLawyerId : d?.lawyerId === currentLawyerId
+           );
 
-           return isPending && !hasAlreadyBidded;
+           return isPending && !hasAlreadyBidded && !hasDeclined;
          }).length === 0 ? (
            <div className="bg-white p-12 rounded-[3rem] text-center border-2 border-dashed border-slate-200">
              <p className="text-slate-400 font-bold">{t("لا يوجد مهمات حالياً")}</p>
@@ -379,8 +393,11 @@ export default function LawyerTasksPage() {
                const hasAlreadyBidded = task.bidders?.some((b: any) => 
                  typeof b === 'string' ? b === currentLawyerId : b?.bidderId === currentLawyerId
                ) || task.offers?.some((o: any) => o.bidderId === currentLawyerId);
+               const hasDeclined = task.declinedLawyers?.some((d: any) =>
+                 typeof d === 'string' ? d === currentLawyerId : d?.lawyerId === currentLawyerId
+               );
                
-               return isPending && !hasAlreadyBidded;
+               return isPending && !hasAlreadyBidded && !hasDeclined;
              })
              .map((task) => {
                const isExpanded = expandedTasks[task.id];
@@ -395,6 +412,12 @@ export default function LawyerTasksPage() {
                          {task.source === 'consultation' ? t('استشارة من عميل') : ''}
                        </h3>
                        <div className="flex items-center gap-2 text-slate-400 text-xs font-bold flex-wrap">
+                         {typeof task.distanceKm === 'number' && (
+                           <span className="inline-flex items-center gap-1 text-[11px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-black border border-blue-200">
+                             <MapPin size={12} className="text-blue-600" />
+                             {language === 'ar' ? `يبعد ${task.distanceKm.toFixed(1)} كم` : `${task.distanceKm.toFixed(1)} km away`}
+                           </span>
+                         )}
                          {task.clientRating !== null && (
                            <span className={`inline-flex items-center gap-1 text-[11px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-black border border-amber-200 ${language === 'ar' ? 'mr-1' : 'ml-1'}`}>
                              <Star size={12} className="fill-amber-400 text-amber-400" />
